@@ -323,7 +323,8 @@
   align-items: flex-start;
   justify-content: flex-start;
   overflow-x: auto;
-  overflow-y: hidden;
+  /* Zoomed in past the screen, the page can be scrolled up and down. */
+  overflow-y: auto;
   scroll-snap-type: x proximity;
 }
 
@@ -339,6 +340,13 @@
     )
     scale(var(--kuusi-render-zoom, 1));
   transform-origin: 0 0 !important;
+  /* The zoom is a transform and leaves the layout height alone: give the
+     difference back, so the desk neither scrolls a blank area when zoomed out
+     nor stops short of the page bottom when zoomed in (the desk's own bottom
+     padding already leaves room for the thumbnail bar). */
+  margin-bottom: calc(
+    (var(--kuusi-render-zoom, 1) - 1) * var(--kuusi-article-strip-h, 0px)
+  );
 }
 
 .is-kuusi-view-fullscreen
@@ -849,6 +857,15 @@ button.jp-KuusiArticle-scrollAxis-btn {
    and jupyterlab-myst both inject one). */
 .jp-KuusiMarkdownArticle :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown) .jp-InternalAnchorLink,
 .jp-KuusiMarkdownArticle :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown) a[aria-label="Link to this Section"] {
+  display: none !important;
+}
+
+/* jupyterlab-myst adds a frontmatter block (myst-fm-block) at the top of the
+   rendered output. It repeats the document title as an h1 and sub-headings
+   (h2-h4) as additional entries — all of which already appear in the flow.
+   Hide the entire block in Kuusi reading views. */
+.jp-KuusiMarkdownArticle .myst-fm-block,
+.jp-KuusiNotebookArticle .myst-fm-block {
   display: none !important;
 }
 

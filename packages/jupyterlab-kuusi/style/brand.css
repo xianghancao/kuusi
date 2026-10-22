@@ -92,3 +92,21 @@ body {
 .jp-Notebook.jp-mod-commandMode .jp-Cell.jp-mod-active:focus-visible {
   box-shadow: 0 0 0 1px var(--kuusi-cell-border, var(--jp-focus-outline-color));
 }
+
+/* Kuusi Settings → Notebook: colour of the bar beside the cell being edited.
+   Empty follows the command-mode bar colour, so one colour covers both modes. */
+.jp-Notebook.jp-mod-editMode .jp-Cell.jp-mod-active:not(.jp-mod-dirty) .jp-Collapser:not(:hover) {
+  background: var(
+    --kuusi-cell-bar-edit,
+    var(--kuusi-cell-bar-command, var(--jp-brand-color1))
+  );
+}
+
+/* jupyterlab-myst treats each markdown cell as a mini-document and extracts
+   the first heading into a frontmatter block. For h1, MyST removes it from the
+   body (frontmatter is the only copy); for h2+, it stays in the body as well
+   (frontmatter is a duplicate). Hide the frontmatter block only when a body
+   heading (h2–h6) exists as a sibling — that's the duplicate case. */
+.jp-Notebook .jp-MarkdownOutput:has(.myst-fm-block ~ :is(h2, h3, h4, h5, h6)) .myst-fm-block {
+  display: none !important;
+}
