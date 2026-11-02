@@ -96,9 +96,10 @@
 .jp-KuusiBook-paper {
   --kuusi-book-columns: 2;
   --kuusi-book-spine: 1.75rem;
-  /* Fixed physical page (A4). Pane resize must not change opening size. */
-  --kuusi-book-page-w: 105mm;
-  --kuusi-book-page-h: 297mm;
+  /* Per-page physical size (A5 by default). JS sets these inline from the
+     chosen Book size; these are the pre-script fallback. */
+  --kuusi-book-page-w: 148mm;
+  --kuusi-book-page-h: 210mm;
   --kuusi-book-spread-w: calc(
     var(--kuusi-book-page-w) * var(--kuusi-book-columns) +
       var(--kuusi-book-spine) * (var(--kuusi-book-columns) - 1)
@@ -118,7 +119,6 @@
 
 .jp-KuusiBook-paper[data-kuusi-book-columns="1"] {
   --kuusi-book-columns: 1;
-  --kuusi-book-page-w: 210mm;
 }
 
 .jp-KuusiBook-stage {

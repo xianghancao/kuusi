@@ -24,10 +24,22 @@
       "default": ""
     },
     "autoReloadDefault": {
-      "title": "Auto reload by default",
-      "description": "Reload notebooks and Markdown views when the file changes on disk. Each file can still be switched in its … menu.",
+      "title": "Auto reload notebooks by default",
+      "description": "Reload notebook views when the .ipynb file changes on disk.",
       "type": "boolean",
       "default": true
+    },
+    "markdownAutoReloadDefault": {
+      "title": "Auto reload Markdown by default",
+      "description": "Reload Markdown views when the .md file changes on disk.",
+      "type": "boolean",
+      "default": true
+    },
+    "cellBarEditColor": {
+      "title": "Edit-mode cell bar color",
+      "description": "CSS hex color of the bar beside the notebook cell being edited. Empty follows the command-mode bar color.",
+      "type": "string",
+      "default": ""
     },
     "cellBorderColor": {
       "title": "Selected cell border color",
@@ -39,15 +51,131 @@
       "title": "Enabled views",
       "description": "Views shown in the view menu. Article, Book and Slides are off by default (still in testing); turn them on here.",
       "type": "array",
-      "items": { "type": "string", "enum": ["article", "book", "mindmap", "slides"] },
-      "default": ["mindmap"]
+      "items": {
+        "type": "string",
+        "enum": [
+          "article",
+          "book",
+          "mindmap",
+          "slides"
+        ]
+      },
+      "default": [
+        "mindmap"
+      ]
+    },
+    "enableAiChat": {
+      "title": "Kuusi AI chat (experimental)",
+      "description": "Show the Kuusi AI chat in the Launcher and command palette. Off by default (experimental): chat with Claude via ACP and insert replies block-by-block.",
+      "type": "boolean",
+      "default": false
+    },
+    "aiAgent": {
+      "title": "Kuusi AI: default agent backend",
+      "description": "Which ACP agent a new chat starts on. 'claude' uses Claude Code (claude-agent-acp); 'cursor' uses Cursor (cursor-agent acp). Each agent must be installed and signed in. You can also switch the backend per chat from the chat toolbar.",
+      "type": "string",
+      "enum": [
+        "claude",
+        "cursor"
+      ],
+      "default": "claude"
+    },
+    "aiDefaultMode": {
+      "title": "Kuusi AI: default mode for new chats",
+      "description": "Permission posture a new chat starts in. 'default' (Manual) asks before edits; 'plan' is read-only; 'acceptEdits' auto-writes.",
+      "type": "string",
+      "enum": [
+        "default",
+        "plan",
+        "acceptEdits",
+        "auto",
+        "bypassPermissions"
+      ],
+      "default": "default"
+    },
+    "aiSendMode": {
+      "title": "Kuusi AI: how to send a message",
+      "description": "Which keystroke sends the prompt from the chat input. 'enter' = Enter sends (Shift+Enter is a newline); 'modEnter' = Cmd/Ctrl+Enter sends (Enter is a newline); 'button' = only the Send button sends (Enter is a newline). Default is 'button'.",
+      "type": "string",
+      "enum": [
+        "enter",
+        "modEnter",
+        "button"
+      ],
+      "default": "button"
+    },
+    "aiActivityCollapse": {
+      "title": "Kuusi AI: collapse activities",
+      "description": "Whether a finished turn's activities (thinking and tool calls) auto-collapse to a one-line 'Worked · N steps' summary. 'auto' (default) collapses them; 'expanded' keeps them open.",
+      "type": "string",
+      "enum": [
+        "auto",
+        "expanded"
+      ],
+      "default": "auto"
+    },
+    "autosaveInterval": {
+      "title": "Auto-save interval (seconds)",
+      "description": "How often Kuusi auto-saves your open notebook, Markdown and AI chat (.agent) files, in seconds (10–60). A shorter interval loses less on a crash. Default 30.",
+      "type": "number",
+      "minimum": 10,
+      "maximum": 60,
+      "default": 30
+    },
+    "aiInsertButtonColor": {
+      "title": "Kuusi AI: insert button color",
+      "description": "CSS hex color of the [+] button that inserts an AI reply block into the active document. Empty keeps the neutral default.",
+      "type": "string",
+      "default": ""
+    },
+    "aiInsertButtonStyle": {
+      "title": "Kuusi AI: insert button style",
+      "description": "Look of the [+] insert button. 'hover' shows it on hover (default); 'always' keeps it visible; 'filled' is a solid colored button; 'plain' is just the glyph with no border.",
+      "type": "string",
+      "enum": [
+        "hover",
+        "always",
+        "filled",
+        "plain"
+      ],
+      "default": "hover"
+    },
+    "aiUserMsgStyle": {
+      "title": "Kuusi AI: sent message style",
+      "description": "Look of your sent message in the chat. 'terminal' (default) is a '>'-prefixed echo, left-aligned; 'bubble' is a right-aligned coloured bubble; 'plain' is just the text.",
+      "type": "string",
+      "enum": [
+        "terminal",
+        "bubble",
+        "plain"
+      ],
+      "default": "terminal"
+    },
+    "aiUserMsgColor": {
+      "title": "Kuusi AI: sent message color",
+      "description": "CSS hex color of your sent message — the '>' marker (terminal) or the bubble background (bubble). Empty keeps the default accent.",
+      "type": "string",
+      "default": ""
     },
     "viewOrder": {
       "title": "View button order",
       "description": "Left-to-right order of the Article / Book / Mind Map / Slides buttons in the view menu. The first one opens by default.",
       "type": "array",
-      "items": { "type": "string", "enum": ["article", "book", "mindmap", "slides"] },
-      "default": ["article", "book", "mindmap", "slides"]
+      "items": {
+        "type": "string",
+        "enum": [
+          "article",
+          "book",
+          "mindmap",
+          "slides"
+        ]
+      },
+      "default": [
+        "article",
+        "book",
+        "mindmap",
+        "slides"
+      ]
     }
   },
   "additionalProperties": false

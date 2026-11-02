@@ -981,6 +981,20 @@
       "title": "Article image scale",
       "description": "Display size of images as a percentage of the size chosen by Article image width."
     },
+    "imageUniformWidth": {
+      "type": "boolean",
+      "default": false,
+      "title": "Uniform image width",
+      "description": "Constrain all images to the same column-relative width set by imageUniformWidthPercent."
+    },
+    "imageUniformWidthPercent": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 100,
+      "default": 100,
+      "title": "Uniform image width percent",
+      "description": "Width of all images as a percentage of the text column when imageUniformWidth is enabled."
+    },
     "tableFontPercent": {
       "title": "Table text size",
       "description": "Table text size as a percentage of body text.",

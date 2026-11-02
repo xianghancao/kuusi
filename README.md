@@ -19,7 +19,7 @@
   <img src="docs/assets/0.2.6/kuusi-launcher-core.png" alt="Kuusi Launcher (core tier)" width="720"/>
 </p>
 
-<p align="center"><em>Launcher → Kuusi on 0.2.6 PyPI (Mind Map + Settings). Current source shows Settings only; extra tiles stay hidden until 0.3.0.</em></p>
+<p align="center"><em>Launcher → Kuusi on 0.2.6 PyPI (Mind Map + Settings). Current source shows Notebook, Markdown and Settings (plus an experimental AI Chat tile when enabled in settings).</em></p>
 
 ## Version
 
@@ -38,7 +38,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for release notes.
 | Active on core | Description |
 |----------------|-------------|
 | **Mind Map** | Open `.ipynb` files in the Kuusi canvas (**Open With → Kuusi Mind Map**, or toolbar **Kuusi** on the 0.2.6 wheel). |
-| **Launcher → Kuusi** | **0.2.6 wheel:** Mind Map (new notebook) and Settings. **Current source:** Settings only (other tiles stay registered but hidden). Settings: version, PyPI update check, an upgrade guide, community links, repository, about, and default openers. |
+| **Launcher → Kuusi** | **0.2.6 wheel:** Mind Map (new notebook) and Settings. **Current source:** Notebook and Markdown (each creates a file and opens it in the default Kuusi view), plus Settings — and an experimental **AI Chat** tile when `enableAiChat` is turned on in Kuusi settings (off by default). Settings: version, PyPI update check, an upgrade guide, community links, repository, about, and default openers. |
 | **Page header (row 2)** | Left **mind map icon** opens the **keyboard shortcuts** guide; appearance and format toolbars behave as in earlier 0.2 releases. |
 
 The same wheel also **bundles** Article / Slides views, export, and Markdown preview. Those plugins **do not register** on PyPI **0.2.x** until **0.3.0** (full tier). The **source tree already has them** — use the override below. Live PDF, Image hub, TeX compile, Voice, transfer-speed monitor, and ZIP live outside Kuusi in `~/Documents/GoogleDrive/Life_OS/academic-toolkit/`.

@@ -73,7 +73,6 @@ import {
   getNotebookAutoReloadEnabled,
   registerNotebookAutoReloadListener,
 } from "./notebookAutoReloadRegistry";
-import { registerKuusiEditorMoreMenu } from "./editorMoreMenu";
 import {
   NotebookMindMapDocumentWidget,
   NotebookMindMapWidgetFactory,
@@ -127,6 +126,7 @@ import articleSettingsPlugin from "./articleSettingsPlugin";
 import defaultOpenersPlugin from "./defaultOpeners/plugin";
 import launcherPlugin from "./launcherPlugin";
 import markdownPreviewPlugin from "./markdownPreview/plugin";
+import aiPlugin from "./ai/aiPlugin";
 
 const PLUGIN_ID = "jupyterlab-kuusi:plugin";
 
@@ -398,6 +398,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         FACTORY_KUUSI_NOTEBOOK_ARTICLE,
       );
       bindArticlePositionSync(widget, "notebook");
+      refitAfterDockResize(widget, widget.content);
     });
 
     const bookToolbarFactory = createToolbarFactory(
@@ -590,8 +591,6 @@ const plugin: JupyterFrontEndPlugin<void> = {
       refitAfterDockResize(panel, panel.content, { pinWidth: true });
     });
 
-    registerKuusiEditorMoreMenu(app, toolbarRegistry);
-
     registerMindMapToolbarFactories(
       toolbarRegistry,
       factoryName,
@@ -761,4 +760,5 @@ export default [
   defaultOpenersPlugin,
   markdownPreviewPlugin,
   launcherPlugin,
+  aiPlugin,
 ];

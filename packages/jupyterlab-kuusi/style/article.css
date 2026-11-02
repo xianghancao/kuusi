@@ -249,6 +249,13 @@
    sheet (the pinning offset does not move the flow, hence the extra pad). */
 .jp-KuusiArticle-paper[data-kuusi-article-page-layout="paged"]:not([data-kuusi-article-fullscreen="1"]) {
   padding-bottom: calc(var(--kuusi-article-desk-pad-y) * 3);
+  /* The desk has `contain: strict` (zero intrinsic size), so it only ever has
+     the width Lumino writes inline. Lumino can leave the paper with just the
+     frozen `min-width` (~36px, the padding) and no `width` — zoomed out, or
+     after a dock resize — and the desk then collapses to a grey strip that
+     hides the page. Pin it to the pane: `width: 100%` of its absolute
+     containing block equals the inline width Lumino would set anyway. */
+  width: 100% !important;
 }
 
 /* Lab's viewer positions the page from padding it measured at its first layout,
@@ -984,6 +991,23 @@ button.jp-KuusiArticle-scrollAxis-btn {
      `:width:`, an HTML width="40%") resolves against it, and CSS zoom
      alone cannot scale a percentage. */
   max-width: calc(100% * var(--kuusi-article-image-scale, 1));
+}
+
+/* Uniform width: constrain every image wrapper to the same column-relative width. */
+.jp-KuusiArticle-paper[data-kuusi-article-image-uniform-width="1"]
+  :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown)
+  :is(figure, p:has(> img:only-child), p:has(> a:only-child > img), span.jp-RenderedHTMLCommon:has(> img:only-child)) {
+  width: var(--kuusi-article-image-uniform-width, 100%);
+  max-width: var(--kuusi-article-image-uniform-width, 100%);
+}
+
+.jp-KuusiArticle-paper[data-kuusi-article-image-uniform-width="1"]
+  :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown)
+  :is(figure, p:has(> img:only-child), p:has(> a:only-child > img), span.jp-RenderedHTMLCommon:has(> img:only-child))
+  img {
+  width: 100%;
+  max-width: 100%;
+  zoom: 1;
 }
 
 .jp-KuusiArticle-paper[data-kuusi-article-image-wrap="left"]

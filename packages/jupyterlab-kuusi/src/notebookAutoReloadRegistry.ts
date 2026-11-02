@@ -13,27 +13,33 @@ export const notebookAutoReloadChanged = new Signal<
   { path: string; enabled: boolean }
 >({});
 
-/** Kuusi Settings → Notebook: what a file without its own switch starts as. */
-let defaultEnabled = true;
+/**
+ * Kuusi Settings → Notebook / Markdown: what a file starts as. Notebooks and
+ * Markdown have their own default (there is no longer a per-file switch).
+ */
+let notebookDefaultEnabled = true;
+let markdownDefaultEnabled = true;
+
+const isMarkdownPath = (path: string): boolean =>
+  path.toLowerCase().endsWith(".md");
+
+const defaultForPath = (path: string): boolean =>
+  isMarkdownPath(path) ? markdownDefaultEnabled : notebookDefaultEnabled;
 
 export const getNotebookAutoReloadEnabled = (path: string): boolean =>
-  enabledByPath.get(path) ?? defaultEnabled;
+  enabledByPath.get(path) ?? defaultForPath(path);
 
-export const getNotebookAutoReloadDefault = (): boolean => defaultEnabled;
+export const getNotebookAutoReloadDefault = (): boolean => notebookDefaultEnabled;
 
-/**
- * Change the default for files the user has not switched themselves (the
- * per-file switch in the … menu always wins). Open views follow at once.
- */
-export const setNotebookAutoReloadDefault = (enabled: boolean): void => {
-  if (defaultEnabled === enabled) {
-    return;
-  }
+export const getMarkdownAutoReloadDefault = (): boolean => markdownDefaultEnabled;
 
-  defaultEnabled = enabled;
-
+/** Notify open views of the matching kind that have no explicit per-file choice. */
+const applyDefaultChange = (
+  matches: (path: string) => boolean,
+  enabled: boolean,
+): void => {
   for (const [path, listeners] of listenersByPath) {
-    if (enabledByPath.has(path)) {
+    if (enabledByPath.has(path) || !matches(path)) {
       continue;
     }
 
@@ -43,6 +49,26 @@ export const setNotebookAutoReloadDefault = (enabled: boolean): void => {
 
     notebookAutoReloadChanged.emit({ path, enabled });
   }
+};
+
+/** Change the notebook default. Open notebook views follow at once. */
+export const setNotebookAutoReloadDefault = (enabled: boolean): void => {
+  if (notebookDefaultEnabled === enabled) {
+    return;
+  }
+
+  notebookDefaultEnabled = enabled;
+  applyDefaultChange((path) => !isMarkdownPath(path), enabled);
+};
+
+/** Change the Markdown default. Open Markdown views follow at once. */
+export const setMarkdownAutoReloadDefault = (enabled: boolean): void => {
+  if (markdownDefaultEnabled === enabled) {
+    return;
+  }
+
+  markdownDefaultEnabled = enabled;
+  applyDefaultChange(isMarkdownPath, enabled);
 };
 
 export const setNotebookAutoReloadEnabled = (

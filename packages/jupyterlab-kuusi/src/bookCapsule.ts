@@ -45,7 +45,6 @@ const bookPaperHost = (widget: MarkdownDocument): HTMLElement | null => {
  */
 const mountBookHeader = (
   widget: MarkdownDocument,
-  paper: HTMLElement,
   manager: BookSettingsManager,
 ): void => {
   if (chromeBindings.has(widget) || widget.isDisposed) {
@@ -54,7 +53,11 @@ const mountBookHeader = (
 
   const t = createKuusiTranslator();
   const typography = createBookTypographyModel(manager);
-  // Menus still target the paper host for appearance/dataset lookups.
+  // Menu open/close scope must be the same node the header mounts on
+  // (menuRoot), so clicking one top-level menu closes the others. Passing the
+  // inner paper host here left the portaled menus' DOM "home" outside the close
+  // scope, so every menu stayed open and they stacked. Appearance is applied to
+  // the paper separately (applyBookAppearance), not through this root.
   const capsule = mountViewCapsuleHeader({
     host: widget.node,
     headerClass: "jp-KuusiBook-header",
@@ -75,15 +78,15 @@ const mountBookHeader = (
         id: "theme",
         group: "appearance",
         order: 15,
-        create: () => createBookThemeToolbar(paper, manager, t),
+        create: () => createBookThemeToolbar(widget.node, manager, t),
       },
       {
         id: "page",
         group: "appearance",
         order: 20,
-        create: () => createBookPageToolbar(paper, manager, t),
+        create: () => createBookPageToolbar(widget.node, manager, t),
       },
-      ...createTypographyCapsuleItems(paper, typography, t),
+      ...createTypographyCapsuleItems(widget.node, typography, t),
     ],
   });
 
@@ -156,5 +159,5 @@ export const ensureKuusiBookChrome = (
     return;
   }
 
-  mountBookHeader(widget, paper, manager);
+  mountBookHeader(widget, manager);
 };

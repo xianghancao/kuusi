@@ -1,0 +1,91 @@
+"""Kuusi AI — websocket glue (Jupyter Server).
+
+This is the *glue* layer, so it may import jupyter_server / tornado. All session
+logic lives in `chat_session.ChatSession` (AC-1 core, no Jupyter). One websocket
+connection maps to one chat session.
+
+Route (registered by server_extension): `<base_url>/kuusi-ai/session`
+Query args: `cwd` (workspace root, default = server root), `agent` (path to pack a
+`.agent` into on close), `title`.
+
+Frontend → server JSON: {"action":"prompt","text"} | {"action":"permission",
+"tool_call_id","option_id"} | {"action":"cancel"}
+Server → frontend JSON: the ChatSession event stream (see acp_bridge).
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import tempfile
+from typing import Any
+
+from jupyter_server.base.handlers import JupyterHandler
+from jupyter_server.base.websocket import WebSocketMixin
+from tornado.websocket import WebSocketHandler
+
+from .chat_session import ChatSession
+
+# Allowlisted ACP agent backends. The frontend sends only a backend *id* (e.g.
+# "cursor"); the executable argv is resolved here, never passed in by the client,
+# so a websocket can never spawn an arbitrary command. All of these speak ACP, so
+# the rest of the stack (acp_bridge, permission flow, block insertion) is unchanged.
+AI_AGENTS = {
+    "claude": ["claude-agent-acp"],
+    "cursor": ["cursor-agent", "acp"],
+}
+DEFAULT_AGENT = "claude"
+
+
+class KuusiAiChatHandler(WebSocketMixin, WebSocketHandler, JupyterHandler):
+    """One websocket == one chat session."""
+
+    def open(self, *args: Any, **kwargs: Any) -> None:  # noqa: A003
+        root = getattr(self.contents_manager, "root_dir", None) or os.getcwd()
+
+        cwd = self.get_query_argument("cwd", default=root)
+        if not os.path.isabs(cwd):
+            cwd = os.path.join(root, cwd)
+
+        agent_path = self.get_query_argument("agent", default=None)
+        if agent_path and not os.path.isabs(agent_path):
+            agent_path = os.path.join(root, agent_path)
+
+        agent_id = self.get_query_argument("agent_id", default=DEFAULT_AGENT)
+        executable = AI_AGENTS.get(agent_id, AI_AGENTS[DEFAULT_AGENT])
+
+        self._working_dir = tempfile.mkdtemp(prefix="kuusi-agent-")
+        self._session = ChatSession(
+            self._send_json,
+            cwd=cwd,
+            working_dir=self._working_dir,
+            agent_path=agent_path,
+            executable=executable,
+            title=self.get_query_argument("title", default="Untitled"),
+        )
+        self._ready = asyncio.ensure_future(self._session.start())
+        self.log.info("Kuusi AI chat session opened (cwd=%s, agent=%s, backend=%s)",
+                      cwd, agent_path, agent_id)
+
+    def _send_json(self, event: dict) -> None:
+        try:
+            self.write_message(json.dumps(event))
+        except Exception:  # noqa: BLE001 — socket may be closing
+            pass
+
+    async def on_message(self, message: str) -> None:
+        try:
+            data = json.loads(message)
+        except (TypeError, ValueError):
+            return
+        try:
+            await self._ready
+            await self._session.handle(data)
+        except Exception as e:  # noqa: BLE001 — never let one message kill the socket
+            self.log.exception("Kuusi AI: error handling message")
+            self._send_json({"type": "error", "message": str(e)})
+
+    def on_close(self) -> None:
+        session = getattr(self, "_session", None)
+        if session is not None:
+            asyncio.ensure_future(session.close())

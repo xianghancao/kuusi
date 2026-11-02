@@ -18,6 +18,7 @@ import {
   bookThemeChrome,
   DEFAULT_BOOK_SETTINGS,
   type BookColumns,
+  type BookPageSize,
   type BookSettings,
   type BookSettingsManager,
   type BookTheme,
@@ -25,6 +26,7 @@ import {
 import type { ArticleBackground, ArticleBackgroundPattern, PageNumberStart } from "./articleSettings";
 
 type PageSection =
+  | "size"
   | "spread"
   | "gap"
   | "padding"
@@ -33,7 +35,7 @@ type PageSection =
   | "numbers"
   | "status";
 
-let lastPageSection: PageSection = "spread";
+let lastPageSection: PageSection = "size";
 
 /** Book settings as seen by the shared Text / Paragraph / Headings menus. */
 export const createBookTypographyModel = (
@@ -224,6 +226,7 @@ const createPatternPreview = (
 };
 const BOOK_PAGE_KEYS = [
   "columns",
+  "pageSize",
   "columnGap",
   "columnFill",
   "columnRule",
@@ -274,6 +277,7 @@ export const createBookPageToolbar = (
       mountSecondaryMenu(menu, {
         ariaLabel: t.bookPage(),
         sections: [
+          { id: "size", label: t.paperSize(), group: t.layout() },
           { id: "spread", label: t.bookSpread(), group: t.layout() },
           { id: "gap", label: t.bookSpine(), group: t.layout() },
           { id: "padding", label: t.padding(), group: t.surface() },
@@ -291,6 +295,48 @@ export const createBookPageToolbar = (
           lastPageSection = id;
         },
         fillSection: (id, panel) => {
+          if (id === "size") {
+            renderPanelWidgets(panel, [
+              {
+                kind: "choice",
+                sectionLabel: t.paperSize(),
+                value: settings.pageSize,
+                options: [
+                  {
+                    value: "a4",
+                    label: t.paperSizeA4(),
+                    title: t.paperSizeA4Title(),
+                  },
+                  {
+                    value: "b5",
+                    label: t.paperSizeB5(),
+                    title: t.paperSizeB5Title(),
+                  },
+                  {
+                    value: "a5",
+                    label: t.paperSizeA5(),
+                    title: t.paperSizeA5Title(),
+                  },
+                  {
+                    value: "letter",
+                    label: t.paperSizeLetter(),
+                    title: t.paperSizeLetterTitle(),
+                  },
+                  {
+                    value: "pocket",
+                    label: t.paperSizePocket(),
+                    title: t.paperSizePocketTitle(),
+                  },
+                ],
+                onChange: (value) => {
+                  void manager.update({ pageSize: value as BookPageSize });
+                  rebuild();
+                },
+              },
+            ]);
+            return;
+          }
+
           if (id === "spread") {
             renderPanelWidgets(panel, [
               {

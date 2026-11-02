@@ -430,6 +430,8 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   linkFootnotes: () => t.__("Link footnotes"),
   linkFootnotesTitle: () => t.__("Number links in the text and list their addresses at the end"),
   imageScale: () => t.__("Scale"),
+  imageUniformWidth: () => t.__("Uniform width"),
+  imageUniformWidthPercent: () => t.__("Width"),
   tableFontSize: () => t.__("Table text size"),
   tableBandColor: () => t.__("Table band color"),
   columnRuleTitle: () => t.__("Draw a line between the two columns"),
@@ -757,6 +759,8 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   paperSizeLegalTitle: () => t.__("8.5 × 14 in"),
   paperSizeLetter: () => t.__("Letter"),
   paperSizeLetterTitle: () => t.__("8.5 × 11 in"),
+  paperSizePocket: () => t.__("Pocket"),
+  paperSizePocketTitle: () => t.__("125 × 176 mm (B6)"),
   paperOrientationPortrait: () => t.__("Portrait"),
   paperOrientationPortraitTitle: () => t.__("Tall page (switches to Paged)"),
   paperOrientationLandscape: () => t.__("Landscape"),
@@ -1136,13 +1140,48 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   slidesFooter: () => t.__("Footer"),
   slidesProgressShadowTitle: () => t.__("Soft glow under the progress bar"),
   notebookSettings: () => t.__("Notebook"),
+  markdownSettings: () => t.__("Markdown"),
+  kuusiAi: () => t.__("Kuusi AI"),
   cellBarColor: () => t.__("Command-mode cell bar"),
   autoReloadDefault: () => t.__("Auto reload by default"),
   autoReloadDefaultTitle: () =>
-    t.__("Reload notebooks and Markdown views when the file changes on disk. Each file can still be switched in its … menu."),
+    t.__("Reload notebook views when the .ipynb file changes on disk."),
+  autoReloadMarkdownTitle: () =>
+    t.__("Reload Markdown views when the .md file changes on disk."),
+  enableAiChat: () => t.__("Kuusi AI chat (experimental)"),
+  enableAiChatTitle: () =>
+    t.__("Show Kuusi AI chat in the Launcher and command palette. Chat with Claude and insert replies block-by-block."),
+  aiAgent: () => t.__("AI agent"),
+  aiDefaultMode: () => t.__("AI default mode"),
+  aiSendMode: () => t.__("Send message with"),
+  aiSendModeTitle: () =>
+    t.__("Which keystroke sends the prompt: Enter, Cmd/Ctrl+Enter, or only the Send button (default). The other keys insert a newline."),
+  aiSendModeButton: () => t.__("Only the Send button"),
+  aiSendModeEnter: () => t.__("Enter"),
+  aiSendModeModEnter: () => t.__("Cmd/Ctrl + Enter"),
+  aiActivityCollapse: () => t.__("Activities after a turn"),
+  aiActivityCollapseTitle: () =>
+    t.__("Thinking and tool calls group into a collapsible block. 'Collapse when done' folds it to a one-line summary after each turn; 'Keep expanded' leaves it open."),
+  aiActivityCollapseAuto: () => t.__("Collapse when done"),
+  aiActivityCollapseExpanded: () => t.__("Keep expanded"),
+  aiInsertButtonStyle: () => t.__("Insert button style"),
+  aiInsertButtonColor: () => t.__("Insert button color"),
+  aiInsertButtonHint: () =>
+    t.__("Look and color of the [+] button that inserts an AI reply block into your document. Empty color keeps the neutral default."),
+  aiUserMsgStyle: () => t.__("Sent message style"),
+  aiUserMsgColor: () => t.__("Sent message color"),
+  aiUserMsgHint: () =>
+    t.__("Look and color of your sent message. 'Terminal' shows a '>' before it; 'Bubble' is a right-aligned colored bubble; 'Plain' is just the text. Color sets the '>' marker or the bubble background."),
+  aiUserMsgTerminal: () => t.__("Terminal (> prefix)"),
+  aiUserMsgBubble: () => t.__("Bubble (right-aligned)"),
+  aiUserMsgPlain: () => t.__("Plain text"),
+  autosaveInterval: () => t.__("Auto-save interval"),
+  autosaveIntervalHint: () =>
+    t.__("How often Kuusi auto-saves your open notebook, Markdown and AI chat (.agent) files. A shorter interval loses less if JupyterLab crashes or is restarted."),
+  cellBarEditColor: () => t.__("Edit-mode cell bar"),
   cellBorderColor: () => t.__("Selected cell border"),
   cellColorsHint: () =>
-    t.__("The bar beside the selected cell (command mode) and the border round it are set separately. Empty keeps JupyterLab's colors."),
+    t.__("The bar beside the selected cell (command mode), the bar while editing (empty follows the command-mode bar) and the border round it are set separately. Empty keeps JupyterLab's colors."),
   cellBarColorHint: () =>
     t.__("Color of the bar beside the selected cell while the notebook is in command mode."),
   slidesChromeFontSize: () => t.__("Text size"),

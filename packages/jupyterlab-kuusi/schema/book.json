@@ -96,6 +96,19 @@
       ],
       "default": 2
     },
+    "pageSize": {
+      "title": "Book page size",
+      "description": "Physical size of one page (each page in a facing spread): A4, B5, A5, Letter or Pocket (B6).",
+      "type": "string",
+      "enum": [
+        "a4",
+        "b5",
+        "a5",
+        "letter",
+        "pocket"
+      ],
+      "default": "a5"
+    },
     "imageScale": {
       "title": "Book image scale",
       "description": "Display size of images as a percentage of the size chosen by Book image width.",

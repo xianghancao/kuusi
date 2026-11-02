@@ -129,6 +129,36 @@ const articleElementExtras = (
         },
       ];
     },
+    imageSize: (rebuild) => {
+      const t = createKuusiTranslator();
+      const widgets: PanelWidget[] = [
+        {
+          kind: "toggle",
+          label: t.imageUniformWidth(),
+          value: manager.settings.imageUniformWidth,
+          onChange: (imageUniformWidth) => {
+            void manager.update({ imageUniformWidth });
+            rebuild?.();
+          },
+        },
+      ];
+      if (manager.settings.imageUniformWidth) {
+        widgets.push(
+          numberSlider(
+            t.imageUniformWidthPercent(),
+            manager.settings.imageUniformWidthPercent,
+            10,
+            100,
+            5,
+            (value) => `${value}%`,
+            (imageUniformWidthPercent) => {
+              void manager.update({ imageUniformWidthPercent });
+            },
+          ),
+        );
+      }
+      return widgets;
+    },
     table: () => {
       const t = createKuusiTranslator();
       return [

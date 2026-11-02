@@ -62,6 +62,62 @@ const mimeBundleToMarkdown = (data: Record<string, unknown>): string => {
   return "";
 };
 
+/** `cell.attachments`: file name → { mime type → base64 (or text) }. */
+type CellAttachments = Record<string, Record<string, unknown> | undefined>;
+
+/**
+ * A markdown cell's pasted / dropped images are stored in `cell.attachments`
+ * and referenced as `![alt](attachment:name.png)`. The Article, Book and Slides
+ * views flatten the notebook into one markdown text and render it away from
+ * the cell, so nothing there can resolve `attachment:`: inline each one as a
+ * data URI instead.
+ */
+export const inlineCellAttachments = (
+  text: string,
+  attachments: CellAttachments | undefined,
+): string => {
+  if (!attachments || !text.includes("attachment:")) {
+    return text;
+  }
+
+  return text.replace(
+    /attachment:([^\s)"'<>]+)/gu,
+    (match, rawName: string) => {
+      let name = rawName;
+
+      try {
+        name = decodeURIComponent(rawName);
+      } catch {
+        // Keep the name as written.
+      }
+
+      const bundle = attachments[name] ?? attachments[rawName];
+
+      if (!bundle) {
+        return match;
+      }
+
+      for (const mime of Object.keys(bundle)) {
+        if (!mime.startsWith("image/")) {
+          continue;
+        }
+
+        const data = joinSource(bundle[mime]).replace(/\s+/gu, "");
+
+        if (!data) {
+          continue;
+        }
+
+        return mime === "image/svg+xml" && data.startsWith("<")
+          ? svgDataUri(joinSource(bundle[mime]))
+          : `data:${mime};base64,${data}`;
+      }
+
+      return match;
+    },
+  );
+};
+
 type ArticleOutput = {
   output_type?: string;
   name?: string;
@@ -114,6 +170,7 @@ export const notebookArticleLayout = (
     cell_type?: string;
     source?: unknown;
     outputs?: ArticleOutput[];
+    attachments?: CellAttachments;
   }>;
   const parts: string[] = [];
   const cellStarts: number[] = [];
@@ -130,7 +187,7 @@ export const notebookArticleLayout = (
     const startLine = nextLine;
 
     if (cell.cell_type === "markdown" && text) {
-      push(text);
+      push(inlineCellAttachments(text, cell.attachments));
     } else if (cell.cell_type === "raw" && text) {
       push(fenced(text, "text"));
     } else if (cell.cell_type === "code") {

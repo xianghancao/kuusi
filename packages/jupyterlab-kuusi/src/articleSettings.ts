@@ -395,6 +395,10 @@ export type ArticleSettings = {
   tableFontPercent: number;
   /** Image display scale, % of the size the Size option gives (10–100). */
   imageScale: number;
+  /** Constrain all images to the same column-relative width. */
+  imageUniformWidth: boolean;
+  /** Uniform image width as a percent of the text column (10–100). */
+  imageUniformWidthPercent: number;
   watermarkText: string;
   tableBandColor: string;
   columnRule: boolean;
@@ -469,6 +473,8 @@ type ArticleUserOnlyKey =
   | "indentChars"
   | "tableFontPercent"
   | "imageScale"
+  | "imageUniformWidth"
+  | "imageUniformWidthPercent"
   | "watermarkText"
   | "tableBandColor"
   | "columnRule"
@@ -633,6 +639,8 @@ export const DEFAULT_ARTICLE_SETTINGS: ArticleSettings = {
   indentChars: 0,
   tableFontPercent: 100,
   imageScale: 100,
+  imageUniformWidth: false,
+  imageUniformWidthPercent: 100,
   watermarkText: "",
   tableBandColor: "",
   columnRule: true,
@@ -1574,6 +1582,14 @@ export const normalizeArticleSettings = (value: unknown): ArticleSettings => {
       typeof raw.imageScale === "number" && Number.isFinite(raw.imageScale)
         ? Math.min(100, Math.max(10, Math.round(raw.imageScale)))
         : defaults.imageScale,
+    imageUniformWidth:
+      typeof raw.imageUniformWidth === "boolean"
+        ? raw.imageUniformWidth
+        : defaults.imageUniformWidth,
+    imageUniformWidthPercent:
+      typeof raw.imageUniformWidthPercent === "number" && Number.isFinite(raw.imageUniformWidthPercent)
+        ? Math.min(100, Math.max(10, Math.round(raw.imageUniformWidthPercent)))
+        : defaults.imageUniformWidthPercent,
     tableFontPercent:
       typeof raw.tableFontPercent === "number" && Number.isFinite(raw.tableFontPercent)
         ? Math.min(100, Math.max(60, Math.round(raw.tableFontPercent)))
@@ -1688,6 +1704,11 @@ export const applyArticleAppearance = (
   host.style.setProperty(
     "--kuusi-article-image-scale",
     String(settings.imageScale / 100),
+  );
+  host.dataset.kuusiArticleImageUniformWidth = settings.imageUniformWidth ? "1" : "0";
+  host.style.setProperty(
+    "--kuusi-article-image-uniform-width",
+    `${settings.imageUniformWidthPercent}%`,
   );
   if (settings.tableBandColor) {
     host.style.setProperty("--kuusi-table-band", settings.tableBandColor);
@@ -2221,6 +2242,8 @@ export class ArticleSettingsManager {
         "indentChars",
         "tableFontPercent",
         "imageScale",
+        "imageUniformWidth",
+        "imageUniformWidthPercent",
         "watermarkText",
         "tableBandColor",
         "columnRule",

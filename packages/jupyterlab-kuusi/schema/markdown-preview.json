@@ -17,12 +17,6 @@
         "label": "Sync",
         "rank": 3
       }
-    ],
-    "Editor": [
-      {
-        "name": "kuusi-more",
-        "rank": 55
-      }
     ]
   },
   "type": "object",

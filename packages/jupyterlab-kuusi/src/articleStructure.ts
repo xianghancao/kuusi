@@ -31,6 +31,10 @@ export const isChapterBreak = (v: unknown): v is ChapterBreak =>
 export const NUMBER_ATTR = "data-kuusi-num";
 export const PAGE_BREAK_ATTR = "data-kuusi-page-break";
 export const TOC_CLASS = "jp-KuusiArticle-toc";
+/** Marks an <h1> copied back into the flow from the MyST frontmatter block. */
+export const FM_TITLE_ATTR = "data-kuusi-fm-title";
+/** jupyterlab-myst's frontmatter block, hidden in Kuusi reading views. */
+export const FM_BLOCK_SELECTOR = ".myst-fm-block";
 
 export { romanNumeral } from "./pageNumberStart";
 import { romanNumeral } from "./pageNumberStart";
@@ -149,8 +153,58 @@ const HEADINGS = "h1, h2, h3, h4, h5, h6";
 
 export const contentHeadings = (rendered: HTMLElement): HTMLElement[] =>
   Array.from(rendered.querySelectorAll<HTMLElement>(HEADINGS)).filter(
-    (h) => !h.closest(`.${TOC_CLASS}`),
+    (h) => !h.closest(`.${TOC_CLASS}`) && !h.closest(FM_BLOCK_SELECTOR),
   );
+
+/**
+ * jupyterlab-myst promotes the document's first level-1 heading into its
+ * frontmatter block (`.myst-fm-block`) and removes it from the content flow.
+ * Kuusi hides that block (it otherwise duplicates headings in the flow), which
+ * would drop the title entirely. When the flow carries no heading of its own
+ * at the top — i.e. MyST really did consume the title — copy it back into the
+ * flow as a real <h1> so it shows, gets numbered, and lands in the contents.
+ * Idempotent: any previously promoted title is removed first, so repeated
+ * structure passes never stack copies.
+ */
+export const promoteFrontmatterTitle = (
+  rendered: HTMLElement,
+  flow: HTMLElement,
+): void => {
+  rendered
+    .querySelectorAll(`[${FM_TITLE_ATTR}]`)
+    .forEach((node) => node.remove());
+
+  const fmBlock = rendered.querySelector(FM_BLOCK_SELECTOR);
+  const fmTitle = fmBlock?.querySelector<HTMLElement>(".myst-fm-block-title");
+
+  if (!fmTitle) {
+    return;
+  }
+
+  // An h1 still in the flow means MyST kept the title there (e.g. an explicit
+  // frontmatter `title`); copying it in would duplicate the heading.
+  if (contentHeadings(rendered).some((h) => h.tagName === "H1")) {
+    return;
+  }
+
+  const title = headingText(fmTitle);
+
+  if (!title) {
+    return;
+  }
+
+  const heading = document.createElement("h1");
+  heading.setAttribute(FM_TITLE_ATTR, "");
+  heading.textContent = title;
+
+  // Sit where the title belongs: just before the (hidden) frontmatter block
+  // when it lives in this flow, otherwise at the top of the flow.
+  if (fmBlock && fmBlock.parentElement === flow) {
+    flow.insertBefore(heading, fmBlock);
+  } else {
+    flow.prepend(heading);
+  }
+};
 
 const headingText = (h: HTMLElement): string =>
   (h.textContent ?? "").replace(/¶\s*$/u, "").replace(/\s+/g, " ").trim();
@@ -176,6 +230,9 @@ export const clearStructure = (rendered: HTMLElement): void => {
   rendered
     .querySelectorAll(`[${PAGE_BREAK_ATTR}]`)
     .forEach((node) => node.removeAttribute(PAGE_BREAK_ATTR));
+  rendered
+    .querySelectorAll(`[${FM_TITLE_ATTR}]`)
+    .forEach((node) => node.remove());
 };
 
 /**
@@ -246,6 +303,7 @@ export const applyStructure = (
   docTitle = "",
 ): void => {
   clearStructure(rendered);
+  promoteFrontmatterTitle(rendered, flow);
 
   const headings = contentHeadings(rendered);
   const labels = headingNumberLabels(

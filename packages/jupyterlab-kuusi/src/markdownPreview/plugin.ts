@@ -20,6 +20,7 @@ import {
   loadCapsuleAutoCollapse,
 } from "../capsuleCollapseSettings";
 import { attachDiskAutoReload } from "../diskAutoReload";
+import { refitAfterDockResize } from "../dockResizeRefit";
 import {
   onDefaultOpenersStateChanged,
   shouldUseKuusiForMarkdown,
@@ -398,6 +399,7 @@ const markdownPreviewPlugin: JupyterFrontEndPlugin<void> = {
       applyArticleChrome(widget);
       ensureKuusiRenderToolbarChrome(app, widget, FACTORY_MARKDOWN_PREVIEW);
       bindArticlePositionSync(widget, "markdown");
+      refitAfterDockResize(widget, widget.content);
     };
 
     markdownTracker.forEach((widget) => {

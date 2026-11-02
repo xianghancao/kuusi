@@ -78,9 +78,28 @@ export type BookTheme = ArticleTheme;
 export type BookColumns = 1 | 2;
 export type BookColumnFill = "balance" | "auto";
 
+/** Physical size of one page (portrait), in millimetres. */
+export type BookPageSize = "a4" | "b5" | "a5" | "letter" | "pocket";
+
+export const BOOK_PAGE_SIZES: Record<
+  BookPageSize,
+  { w: number; h: number }
+> = {
+  a4: { w: 210, h: 297 },
+  b5: { w: 176, h: 250 },
+  a5: { w: 148, h: 210 },
+  letter: { w: 216, h: 279 },
+  pocket: { w: 125, h: 176 },
+};
+
+const isBookPageSize = (value: unknown): value is BookPageSize =>
+  typeof value === "string" && value in BOOK_PAGE_SIZES;
+
 export type BookSettings = TypographyValues & {
   theme: BookTheme;
   columns: BookColumns;
+  /** Physical size of one page (each page in a facing spread). */
+  pageSize: BookPageSize;
   /** Gap between columns, in rem. */
   columnGap: number;
   columnFill: BookColumnFill;
@@ -208,6 +227,7 @@ export const bookThemeChrome = (theme: BookTheme): Partial<BookSettings> => {
 export const DEFAULT_BOOK_SETTINGS: BookSettings = {
   theme: "essay",
   columns: 2,
+  pageSize: "a5",
   columnGap: BOOK_COLUMN_GAP_DEFAULT,
   columnFill: "auto",
   columnRule: false,
@@ -288,6 +308,9 @@ export const normalizeBookSettings = (raw: unknown): BookSettings => {
       : source.columns === 3
         ? 2
         : defaults.columns,
+    pageSize: isBookPageSize(source.pageSize)
+      ? source.pageSize
+      : defaults.pageSize,
     columnGap: normalizeInRange(
       source.columnGap,
       {
@@ -583,12 +606,12 @@ export const applyBookAppearance = (
     "--kuusi-book-column-gap",
     `${settings.columnGap}rem`,
   );
-  // Fixed physical page widths (A4 / half-A4 for facing). Pane must not resize them.
-  host.style.setProperty(
-    "--kuusi-book-page-w",
-    settings.columns === 1 ? "210mm" : "105mm",
-  );
-  host.style.setProperty("--kuusi-book-page-h", "297mm");
+  // Each page is a real portrait paper size; a facing spread is two of them
+  // side by side (the spread width is page-w × columns + spine, in book.css).
+  // Pane resize must not change the opening size.
+  const pageSize = BOOK_PAGE_SIZES[settings.pageSize];
+  host.style.setProperty("--kuusi-book-page-w", `${pageSize.w}mm`);
+  host.style.setProperty("--kuusi-book-page-h", `${pageSize.h}mm`);
 };
 
 export class BookSettingsManager {

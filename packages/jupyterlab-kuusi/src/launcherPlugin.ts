@@ -5,22 +5,17 @@ import {
 import { IDocumentManager } from "@jupyterlab/docmanager";
 import { IDefaultFileBrowser } from "@jupyterlab/filebrowser";
 import { ILauncher } from "@jupyterlab/launcher";
+import { markdownIcon, notebookIcon } from "@jupyterlab/ui-components";
 import { IDisposable } from "@lumino/disposable";
 import {
   OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND,
 } from "./defaultOpeners/constants";
 import { openKuusiSplitWorkspace } from "./kuusiSplitWorkspace";
-import {
-  articleIcon,
-  bookIcon,
-  kuusiBrandIcon,
-  slidesIcon,
-} from "./kuusiIcon";
-import { kuusiLauncherMindMapIcon } from "./launcherIcons";
+import { kuusiBrandIcon } from "./kuusiIcon";
 import { createKuusiMindMapMarkdown } from "./mindMapMarkdown";
-import type { KuusiRenderViewId } from "./kuusiRenderViews";
-import { isRenderViewEnabled, onEnabledRenderViewsChanged } from "./renderViewOrder";
 import { createKuusiMindMapNotebook } from "./mindMapNotebook";
+import type { KuusiRenderViewId } from "./kuusiRenderViews";
+import { getRenderViewOrder, isRenderViewEnabled } from "./renderViewOrder";
 
 const PLUGIN_ID = "jupyterlab-kuusi:launcher";
 
@@ -32,37 +27,16 @@ const LAUNCHER_CATEGORY_RANK = 0;
 /** Supplies the Kuusi section header icon (first tile, visually collapsed). */
 export const LAUNCHER_SECTION_COMMAND = "jupyterlab-kuusi:launcher-section";
 
-export const LAUNCHER_MINDMAP_COMMAND = "jupyterlab-kuusi:launcher-mindmap";
-export const LAUNCHER_ARTICLE_COMMAND = "jupyterlab-kuusi:launcher-article";
-export const LAUNCHER_BOOK_COMMAND = "jupyterlab-kuusi:launcher-book";
-export const LAUNCHER_SLIDES_COMMAND = "jupyterlab-kuusi:launcher-slides";
-
-/** Launcher tiles currently shown (section tile is CSS-collapsed for the header icon). */
-const VISIBLE_LAUNCHER_COMMANDS = new Set<string>([
-  LAUNCHER_SECTION_COMMAND,
-  LAUNCHER_MINDMAP_COMMAND,
-  LAUNCHER_ARTICLE_COMMAND,
-  LAUNCHER_BOOK_COMMAND,
-  LAUNCHER_SLIDES_COMMAND,
-  OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND,
-]);
+export const LAUNCHER_NOTEBOOK_COMMAND = "jupyterlab-kuusi:launcher-notebook";
+export const LAUNCHER_MARKDOWN_COMMAND = "jupyterlab-kuusi:launcher-markdown";
 
 const launcherDirectory = (fileBrowser: IDefaultFileBrowser | null): string =>
   fileBrowser?.model.path ?? "";
 
-/** Create untitled Markdown in the file-browser cwd, then open editor + render view. */
-const createMarkdownAndOpenView = async (
-  app: JupyterFrontEnd,
-  docManager: IDocumentManager,
-  fileBrowser: IDefaultFileBrowser | null,
-  viewId: "article" | "book" | "slides",
-): Promise<void> => {
-  const path = await createKuusiMindMapMarkdown(
-    docManager,
-    launcherDirectory(fileBrowser),
-  );
-  openKuusiSplitWorkspace(app, docManager, path, viewId);
-};
+/** The Kuusi view a new document opens in: the first enabled view (viewOrder),
+ * else Mind Map. The view is switchable afterwards via the Kuusi View toolbar. */
+const defaultView = (): KuusiRenderViewId =>
+  getRenderViewOrder().find((view) => isRenderViewEnabled(view)) ?? "mindmap";
 
 /** Place Kuusi section immediately after the built-in Notebook row (DOM fallback). */
 const placeKuusiLauncherAfterNotebook = (): void => {
@@ -103,53 +77,33 @@ const registerLauncherCommands = (
     });
   }
 
-  if (!app.commands.hasCommand(LAUNCHER_MINDMAP_COMMAND)) {
-    app.commands.addCommand(LAUNCHER_MINDMAP_COMMAND, {
-      label: "Mind Map",
-      caption:
-        "Create a notebook and open it as a Kuusi mind map beside the editor",
-      icon: kuusiLauncherMindMapIcon,
+  if (!app.commands.hasCommand(LAUNCHER_NOTEBOOK_COMMAND)) {
+    app.commands.addCommand(LAUNCHER_NOTEBOOK_COMMAND, {
+      label: "Notebook",
+      caption: "Create a notebook and open it in Kuusi beside the editor",
+      icon: notebookIcon,
       execute: async () => {
         const path = await createKuusiMindMapNotebook(
           docManager,
           launcherDirectory(fileBrowser),
         );
-
-        openKuusiSplitWorkspace(app, docManager, path, "mindmap");
+        openKuusiSplitWorkspace(app, docManager, path, defaultView());
       },
     });
   }
 
-  if (!app.commands.hasCommand(LAUNCHER_ARTICLE_COMMAND)) {
-    app.commands.addCommand(LAUNCHER_ARTICLE_COMMAND, {
-      label: "Article",
-      caption:
-        "Create a Markdown file and open the Article view beside the editor",
-      icon: articleIcon,
-      execute: () =>
-        createMarkdownAndOpenView(app, docManager, fileBrowser, "article"),
-    });
-  }
-
-  if (!app.commands.hasCommand(LAUNCHER_BOOK_COMMAND)) {
-    app.commands.addCommand(LAUNCHER_BOOK_COMMAND, {
-      label: "Book",
-      caption:
-        "Create a Markdown file and open the Book view beside the editor",
-      icon: bookIcon,
-      execute: () =>
-        createMarkdownAndOpenView(app, docManager, fileBrowser, "book"),
-    });
-  }
-
-  if (!app.commands.hasCommand(LAUNCHER_SLIDES_COMMAND)) {
-    app.commands.addCommand(LAUNCHER_SLIDES_COMMAND, {
-      label: "Slides",
-      caption:
-        "Create a Markdown file and open the Slides view beside the editor",
-      icon: slidesIcon,
-      execute: () =>
-        createMarkdownAndOpenView(app, docManager, fileBrowser, "slides"),
+  if (!app.commands.hasCommand(LAUNCHER_MARKDOWN_COMMAND)) {
+    app.commands.addCommand(LAUNCHER_MARKDOWN_COMMAND, {
+      label: "Markdown",
+      caption: "Create a Markdown file and open it in Kuusi beside the editor",
+      icon: markdownIcon,
+      execute: async () => {
+        const path = await createKuusiMindMapMarkdown(
+          docManager,
+          launcherDirectory(fileBrowser),
+        );
+        openKuusiSplitWorkspace(app, docManager, path, defaultView());
+      },
     });
   }
 };
@@ -177,75 +131,26 @@ const launcherPlugin: JupyterFrontEndPlugin<void> = {
       }
       mounted = true;
 
-      // Always shown: the section header icon and Settings. The four view tiles
-      // follow Settings → Default files → views: only Mind Map is on by
-      // default; Article, Book and Slides appear once the user turns them on.
-      const fixed = [
+      // Document-type-centric: Notebook / Markdown (open in Kuusi, view switched
+      // in the toolbar), then AI Chat (added by the AI plugin at rank 30 when
+      // enabled), then Settings. The section header tile is CSS-collapsed.
+      const tiles: ReadonlyArray<{ command: string; rank: number }> = [
         { command: LAUNCHER_SECTION_COMMAND, rank: -100 },
+        { command: LAUNCHER_NOTEBOOK_COMMAND, rank: 10 },
+        { command: LAUNCHER_MARKDOWN_COMMAND, rank: 11 },
         { command: OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND, rank: 34 },
-      ] as const;
-      const viewTiles: ReadonlyArray<{
-        command: string;
-        rank: number;
-        view: KuusiRenderViewId;
-      }> = [
-        { command: LAUNCHER_MINDMAP_COMMAND, rank: 10, view: "mindmap" },
-        { command: LAUNCHER_ARTICLE_COMMAND, rank: 20, view: "article" },
-        { command: LAUNCHER_BOOK_COMMAND, rank: 21, view: "book" },
-        { command: LAUNCHER_SLIDES_COMMAND, rank: 22, view: "slides" },
       ];
-      const shown = new Map<string, IDisposable>();
 
-      const addTile = (command: string, rank: number): IDisposable =>
-        launcher.add({
-          command,
-          category: LAUNCHER_CATEGORY,
-          categoryRank: LAUNCHER_CATEGORY_RANK,
-          rank,
-        });
-
-      for (const item of fixed) {
-        if (VISIBLE_LAUNCHER_COMMANDS.has(item.command)) {
-          disposables.push(addTile(item.command, item.rank));
-        }
+      for (const tile of tiles) {
+        disposables.push(
+          launcher.add({
+            command: tile.command,
+            category: LAUNCHER_CATEGORY,
+            categoryRank: LAUNCHER_CATEGORY_RANK,
+            rank: tile.rank,
+          }),
+        );
       }
-
-      const syncViewTiles = (): void => {
-        for (const tile of viewTiles) {
-          const show =
-            VISIBLE_LAUNCHER_COMMANDS.has(tile.command) &&
-            isRenderViewEnabled(tile.view);
-          const current = shown.get(tile.command);
-
-          if (show && !current) {
-            shown.set(tile.command, addTile(tile.command, tile.rank));
-          } else if (!show && current) {
-            current.dispose();
-            shown.delete(tile.command);
-          }
-        }
-
-        requestAnimationFrame(() => {
-          placeKuusiLauncherAfterNotebook();
-        });
-      };
-
-      syncViewTiles();
-      const enabledSubscription = onEnabledRenderViewsChanged(syncViewTiles);
-      disposables.push(
-        {
-          dispose: () => enabledSubscription.disconnect(),
-          get isDisposed() {
-            return false;
-          },
-        },
-        {
-          dispose: () => shown.forEach((tile) => tile.dispose()),
-          get isDisposed() {
-            return false;
-          },
-        },
-      );
 
       requestAnimationFrame(() => {
         placeKuusiLauncherAfterNotebook();

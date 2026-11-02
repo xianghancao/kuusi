@@ -258,6 +258,20 @@ body[data-jp-theme-light="false"] .jp-KuusiSecondaryMenu-host {
   flex: 1 1 auto;
 }
 
+.jp-KuusiSecondaryMenu-tabIcon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.jp-KuusiSecondaryMenu-tabIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
 .jp-KuusiProductDropdown-versionNew {
   background: #e53935;
   border-radius: 999px;
@@ -1933,6 +1947,41 @@ button.jp-KuusiRenderViewSwitcher-button {
   box-shadow: none;
   color: var(--jp-ui-inverse-font-color1, #fff);
   font-weight: 600;
+}
+
+/* Split toggle — a separate control beside the segmented pill, not a segment. */
+button.jp-KuusiRenderViewSwitcher-split {
+  align-items: center;
+  background: var(--kuusi-glass-bg, color-mix(in srgb, var(--jp-layout-color1) 55%, transparent));
+  border: 1px solid var(--kuusi-glass-border, var(--jp-border-color2));
+  border-radius: 999px;
+  box-shadow: var(--kuusi-glass-shadow, none);
+  color: var(--jp-ui-font-color1);
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  line-height: 0;
+  margin-left: 6px;
+  padding: 6px;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+button.jp-KuusiRenderViewSwitcher-split:hover {
+  background: var(--kuusi-glass-segment-hover, color-mix(in srgb, var(--jp-ui-font-color0) 8%, transparent));
+}
+
+button.jp-KuusiRenderViewSwitcher-split.is-active {
+  background: var(--kuusi-brand-green, var(--jp-brand-color1));
+  border-color: transparent;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--kuusi-brand-green, var(--jp-brand-color1)) 45%, transparent);
+  color: var(--jp-ui-inverse-font-color1, #fff);
+}
+
+.jp-KuusiRenderViewSwitcher-split svg {
+  display: block;
 }
 
 .jp-KuusiRenderExport {

@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-10-16\n"
-"PO-Revision-Date: 2026-10-16\n"
+"POT-Creation-Date: 2026-11-02\n"
+"PO-Revision-Date: 2026-11-02\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -895,6 +895,12 @@ msgstr ""
 msgid "Scale"
 msgstr ""
 
+msgid "Uniform width"
+msgstr ""
+
+msgid "Width"
+msgstr ""
+
 msgid "Table text size"
 msgstr ""
 
@@ -1636,6 +1642,12 @@ msgstr ""
 msgid "8.5 × 11 in"
 msgstr ""
 
+msgid "Pocket"
+msgstr ""
+
+msgid "125 × 176 mm (B6)"
+msgstr ""
+
 msgid "Portrait"
 msgstr ""
 
@@ -1988,9 +2000,6 @@ msgid "Black"
 msgstr ""
 
 msgid "Density"
-msgstr ""
-
-msgid "Width"
 msgstr ""
 
 msgid "Color for bold body text; empty inherits the body color"
@@ -2365,19 +2374,103 @@ msgstr ""
 msgid "Soft glow under the progress bar"
 msgstr ""
 
+msgid "Markdown"
+msgstr ""
+
+msgid "Kuusi AI"
+msgstr ""
+
 msgid "Command-mode cell bar"
 msgstr ""
 
 msgid "Auto reload by default"
 msgstr ""
 
-msgid "Reload notebooks and Markdown views when the file changes on disk. Each file can still be switched in its … menu."
+msgid "Reload notebook views when the .ipynb file changes on disk."
+msgstr ""
+
+msgid "Reload Markdown views when the .md file changes on disk."
+msgstr ""
+
+msgid "Kuusi AI chat (experimental)"
+msgstr ""
+
+msgid "Show Kuusi AI chat in the Launcher and command palette. Chat with Claude and insert replies block-by-block."
+msgstr ""
+
+msgid "AI agent"
+msgstr ""
+
+msgid "AI default mode"
+msgstr ""
+
+msgid "Send message with"
+msgstr ""
+
+msgid "Which keystroke sends the prompt: Enter, Cmd/Ctrl+Enter, or only the Send button (default). The other keys insert a newline."
+msgstr ""
+
+msgid "Only the Send button"
+msgstr ""
+
+msgid "Enter"
+msgstr ""
+
+msgid "Cmd/Ctrl + Enter"
+msgstr ""
+
+msgid "Activities after a turn"
+msgstr ""
+
+msgid "Thinking and tool calls group into a collapsible block. 'Collapse when done' folds it to a one-line summary after each turn; 'Keep expanded' leaves it open."
+msgstr ""
+
+msgid "Collapse when done"
+msgstr ""
+
+msgid "Keep expanded"
+msgstr ""
+
+msgid "Insert button style"
+msgstr ""
+
+msgid "Insert button color"
+msgstr ""
+
+msgid "Look and color of the [+] button that inserts an AI reply block into your document. Empty color keeps the neutral default."
+msgstr ""
+
+msgid "Sent message style"
+msgstr ""
+
+msgid "Sent message color"
+msgstr ""
+
+msgid "Look and color of your sent message. 'Terminal' shows a '>' before it; 'Bubble' is a right-aligned colored bubble; 'Plain' is just the text. Color sets the '>' marker or the bubble background."
+msgstr ""
+
+msgid "Terminal (> prefix)"
+msgstr ""
+
+msgid "Bubble (right-aligned)"
+msgstr ""
+
+msgid "Plain text"
+msgstr ""
+
+msgid "Auto-save interval"
+msgstr ""
+
+msgid "How often Kuusi auto-saves your open notebook, Markdown and AI chat (.agent) files. A shorter interval loses less if JupyterLab crashes or is restarted."
+msgstr ""
+
+msgid "Edit-mode cell bar"
 msgstr ""
 
 msgid "Selected cell border"
 msgstr ""
 
-msgid "The bar beside the selected cell (command mode) and the border round it are set separately. Empty keeps JupyterLab's colors."
+msgid "The bar beside the selected cell (command mode), the bar while editing (empty follows the command-mode bar) and the border round it are set separately. Empty keeps JupyterLab's colors."
 msgstr ""
 
 msgid "Color of the bar beside the selected cell while the notebook is in command mode."
@@ -2429,6 +2522,12 @@ msgid "Drop shadow around the slide stage"
 msgstr ""
 
 msgid "Render view"
+msgstr ""
+
+msgid "Close the second pane"
+msgstr ""
+
+msgid "Split editor and view"
 msgstr ""
 
 msgid "Rendered Markdown preview"

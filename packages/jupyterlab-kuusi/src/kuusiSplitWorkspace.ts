@@ -6,8 +6,13 @@ import { type INotebookTracker } from "@jupyterlab/notebook";
 import { Widget } from "@lumino/widgets";
 
 import {
+  isSingleDocumentMode,
+  splitState,
+  switcherOrigin,
   OPEN_KUUSI_SPLIT_WORKSPACE_COMMAND,
+  SHOW_KUUSI_EDITOR_COMMAND,
   SWITCH_KUUSI_RENDER_VIEW_COMMAND,
+  TOGGLE_KUUSI_SPLIT_WORKSPACE_COMMAND,
 } from "./kuusiCommands";
 import { scheduleDocumentToolbarRelayout } from "./documentToolbarLayout";
 import {
@@ -18,17 +23,98 @@ import {
   type KuusiRenderViewId,
   type KuusiRenderViewSpec,
   type KuusiWorkspaceKind,
+  type KuusiWorkspaceSpec,
 } from "./kuusiRenderViews";
 import { ensureKuusiRenderToolbarChrome } from "./renderExportButton";
 
 export {
   OPEN_KUUSI_SPLIT_WORKSPACE_COMMAND,
+  SHOW_KUUSI_EDITOR_COMMAND,
   SWITCH_KUUSI_RENDER_VIEW_COMMAND,
+  TOGGLE_KUUSI_SPLIT_WORKSPACE_COMMAND,
 } from "./kuusiCommands";
 
 type WorkspaceCommandArgs = {
   path?: string;
   viewId?: KuusiRenderViewId;
+  /** Factory of the widget the toggle was invoked from (editor or a view). */
+  factory?: string;
+};
+
+/**
+ * The one document manager, remembered at command registration so the toolbar
+ * switcher can ask whether a document is currently split without threading the
+ * manager through every toolbar factory.
+ */
+let moduleDocManager: IDocumentManager | null = null;
+
+const isEditorPaneAttached = (
+  docManager: IDocumentManager,
+  spec: KuusiWorkspaceSpec,
+  path: string,
+): boolean => {
+  const editor = docManager.findWidget(path, spec.editorFactory);
+  return Boolean(editor && !editor.isDisposed && editor.isAttached);
+};
+
+/** True when both the source editor and a render view are open for this path. */
+export const isKuusiSplitOpenForPath = (path: string): boolean => {
+  if (!moduleDocManager) {
+    return false;
+  }
+
+  const spec = getWorkspaceSpecForPath(path);
+
+  if (!spec) {
+    return false;
+  }
+
+  return (
+    isEditorPaneAttached(moduleDocManager, spec, path) &&
+    hasOpenRenderView(moduleDocManager, path)
+  );
+};
+
+const closeAllRenderViews = async (
+  docManager: IDocumentManager,
+  path: string,
+): Promise<void> => {
+  const spec = getWorkspaceSpecForPath(path);
+
+  if (!spec) {
+    return;
+  }
+
+  await Promise.all(
+    spec.renderViews.map(async (view) => {
+      const widget = docManager.findWidget(
+        documentPathForRenderView(path, view),
+        view.factory,
+      );
+
+      if (widget && !widget.isDisposed) {
+        await closeRenderWidget(widget);
+      }
+    }),
+  );
+};
+
+/** Open the source editor to the left of an already-open render view. */
+const openEditorBesideView = (
+  docManager: IDocumentManager,
+  path: string,
+  spec: KuusiWorkspaceSpec,
+  viewWidget: Widget | null,
+): Widget | null => {
+  const options: DocumentRegistry.IOpenOptions =
+    viewWidget && !viewWidget.isDisposed
+      ? { mode: "split-left", ref: viewWidget.id, activate: true }
+      : { activate: true };
+
+  return (
+    docManager.openOrReveal(path, spec.editorFactory, undefined, options) ??
+    null
+  );
 };
 
 type OpenRenderViewOptions = {
@@ -169,7 +255,17 @@ export const openKuusiRenderView = async (
     return null;
   }
 
-  const activateRender = options?.activateRender !== false;
+  // Single-document mode shows one document at a time (no splits, no tab bar):
+  // a render view opened in the background is never seen, so show it, and let
+  // the switcher's Editor button come back.
+  const singleDocument = isSingleDocumentMode(app);
+
+  // Coming from the editor (single-document mode): the switcher's highlight
+  // starts on its Editor button and slides to this view.
+  if (singleDocument && !editor.isDisposed && editor.isVisible) {
+    switcherOrigin.key = "editor";
+  }
+  const activateRender = singleDocument || options?.activateRender !== false;
   const openOptions = splitRightOf(editor, activateRender);
 
   const documentPath = documentPathForRenderView(path, view);
@@ -194,6 +290,10 @@ export const openKuusiRenderView = async (
   if (renderWidget && !renderWidget.isDisposed) {
     // One chrome settle after dock — no 0/450/900 pin storm.
     ensureKuusiRenderToolbarChrome(app, renderWidget, view.factory);
+  }
+
+  if (singleDocument && renderWidget && !renderWidget.isDisposed) {
+    app.shell.activateById(renderWidget.id);
   }
 
   if (isDocumentWidget(editor) && !editor.isDisposed) {
@@ -301,6 +401,9 @@ export const registerKuusiSplitWorkspaceCommands = (
   app: JupyterFrontEnd,
   docManager: IDocumentManager,
 ): void => {
+  moduleDocManager = docManager;
+  splitState.isOpen = isKuusiSplitOpenForPath;
+
   app.commands.addCommand(OPEN_KUUSI_SPLIT_WORKSPACE_COMMAND, {
     label: "Kuusi",
     caption: "Open the source editor on the left and a render view on the right",
@@ -315,6 +418,25 @@ export const registerKuusiSplitWorkspaceCommands = (
     },
   });
 
+  app.commands.addCommand(SHOW_KUUSI_EDITOR_COMMAND, {
+    label: "Show editor",
+    caption: "Go back to the source editor (single-document mode)",
+    execute: (args: WorkspaceCommandArgs) => {
+      const path = args.path;
+      const kind = path ? getWorkspaceKind(path) : null;
+
+      if (!path || !kind) {
+        return;
+      }
+
+      const editor = ensureKuusiEditorPane(docManager, path, kind, true);
+
+      if (editor) {
+        app.shell.activateById(editor.id);
+      }
+    },
+  });
+
   app.commands.addCommand(SWITCH_KUUSI_RENDER_VIEW_COMMAND, {
     label: "Switch render view",
     execute: (args: WorkspaceCommandArgs) => {
@@ -326,6 +448,60 @@ export const registerKuusiSplitWorkspaceCommands = (
       }
 
       return openKuusiRenderView(app, docManager, path, viewId);
+    },
+  });
+
+  app.commands.addCommand(TOGGLE_KUUSI_SPLIT_WORKSPACE_COMMAND, {
+    label: "Toggle split editor and view",
+    caption:
+      "Show the source editor and a render view side by side, or close the second pane",
+    isToggled: (args: WorkspaceCommandArgs) =>
+      args.path ? isKuusiSplitOpenForPath(args.path) : false,
+    execute: async (args: WorkspaceCommandArgs) => {
+      const path = args.path;
+
+      if (!path) {
+        return;
+      }
+
+      const spec = getWorkspaceSpecForPath(path);
+
+      if (!spec) {
+        return;
+      }
+
+      const factory = args.factory;
+      const fromEditor = factory ? factory === spec.editorFactory : false;
+      const splitOpen =
+        isEditorPaneAttached(docManager, spec, path) &&
+        hasOpenRenderView(docManager, path);
+
+      if (splitOpen) {
+        // Close the pane the user is NOT looking at, keeping the focused one.
+        if (fromEditor) {
+          await closeAllRenderViews(docManager, path);
+        } else {
+          const editor = docManager.findWidget(path, spec.editorFactory);
+          await closeRenderWidget(editor ?? null);
+        }
+      } else if (fromEditor) {
+        const editor = docManager.findWidget(path, spec.editorFactory) ?? null;
+        await openKuusiRenderView(
+          app,
+          docManager,
+          path,
+          spec.defaultRenderId,
+          editor,
+          { activateRender: false },
+        );
+      } else {
+        const viewWidget = factory
+          ? docManager.findWidget(path, factory)
+          : null;
+        openEditorBesideView(docManager, path, spec, viewWidget ?? null);
+      }
+
+      app.commands.notifyCommandChanged(TOGGLE_KUUSI_SPLIT_WORKSPACE_COMMAND);
     },
   });
 };

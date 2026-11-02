@@ -1,9 +1,21 @@
 import { Dialog, showDialog } from "@jupyterlab/apputils";
+import type { LabIcon } from "@jupyterlab/ui-components";
 import { Widget } from "@lumino/widgets";
 import type { DefaultOpenersManager } from "./defaultOpeners/defaultOpenersManager";
+import { aiChatIcon } from "./ai/aiIcon";
+import {
+  kuusiLauncherMarkdownIcon,
+  kuusiLauncherNotebookIcon,
+} from "./launcherIcons";
 import { createDefaultOpenersPanel } from "./defaultOpeners/openersPanel";
 import { renderPanelWidgets } from "./panelWidgets";
+import { AI_BACKENDS } from "./ai/aiBackends";
 import { APPEARANCE_COLOR_SWATCHES, appendColorPickerSection } from "./colorPicker";
+import {
+  getActiveLineSettings,
+  setActiveLineSettings,
+  type ActiveLineStyle,
+} from "./activeLineSettings";
 import type { KuusiTranslator } from "./kuusiI18n";
 import {
   createKuusiAboutPanel,
@@ -26,11 +38,10 @@ import { applyKuusiVersionDisplay } from "./kuusiVersionUi";
 type SettingsSection =
   | "openers"
   | "notebook"
+  | "markdown"
+  | "ai"
   | "version"
-  | "upgrade"
   | "community"
-  | "feedback"
-  | "repository"
   | "about";
 
 let lastSettingsSection: SettingsSection = "openers";
@@ -38,17 +49,25 @@ let lastSettingsSection: SettingsSection = "openers";
 const SETTINGS_SECTIONS: Array<{
   id: SettingsSection;
   label: (t: KuusiTranslator) => string;
+  icon?: LabIcon;
   versionTab?: boolean;
 }> = [
   { id: "openers", label: (t) => t.defaultFiles() },
-  { id: "notebook", label: (t) => t.notebookSettings() },
+  { id: "notebook", label: (t) => t.notebookSettings(), icon: kuusiLauncherNotebookIcon },
+  { id: "markdown", label: (t) => t.markdownSettings(), icon: kuusiLauncherMarkdownIcon },
+  { id: "ai", label: (t) => t.kuusiAi(), icon: aiChatIcon },
   { id: "version", label: (t) => t.version(), versionTab: true },
-  { id: "upgrade", label: (t) => t.upgrade() },
   { id: "community", label: (t) => t.community() },
-  { id: "feedback", label: (t) => t.feedback() },
-  { id: "repository", label: (t) => t.repository() },
   { id: "about", label: (t) => t.about() },
 ];
+
+/** A small sub-heading used where two old sections are now merged into one tab. */
+const createSectionHeading = (text: string): HTMLElement => {
+  const heading = document.createElement("h3");
+  heading.className = "jp-KuusiSettings-sectionTitle";
+  heading.textContent = text;
+  return heading;
+};
 
 const createSettingsShell = (
   manager: DefaultOpenersManager,
@@ -71,6 +90,207 @@ const createSettingsShell = (
   panel.setAttribute("role", "tabpanel");
 
   const openersPanel = createDefaultOpenersPanel(manager);
+
+  // Kuusi AI gets its own tab (it used to ride along at the bottom of
+  // Default files).
+  const aiPanel = document.createElement("div");
+  const aiChatRow = document.createElement("div");
+  aiChatRow.className = "jp-KuusiSettings-aiChatRow";
+  renderPanelWidgets(aiChatRow, [
+    {
+      kind: "toggle",
+      label: t.enableAiChat(),
+      title: t.enableAiChatTitle(),
+      value: manager.enableAiChat,
+      onChange: (enabled: boolean) => {
+        void manager.setEnableAiChat(enabled);
+      },
+    },
+  ]);
+  aiPanel.appendChild(aiChatRow);
+  const aiDefaultsRow = document.createElement("div");
+  aiDefaultsRow.className = "jp-KuusiSettings-aiDefaultsRow";
+  renderPanelWidgets(aiDefaultsRow, [
+    {
+      kind: "select",
+      label: t.aiAgent(),
+      value: manager.aiAgent,
+      groups: [
+        {
+          label: "",
+          options: AI_BACKENDS.map((b) => ({ value: b.id, label: b.label })),
+        },
+      ],
+      onChange: (value: string) => {
+        void manager.setAiAgent(value);
+      },
+    },
+    {
+      kind: "select",
+      label: t.aiDefaultMode(),
+      value: manager.aiDefaultMode,
+      groups: [
+        {
+          label: "",
+          options: [
+            { value: "default", label: "Manual (ask before edits)" },
+            { value: "plan", label: "Plan (read-only)" },
+            { value: "acceptEdits", label: "Accept edits (auto-write)" },
+            { value: "auto", label: "Auto" },
+            { value: "bypassPermissions", label: "Bypass permissions" },
+          ],
+        },
+      ],
+      onChange: (value: string) => {
+        void manager.setAiDefaultMode(value);
+      },
+    },
+  ]);
+  aiPanel.appendChild(aiDefaultsRow);
+
+  const aiSendRow = document.createElement("div");
+  aiSendRow.className = "jp-KuusiSettings-aiSendRow";
+  renderPanelWidgets(aiSendRow, [
+    {
+      kind: "select",
+      label: t.aiSendMode(),
+      value: manager.aiSendMode,
+      groups: [
+        {
+          label: "",
+          options: [
+            { value: "button", label: t.aiSendModeButton() },
+            { value: "enter", label: t.aiSendModeEnter() },
+            { value: "modEnter", label: t.aiSendModeModEnter() },
+          ],
+        },
+      ],
+      onChange: (value: string) => {
+        void manager.setAiSendMode(value);
+      },
+    },
+  ]);
+  const aiSendHint = document.createElement("p");
+  aiSendHint.className = "jp-KuusiDefaultOpeners-intro";
+  aiSendHint.textContent = t.aiSendModeTitle();
+  aiSendRow.appendChild(aiSendHint);
+  aiPanel.appendChild(aiSendRow);
+
+  const aiActivityRow = document.createElement("div");
+  aiActivityRow.className = "jp-KuusiSettings-aiActivityRow";
+  renderPanelWidgets(aiActivityRow, [
+    {
+      kind: "select",
+      label: t.aiActivityCollapse(),
+      value: manager.aiActivityCollapse,
+      groups: [
+        {
+          label: "",
+          options: [
+            { value: "auto", label: t.aiActivityCollapseAuto() },
+            { value: "expanded", label: t.aiActivityCollapseExpanded() },
+          ],
+        },
+      ],
+      onChange: (value: string) => {
+        void manager.setAiActivityCollapse(value);
+      },
+    },
+  ]);
+  const aiActivityHint = document.createElement("p");
+  aiActivityHint.className = "jp-KuusiDefaultOpeners-intro";
+  aiActivityHint.textContent = t.aiActivityCollapseTitle();
+  aiActivityRow.appendChild(aiActivityHint);
+  aiPanel.appendChild(aiActivityRow);
+
+  // Insert ([+]) button appearance. Re-renders so the active colour swatch and
+  // the live preview of the button update after each change.
+  const aiInsertRow = document.createElement("div");
+  aiInsertRow.className = "jp-KuusiSettings-aiInsertRow";
+  const renderAiInsert = (): void => {
+    aiInsertRow.replaceChildren();
+    renderPanelWidgets(aiInsertRow, [
+      {
+        kind: "select",
+        label: t.aiInsertButtonStyle(),
+        value: manager.aiInsertButtonStyle,
+        groups: [
+          {
+            label: "",
+            options: [
+              { value: "hover", label: "Show on hover (default)" },
+              { value: "always", label: "Always visible" },
+              { value: "filled", label: "Filled" },
+              { value: "plain", label: "Plain glyph" },
+            ],
+          },
+        ],
+        onChange: (value: string) => {
+          void manager.setAiInsertButtonStyle(value).then(renderAiInsert);
+        },
+      },
+    ]);
+    const intro = document.createElement("p");
+    intro.className = "jp-KuusiDefaultOpeners-intro";
+    intro.textContent = t.aiInsertButtonHint();
+    aiInsertRow.appendChild(intro);
+    appendColorPickerSection(
+      aiInsertRow,
+      t.aiInsertButtonColor(),
+      manager.aiInsertButtonColor,
+      (color) => {
+        void manager.setAiInsertButtonColor(color).then(renderAiInsert);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+  };
+  renderAiInsert();
+  aiPanel.appendChild(aiInsertRow);
+
+  // Sent message appearance (style preset + colour).
+  const aiUserMsgRow = document.createElement("div");
+  aiUserMsgRow.className = "jp-KuusiSettings-aiUserMsgRow";
+  const renderAiUserMsg = (): void => {
+    aiUserMsgRow.replaceChildren();
+    renderPanelWidgets(aiUserMsgRow, [
+      {
+        kind: "select",
+        label: t.aiUserMsgStyle(),
+        value: manager.aiUserMsgStyle,
+        groups: [
+          {
+            label: "",
+            options: [
+              { value: "terminal", label: t.aiUserMsgTerminal() },
+              { value: "bubble", label: t.aiUserMsgBubble() },
+              { value: "plain", label: t.aiUserMsgPlain() },
+            ],
+          },
+        ],
+        onChange: (value: string) => {
+          void manager.setAiUserMsgStyle(value).then(renderAiUserMsg);
+        },
+      },
+    ]);
+    const intro = document.createElement("p");
+    intro.className = "jp-KuusiDefaultOpeners-intro";
+    intro.textContent = t.aiUserMsgHint();
+    aiUserMsgRow.appendChild(intro);
+    appendColorPickerSection(
+      aiUserMsgRow,
+      t.aiUserMsgColor(),
+      manager.aiUserMsgColor,
+      (color) => {
+        void manager.setAiUserMsgColor(color).then(renderAiUserMsg);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+  };
+  renderAiUserMsg();
+  aiPanel.appendChild(aiUserMsgRow);
+
   const notebookPanel = document.createElement("div");
   const renderNotebookPanel = (): void => {
     notebookPanel.replaceChildren();
@@ -84,7 +304,23 @@ const createSettingsShell = (
           void manager.setAutoReloadDefault(enabled);
         },
       },
+      {
+        kind: "slider",
+        label: t.autosaveInterval(),
+        value: manager.autosaveInterval,
+        min: 10,
+        max: 60,
+        step: 5,
+        valueSuffix: "s",
+        onChange: (value: number) => {
+          void manager.setAutosaveInterval(value);
+        },
+      },
     ]);
+    const autosaveHint = document.createElement("p");
+    autosaveHint.className = "jp-KuusiDefaultOpeners-intro";
+    autosaveHint.textContent = t.autosaveIntervalHint();
+    notebookPanel.appendChild(autosaveHint);
     const intro = document.createElement("p");
     intro.className = "jp-KuusiDefaultOpeners-intro";
     intro.textContent = t.cellColorsHint();
@@ -101,6 +337,16 @@ const createSettingsShell = (
     );
     appendColorPickerSection(
       notebookPanel,
+      t.cellBarEditColor(),
+      manager.cellBarEditColor,
+      (color) => {
+        void manager.setCellBarEditColor(color).then(renderNotebookPanel);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+    appendColorPickerSection(
+      notebookPanel,
       t.cellBorderColor(),
       manager.cellBorderColor,
       (color) => {
@@ -111,6 +357,66 @@ const createSettingsShell = (
     );
   };
   renderNotebookPanel();
+
+  // Markdown: auto-reload default (Markdown), plus the cursor-line style and
+  // colour that used to live in the editor's "⋯" menu.
+  const markdownPanel = document.createElement("div");
+  const renderMarkdownPanel = (): void => {
+    markdownPanel.replaceChildren();
+    renderPanelWidgets(markdownPanel, [
+      {
+        kind: "toggle",
+        label: t.autoReloadDefault(),
+        title: t.autoReloadMarkdownTitle(),
+        value: manager.markdownAutoReloadDefault,
+        onChange: (enabled: boolean) => {
+          void manager.setMarkdownAutoReloadDefault(enabled);
+        },
+      },
+    ]);
+
+    const section = document.createElement("div");
+    section.className = "jp-KuusiMoreMenu-lineNumber";
+    const heading = document.createElement("div");
+    heading.className = "jp-KuusiMoreMenu-heading";
+    heading.textContent = t.lineNumberHighlight();
+    section.appendChild(heading);
+    const controls = document.createElement("div");
+    section.appendChild(controls);
+    const current = getActiveLineSettings();
+    renderPanelWidgets(controls, [
+      {
+        kind: "choice",
+        value: current.style,
+        options: (
+          [
+            ["default", t.lineStyleDefault()],
+            ["highlight", t.lineStyleHighlight()],
+            ["bold", t.lineStyleBold()],
+            ["bar", t.lineStyleBar()],
+            ["off", t.lineStyleOff()],
+          ] as const
+        ).map(([value, label]) => ({ value, label, title: label })),
+        onChange: (value) => {
+          setActiveLineSettings({ style: value as ActiveLineStyle });
+          renderMarkdownPanel();
+        },
+      },
+      {
+        kind: "color",
+        sectionLabel: t.lineNumberColor(),
+        value: current.color,
+        swatches: APPEARANCE_COLOR_SWATCHES,
+        includeDefaultSwatch: true,
+        onChange: (color) => {
+          setActiveLineSettings({ color });
+        },
+      },
+    ]);
+    markdownPanel.appendChild(section);
+  };
+  renderMarkdownPanel();
+
   const versionRefs = createKuusiVersionPanel(t);
   // A status chip (and the upgrade command) under the two version rows.
   const versionStatus = document.createElement("div");
@@ -121,21 +427,34 @@ const createSettingsShell = (
   while (versionRefs.panel.firstChild) {
     versionCard.appendChild(versionRefs.panel.firstChild);
   }
-  versionRefs.panel.append(versionCard, versionStatus);
-  const upgradePanel = createKuusiUpgradePanel(t);
+  // Version now also carries Upgrade and Repository (their own tabs are gone).
+  const upgradeSection = createKuusiUpgradePanel(t);
+  const repositorySection = createKuusiRepositoryPanel(t);
+  versionRefs.panel.append(
+    versionCard,
+    versionStatus,
+    createSectionHeading(t.upgrade()),
+    upgradeSection,
+    createSectionHeading(t.repository()),
+    repositorySection,
+  );
+
+  // Community now also carries the Feedback form (its own tab is gone).
   const communityPanel = createKuusiCommunityPanel(t);
-  const feedbackPanel = createKuusiFeedbackPanel(t);
-  const repositoryPanel = createKuusiRepositoryPanel(t);
+  communityPanel.append(
+    createSectionHeading(t.feedback()),
+    createKuusiFeedbackPanel(t),
+  );
+
   const aboutPanel = createKuusiAboutPanel(t);
 
   const panels: Record<SettingsSection, HTMLElement> = {
     openers: openersPanel,
     notebook: notebookPanel,
+    markdown: markdownPanel,
+    ai: aiPanel,
     version: versionRefs.panel,
-    upgrade: upgradePanel,
     community: communityPanel,
-    feedback: feedbackPanel,
-    repository: repositoryPanel,
     about: aboutPanel,
   };
 
@@ -181,7 +500,7 @@ const createSettingsShell = (
       more.textContent = `${t.howToUpgrade()} →`;
       more.addEventListener("click", (event) => {
         event.stopPropagation();
-        setSection("upgrade");
+        upgradeSection.scrollIntoView({ behavior: "smooth", block: "start" });
       });
       hint.append(lead, code, more);
       versionStatus.appendChild(hint);
@@ -214,7 +533,7 @@ const createSettingsShell = (
     }
   };
 
-  SETTINGS_SECTIONS.forEach(({ id, label, versionTab }) => {
+  SETTINGS_SECTIONS.forEach(({ id, label, icon, versionTab }) => {
     const tab = document.createElement("button");
     tab.type = "button";
     tab.className = "jp-KuusiSecondaryMenu-tab";
@@ -223,6 +542,16 @@ const createSettingsShell = (
       "aria-selected",
       id === lastSettingsSection ? "true" : "false",
     );
+
+    if (icon) {
+      const iconEl = icon.element({
+        tag: "span",
+        className: "jp-KuusiSecondaryMenu-tabIcon",
+        width: "16px",
+        height: "16px",
+      });
+      tab.appendChild(iconEl);
+    }
 
     const labelEl = document.createElement("span");
     labelEl.className = "jp-KuusiSecondaryMenu-tabLabel";

@@ -18,6 +18,7 @@ import {
   applyStructure,
   clearStructure,
   fillChapterTokens,
+  promoteFrontmatterTitle,
   setStructureLabels,
   structureLabels,
   fillTocPages,
@@ -1272,6 +1273,8 @@ const layoutHorizontalPages = (
 
   rendered.classList.add("is-kuusi-article-page-scroll-x");
   rendered.style.height = `${metrics.paperHeight}px`;
+  // The strip's own height, for the zoom compensation in article.css.
+  rendered.style.setProperty("--kuusi-article-strip-h", `${metrics.paperHeight}px`);
   rendered.style.minHeight = "0";
   rendered.style.maxWidth = "none";
   rendered.style.columnWidth = `${Math.max(1, paperWidth - padX)}px`;
@@ -1522,6 +1525,7 @@ export const paginateArticle = (
     );
   } else {
     clearStructure(rendered);
+    promoteFrontmatterTitle(rendered, resolveFlowContainer(rendered));
   }
 
   // Layout attrs live on `.jp-KuusiArticle-paper` (MarkdownViewer), not the

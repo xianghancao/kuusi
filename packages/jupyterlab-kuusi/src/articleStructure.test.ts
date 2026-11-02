@@ -1,10 +1,24 @@
+import "./testDom";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   romanNumeral,
   headingNumberLabels,
   tocEntries,
+  contentHeadings,
+  promoteFrontmatterTitle,
+  FM_TITLE_ATTR,
 } from "./articleStructure";
+
+/** A rendered flow like jupyterlab-myst's: a frontmatter block (hidden by
+ *  Kuusi) whose title is the only copy of the document's H1, then the body. */
+const mystRendered = (): HTMLElement => {
+  const rendered = document.createElement("div");
+  rendered.innerHTML =
+    '<div class="myst-fm-block"><h1 class="myst-fm-block-title">Title</h1></div>' +
+    "<h2>Section</h2><h3>Sub</h3>";
+  return rendered;
+};
 
 test("romanNumeral writes chapter numbers", () => {
   assert.equal(romanNumeral(1), "I");
@@ -84,4 +98,47 @@ test("tocEntries honours depth and drops empty titles", () => {
     2,
   );
   assert.deepEqual(entries.map((e) => e.title), ["A", "B"]);
+});
+
+test("contentHeadings skips the frontmatter block", () => {
+  const rendered = mystRendered();
+  assert.deepEqual(
+    contentHeadings(rendered).map((h) => h.tagName),
+    ["H2", "H3"],
+  );
+});
+
+test("promoteFrontmatterTitle copies a consumed title into the flow as H1", () => {
+  const rendered = mystRendered();
+  promoteFrontmatterTitle(rendered, rendered);
+
+  const promoted = rendered.querySelectorAll(`h1[${FM_TITLE_ATTR}]`);
+  assert.equal(promoted.length, 1);
+  assert.equal(promoted[0].textContent, "Title");
+  // It leads the flow, before the hidden frontmatter block.
+  assert.equal(rendered.firstElementChild, promoted[0]);
+  assert.deepEqual(
+    contentHeadings(rendered).map((h) => h.tagName),
+    ["H1", "H2", "H3"],
+  );
+});
+
+test("promoteFrontmatterTitle is idempotent across passes", () => {
+  const rendered = mystRendered();
+  promoteFrontmatterTitle(rendered, rendered);
+  promoteFrontmatterTitle(rendered, rendered);
+  assert.equal(rendered.querySelectorAll(`[${FM_TITLE_ATTR}]`).length, 1);
+});
+
+test("promoteFrontmatterTitle leaves a title already in the flow alone", () => {
+  const rendered = document.createElement("div");
+  rendered.innerHTML =
+    '<div class="myst-fm-block"><h1 class="myst-fm-block-title">Title</h1></div>' +
+    "<h1>Title</h1><h2>Section</h2>";
+  promoteFrontmatterTitle(rendered, rendered);
+  assert.equal(rendered.querySelectorAll(`[${FM_TITLE_ATTR}]`).length, 0);
+  assert.deepEqual(
+    contentHeadings(rendered).map((h) => h.tagName),
+    ["H1", "H2"],
+  );
 });

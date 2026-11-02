@@ -154,12 +154,13 @@ body[data-jp-theme-light="false"]
  */
 .jp-Launcher-section:has(.jp-LauncherCard[data-category="Kuusi"])
   > .jp-Launcher-cardContainer {
-  display: grid;
-  /* Mind Map · Article · Book / Slides · Settings (+ collapsed section tile). */
-  grid-template-columns: repeat(3, max-content);
+  /* Mind Map · Article · Book · Slides · Settings on one row (the collapsed
+     section tile is out of flow); they only wrap when the pane is too narrow. */
+  display: flex;
+  flex-wrap: wrap;
   column-gap: 8px;
   row-gap: 12px;
-  justify-content: start;
+  justify-content: flex-start;
   position: relative;
 }
 

@@ -133,7 +133,7 @@ export type TypographyModel = {
   /** View-specific controls appended to an Elements panel (Article only). */
   extras?: Partial<
     Record<
-      "code" | "image" | "table" | "links" | "paragraph",
+      "code" | "image" | "imageSize" | "table" | "links" | "paragraph",
       (rebuild?: () => void) => PanelWidget[]
     >
   >;
@@ -1055,6 +1055,7 @@ const fillImageSection = (
         (value) => `${value}%`,
         (imageScale) => model.update({ imageScale }),
       ),
+      ...(model.extras?.imageSize?.(rebuild) ?? []),
     ]);
     return;
   }
