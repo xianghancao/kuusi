@@ -39,6 +39,7 @@ export class AiSessionClient {
     const socket = this.factory(this.url);
     socket.onopen = () => {
       this._open = true;
+      this.onEvent({ type: "socket_open" });
       const queued = this._queue;
       this._queue = [];
       for (const data of queued) {
@@ -46,7 +47,13 @@ export class AiSessionClient {
       }
     };
     socket.onclose = () => {
+      const wasOpen = this._open;
       this._open = false;
+      // 404 / missing server route never opens — still tell the UI so Connecting… clears.
+      this.onEvent({ type: "socket_closed", was_open: wasOpen });
+    };
+    socket.onerror = () => {
+      this.onEvent({ type: "socket_error" });
     };
     socket.onmessage = (ev) => {
       let parsed: AiEvent | null = null;
@@ -97,6 +104,17 @@ export class AiSessionClient {
 
   listWorkspace(): void {
     this._send({ action: "list_workspace" });
+  }
+
+  /** Spawn the agent now (on chat open) so it advertises its model/mode options
+   * before the first prompt, instead of appearing only after you start chatting. */
+  startAgent(): void {
+    this._send({ action: "start_agent" });
+  }
+
+  /** Stop the ACP subprocess; the Jupyter websocket stays open. */
+  stopAgent(): void {
+    this._send({ action: "stop_agent" });
   }
 
   close(): void {

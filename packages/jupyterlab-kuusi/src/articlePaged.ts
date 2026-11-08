@@ -1590,18 +1590,62 @@ export const bindArticlePagedLayout = (
     if (rendered) {
       applying = true;
       // Re-paging empties and refills the desk, which clamps its scroll
-      // position to the top; put the reader back where they were.
+      // position to the top; put the reader back where they were. Prefer a
+      // sheet index over raw scrollTop: if the new max scroll shrinks, an
+      // absolute restore clamps to the end and looks like a jump to 页尾.
       const desk = rendered.closest<HTMLElement>(".jp-KuusiArticle-paper");
       const keepTop = desk?.scrollTop ?? 0;
       const keepLeft = desk?.scrollLeft ?? 0;
+      let keepSheet = 0;
+
+      if (desk) {
+        const sheets = Array.from(
+          rendered.querySelectorAll<HTMLElement>(
+            `:scope > .${ARTICLE_PAGE_SHEET_CLASS}`,
+          ),
+        );
+        let best = 0;
+        let bestDist = Number.POSITIVE_INFINITY;
+
+        sheets.forEach((sheet, index) => {
+          const top =
+            sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top;
+          const dist = Math.abs(top);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = index;
+          }
+        });
+        keepSheet = best;
+      }
 
       try {
         paginateArticle(rendered, manager?.settings ?? null, getTitle(), root);
         pagedWidth = rendered.clientWidth;
       } finally {
-        if (desk && (keepTop > 0 || keepLeft > 0)) {
-          desk.scrollTop = keepTop;
-          desk.scrollLeft = keepLeft;
+        if (desk) {
+          const sheets = Array.from(
+            rendered.querySelectorAll<HTMLElement>(
+              `:scope > .${ARTICLE_PAGE_SHEET_CLASS}`,
+            ),
+          );
+          const sheet = sheets[Math.min(keepSheet, Math.max(0, sheets.length - 1))];
+
+          if (sheet) {
+            const deskRect = desk.getBoundingClientRect();
+            const rect = sheet.getBoundingClientRect();
+            desk.scrollTop = Math.max(
+              0,
+              desk.scrollTop + rect.top - deskRect.top,
+            );
+            desk.scrollLeft = Math.max(
+              0,
+              desk.scrollLeft + rect.left - deskRect.left,
+            );
+          } else if (keepTop > 0 || keepLeft > 0) {
+            desk.scrollTop = keepTop;
+            desk.scrollLeft = keepLeft;
+          }
         }
 
         applying = false;

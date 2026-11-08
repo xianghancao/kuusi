@@ -37,7 +37,7 @@ These notes are for the maintainer (and anyone exploring a personal fork).
 | Tool | Version |
 |------|---------|
 | JupyterLab | 4.x |
-| Python | 3.9+ |
+| Python | 3.10+ |
 | Node.js + npm | Node **≥ 20**, npm **≥ 10** (CI uses Node 24) |
 | Git | any recent version |
 

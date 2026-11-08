@@ -137,6 +137,16 @@ export type SlidesRatio = "16:9" | "4:3" | "1:1";
 
 export type SlidesPadding = "compact" | "normal" | "loose";
 
+/** Preset padding on every side, in px (matches the old rem steps at 16px root). */
+export const SLIDES_PADDING_PRESET_PX: Record<SlidesPadding, number> = {
+  compact: 20,
+  normal: 32,
+  loose: 44,
+};
+
+/** Custom horizontal / vertical padding range (px). */
+export const SLIDES_PADDING_RANGE: NumberRange = { min: 0, max: 96, step: 2 };
+
 export type SlidesContentAlign = "top" | "center" | "bottom";
 
 /** On-slide footer page number format (not the under-stage nav counter). */
@@ -162,6 +172,10 @@ export type SlidesSettings = {
   ratio: SlidesRatio;
   splitMode: MarkdownSlideSplitMode;
   padding: SlidesPadding;
+  /** Left / right padding inside the stage, in px. */
+  paddingX: number;
+  /** Top / bottom padding inside the stage, in px. */
+  paddingY: number;
   contentAlign: SlidesContentAlign;
   font: SlidesFont;
   fontSize: SlidesFontSize;
@@ -230,6 +244,8 @@ export type SlidesSettings = {
   progressShadow: boolean;
   showProgress: boolean;
   stageShadow: boolean;
+  /** Stage corner radius in px (0 = sharp / Beamer-like). */
+  stageRadius: number;
   codeStyle: CodeStyle;
   codeTheme: CodeTheme;
   codeFont: CodeFont;
@@ -274,6 +290,26 @@ export type SlidesSettings = {
   showTextCount: boolean;
   showPageCount: boolean;
   showFileSize: boolean;
+  /** Speaker-notes strip font; empty follows the slide font. */
+  noteFont: SlidesFont | "";
+  /** Speaker-notes strip text size in px. */
+  noteFontSize: number;
+  /** Speaker-notes strip text color; empty follows the theme. */
+  noteColor: string;
+  /** Speaker-notes strip background; empty uses the theme's own panel shade. */
+  noteBackground: string;
+  /** Speaker-notes strip border style. */
+  noteBorderStyle: ImageBorderStyle;
+  /** Speaker-notes strip border width in px. */
+  noteBorderWidth: number;
+  /** Speaker-notes strip border color; empty follows the theme accent. */
+  noteBorderColor: string;
+  /** Soft drop shadow under the speaker-notes strip. */
+  noteShadow: boolean;
+  /** Speaker-notes strip opacity, % (10–100). */
+  noteOpacity: number;
+  /** Speaker-notes strip corner radius in px. */
+  noteRadius: number;
 };
 
 /** Heading sizes are relative to the slide body size (which tracks the stage). */
@@ -326,6 +362,7 @@ type SlidesThemeChrome = Pick<
   | "showProgress"
   | "showPageNumber"
   | "stageShadow"
+  | "stageRadius"
   | "codeStyle"
 >;
 
@@ -350,6 +387,7 @@ export const SLIDES_THEME_PRESETS: Record<SlidesTheme, SlidesThemeChrome> = {
     showProgress: false,
     showPageNumber: true,
     stageShadow: true,
+    stageRadius: 10,
     codeStyle: "muted",
   },
   night: {
@@ -372,6 +410,7 @@ export const SLIDES_THEME_PRESETS: Record<SlidesTheme, SlidesThemeChrome> = {
     showProgress: false,
     showPageNumber: true,
     stageShadow: true,
+    stageRadius: 10,
     codeStyle: "contrast",
   },
   forest: {
@@ -394,6 +433,7 @@ export const SLIDES_THEME_PRESETS: Record<SlidesTheme, SlidesThemeChrome> = {
     showProgress: false,
     showPageNumber: true,
     stageShadow: true,
+    stageRadius: 10,
     codeStyle: "muted",
   },
   ocean: {
@@ -416,6 +456,7 @@ export const SLIDES_THEME_PRESETS: Record<SlidesTheme, SlidesThemeChrome> = {
     showProgress: true,
     showPageNumber: true,
     stageShadow: true,
+    stageRadius: 10,
     codeStyle: "contrast",
   },
   slate: {
@@ -438,6 +479,7 @@ export const SLIDES_THEME_PRESETS: Record<SlidesTheme, SlidesThemeChrome> = {
     showProgress: true,
     showPageNumber: true,
     stageShadow: false,
+    stageRadius: 0,
     codeStyle: "contrast",
   },
   paper: {
@@ -460,34 +502,37 @@ export const SLIDES_THEME_PRESETS: Record<SlidesTheme, SlidesThemeChrome> = {
     showProgress: false,
     showPageNumber: true,
     stageShadow: true,
+    stageRadius: 10,
     codeStyle: "plain",
   },
   metropolis: {
     padding: "compact",
     contentAlign: "top",
-    font: "arial",
+    // system-ui stands in for Metropolis's Fira Sans when Fira is unavailable.
+    font: "system-ui",
     fontSize: 14,
     lineHeight: 1.35,
-    letterSpacing: 0.05,
+    letterSpacing: 0.02,
     textColor: "",
     strongColor: "",
     paragraphSpacing: 4,
     paragraphIndent: 0,
     paragraphAlign: "left",
     linkStyle: "accent",
-    headers: slidesHeadings("arial", "left", "xxl", "xl"),
+    headers: slidesHeadings("system-ui", "left", "xxl", "xl"),
     accentColor: "",
     showHeader: true,
     showFooter: false,
     showProgress: true,
     showPageNumber: true,
     stageShadow: false,
+    stageRadius: 0,
     codeStyle: "muted",
   },
   madrid: {
     padding: "normal",
     contentAlign: "top",
-    font: "arial",
+    font: "helvetica",
     fontSize: 14,
     lineHeight: 1.4,
     letterSpacing: 0,
@@ -497,13 +542,14 @@ export const SLIDES_THEME_PRESETS: Record<SlidesTheme, SlidesThemeChrome> = {
     paragraphIndent: 0,
     paragraphAlign: "left",
     linkStyle: "default",
-    headers: slidesHeadings("arial", "left", "xl", "lg"),
+    headers: slidesHeadings("helvetica", "left", "xl", "lg"),
     accentColor: "",
     showHeader: true,
     showFooter: true,
     showProgress: false,
     showPageNumber: true,
     stageShadow: true,
+    stageRadius: 0,
     codeStyle: "muted",
   },
   berlin: {
@@ -526,6 +572,7 @@ export const SLIDES_THEME_PRESETS: Record<SlidesTheme, SlidesThemeChrome> = {
     showProgress: true,
     showPageNumber: true,
     stageShadow: false,
+    stageRadius: 0,
     codeStyle: "contrast",
   },
   copenhagen: {
@@ -548,6 +595,7 @@ export const SLIDES_THEME_PRESETS: Record<SlidesTheme, SlidesThemeChrome> = {
     showProgress: false,
     showPageNumber: true,
     stageShadow: false,
+    stageRadius: 0,
     codeStyle: "plain",
   },
   singapore: {
@@ -570,19 +618,46 @@ export const SLIDES_THEME_PRESETS: Record<SlidesTheme, SlidesThemeChrome> = {
     showProgress: true,
     showPageNumber: true,
     stageShadow: true,
+    stageRadius: 0,
     codeStyle: "muted",
   },
 };
 
+export const slidesPaddingAxes = (
+  padding: SlidesPadding,
+): Pick<SlidesSettings, "padding" | "paddingX" | "paddingY"> => {
+  const px = SLIDES_PADDING_PRESET_PX[padding];
+  return { padding, paddingX: px, paddingY: px };
+};
+
+/** Which preset both axes currently match, or null when customized. */
+export const matchingSlidesPaddingPreset = (
+  paddingX: number,
+  paddingY: number,
+): SlidesPadding | null => {
+  if (paddingX !== paddingY) {
+    return null;
+  }
+
+  const entry = (
+    Object.entries(SLIDES_PADDING_PRESET_PX) as Array<[SlidesPadding, number]>
+  ).find(([, px]) => px === paddingX);
+
+  return entry?.[0] ?? null;
+};
+
 export const slidesThemeChrome = (
   theme: SlidesTheme,
-): SlidesThemeChrome => ({ ...SLIDES_THEME_PRESETS[theme] });
+): SlidesThemeChrome & Pick<SlidesSettings, "paddingX" | "paddingY"> => {
+  const chrome = SLIDES_THEME_PRESETS[theme];
+  return { ...chrome, ...slidesPaddingAxes(chrome.padding) };
+};
 
 export const DEFAULT_SLIDES_SETTINGS: SlidesSettings = {
   theme: "classic",
   ratio: "16:9",
   splitMode: "auto",
-  ...SLIDES_THEME_PRESETS.classic,
+  ...slidesThemeChrome("classic"),
   showNavButtons: true,
   pageNumberStyle: "page-of-total",
   pageNumberAlign: "right",
@@ -643,6 +718,16 @@ export const DEFAULT_SLIDES_SETTINGS: SlidesSettings = {
   showTextCount: false,
   showPageCount: false,
   showFileSize: false,
+  noteFont: "",
+  noteFontSize: 14,
+  noteColor: "",
+  noteBackground: "",
+  noteBorderStyle: "none",
+  noteBorderWidth: 1,
+  noteBorderColor: "",
+  noteShadow: false,
+  noteOpacity: 100,
+  noteRadius: 10,
 };
 
 /** Pre-0.3 `headingScale` (H1/H2 only) → per-level heading sizes. */
@@ -704,6 +789,20 @@ export const normalizeSlidesSettings = (value: unknown): SlidesSettings => {
     ratio: isRatio(raw.ratio) ? raw.ratio : defaults.ratio,
     splitMode: isSplitMode(raw.splitMode) ? raw.splitMode : defaults.splitMode,
     padding: isPadding(raw.padding) ? raw.padding : defaults.padding,
+    paddingX: normalizeInRange(
+      raw.paddingX,
+      SLIDES_PADDING_RANGE,
+      isPadding(raw.padding)
+        ? SLIDES_PADDING_PRESET_PX[raw.padding]
+        : defaults.paddingX,
+    ),
+    paddingY: normalizeInRange(
+      raw.paddingY,
+      SLIDES_PADDING_RANGE,
+      isPadding(raw.padding)
+        ? SLIDES_PADDING_PRESET_PX[raw.padding]
+        : defaults.paddingY,
+    ),
     contentAlign: isContentAlign(raw.contentAlign)
       ? raw.contentAlign
       : defaults.contentAlign,
@@ -845,6 +944,11 @@ export const normalizeSlidesSettings = (value: unknown): SlidesSettings => {
     progressShadow: normalizeBoolean(raw.progressShadow, defaults.progressShadow),
     showProgress: normalizeBoolean(raw.showProgress, defaults.showProgress),
     stageShadow: normalizeBoolean(raw.stageShadow, defaults.stageShadow),
+    stageRadius: normalizeInRange(
+      raw.stageRadius,
+      CODE_RADIUS_RANGE,
+      defaults.stageRadius,
+    ),
     codeStyle: isCodeStyle(raw.codeStyle) ? raw.codeStyle : defaults.codeStyle,
     codeTheme: isCodeTheme(raw.codeTheme) ? raw.codeTheme : defaults.codeTheme,
     codeFont: isCodeFont(raw.codeFont) ? raw.codeFont : defaults.codeFont,
@@ -950,6 +1054,42 @@ export const normalizeSlidesSettings = (value: unknown): SlidesSettings => {
     showTextCount: normalizeBoolean(raw.showTextCount, defaults.showTextCount),
     showPageCount: normalizeBoolean(raw.showPageCount, defaults.showPageCount),
     showFileSize: normalizeBoolean(raw.showFileSize, defaults.showFileSize),
+    noteFont: isTypographyFont(raw.noteFont)
+      ? migrateFont(raw.noteFont)
+      : defaults.noteFont,
+    noteFontSize: normalizeInRange(
+      raw.noteFontSize,
+      SLIDES_CHROME_FONT_SIZE_RANGE,
+      defaults.noteFontSize,
+    ),
+    noteColor: isTypographyColor(raw.noteColor)
+      ? raw.noteColor
+      : defaults.noteColor,
+    noteBackground: isTypographyColor(raw.noteBackground)
+      ? raw.noteBackground
+      : defaults.noteBackground,
+    noteBorderStyle: isImageBorderStyle(raw.noteBorderStyle)
+      ? raw.noteBorderStyle
+      : defaults.noteBorderStyle,
+    noteBorderWidth: normalizeInRange(
+      raw.noteBorderWidth,
+      IMAGE_BORDER_RANGE,
+      defaults.noteBorderWidth,
+    ),
+    noteBorderColor: isTypographyColor(raw.noteBorderColor)
+      ? raw.noteBorderColor
+      : defaults.noteBorderColor,
+    noteShadow: normalizeBoolean(raw.noteShadow, defaults.noteShadow),
+    noteOpacity: normalizeInRange(
+      raw.noteOpacity,
+      SLIDES_CHROME_OPACITY_RANGE,
+      defaults.noteOpacity,
+    ),
+    noteRadius: normalizeInRange(
+      raw.noteRadius,
+      IMAGE_RADIUS_RANGE,
+      defaults.noteRadius,
+    ),
   };
 };
 
@@ -974,6 +1114,10 @@ export const applySlidesAppearance = (
   host.dataset.kuusiSlidesRatio = settings.ratio;
   host.dataset.kuusiSlidesSplit = settings.splitMode;
   host.dataset.kuusiSlidesPadding = settings.padding;
+  host.style.setProperty("--kuusi-slides-padding-x", `${settings.paddingX}px`);
+  host.style.setProperty("--kuusi-slides-padding-y", `${settings.paddingY}px`);
+  // Keep the single-token var for any leftover consumers (header/footer used it).
+  host.style.setProperty("--kuusi-slides-padding", `${settings.paddingY}px`);
   host.dataset.kuusiSlidesAlign = settings.contentAlign;
   host.dataset.kuusiSlidesFont = settings.font;
   host.dataset.kuusiSlidesFontSize = String(settings.fontSize);
@@ -1023,6 +1167,10 @@ export const applySlidesAppearance = (
   host.dataset.kuusiSlidesPageNumberStyle = settings.pageNumberStyle;
   host.dataset.kuusiSlidesShowProgress = settings.showProgress ? "1" : "0";
   host.dataset.kuusiSlidesShadow = settings.stageShadow ? "1" : "0";
+  host.style.setProperty(
+    "--kuusi-slides-stage-radius",
+    `${settings.stageRadius}px`,
+  );
   host.dataset.kuusiSlidesCodeFrame = settings.codeFrame ? "1" : "0";
   host.dataset.kuusiSlidesImageWidth = settings.imageWidth;
   host.dataset.kuusiSlidesImageAlign = settings.imageAlign;
@@ -1137,6 +1285,41 @@ export const applySlidesAppearance = (
     "--kuusi-slides-image-border-color",
     settings.imageBorderColor,
   );
+  host.style.setProperty("--kuusi-slides-note-fs", `${settings.noteFontSize}px`);
+  setOrRemove(
+    host,
+    "--kuusi-slides-note-ff",
+    settings.noteFont ? mindMapFontFamilyCss(settings.noteFont) : "",
+  );
+  setOrRemove(host, "--kuusi-slides-note-fg", settings.noteColor);
+  setOrRemove(host, "--kuusi-slides-note-bg", settings.noteBackground);
+  host.style.setProperty(
+    "--kuusi-slides-note-border-width",
+    settings.noteBorderStyle === "none"
+      ? "0px"
+      : `${settings.noteBorderWidth}px`,
+  );
+  host.style.setProperty(
+    "--kuusi-slides-note-border-style",
+    settings.noteBorderStyle,
+  );
+  setOrRemove(
+    host,
+    "--kuusi-slides-note-border-color",
+    settings.noteBorderColor,
+  );
+  host.style.setProperty(
+    "--kuusi-slides-note-shadow",
+    settings.noteShadow ? "0 4px 18px rgb(0 0 0 / 28%)" : "none",
+  );
+  host.style.setProperty(
+    "--kuusi-slides-note-opacity",
+    String(settings.noteOpacity / 100),
+  );
+  host.style.setProperty(
+    "--kuusi-slides-note-radius",
+    `${settings.noteRadius}px`,
+  );
 
   HEADING_LEVELS.forEach((level) => {
     const id = headingId(level);
@@ -1179,6 +1362,8 @@ export const slidesSettingsNeedOverflowReflow = (
 
   return (
     previous.padding !== next.padding ||
+    previous.paddingX !== next.paddingX ||
+    previous.paddingY !== next.paddingY ||
     previous.contentAlign !== next.contentAlign ||
     previous.font !== next.font ||
     previous.fontSize !== next.fontSize ||
@@ -1239,6 +1424,8 @@ const SLIDES_SETTING_KEYS: Array<keyof SlidesSettings> = [
   "ratio",
   "splitMode",
   "padding",
+  "paddingX",
+  "paddingY",
   "contentAlign",
   "font",
   "fontSize",
@@ -1280,6 +1467,7 @@ const SLIDES_SETTING_KEYS: Array<keyof SlidesSettings> = [
   "showFooter",
   "showProgress",
   "stageShadow",
+  "stageRadius",
   "codeStyle",
   "codeTheme",
   "codeFont",
@@ -1318,6 +1506,16 @@ const SLIDES_SETTING_KEYS: Array<keyof SlidesSettings> = [
   "showTextCount",
   "showPageCount",
   "showFileSize",
+  "noteFont",
+  "noteFontSize",
+  "noteColor",
+  "noteBackground",
+  "noteBorderStyle",
+  "noteBorderWidth",
+  "noteBorderColor",
+  "noteShadow",
+  "noteOpacity",
+  "noteRadius",
 ];
 
 export class SlidesSettingsManager {

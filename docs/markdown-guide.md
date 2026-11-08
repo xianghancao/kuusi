@@ -107,6 +107,19 @@ Right
 
 `block`, `alert`, `example`, `columns` and `column` are the only container names.
 
+### Speaker notes
+
+```markdown
+::: note
+Remember to mention the roadmap before moving on.
+:::
+```
+
+The block is removed before the slide renders — its text never appears on the
+slide. Open the under-stage **▤** button (or press **N**) to read the current
+slide's notes while editing. Several `::: note` blocks on one slide are joined
+with a blank line between them.
+
 ### Figures
 
 Slides draws MyST-style figures itself (no extra package needed):

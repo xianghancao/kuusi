@@ -265,6 +265,20 @@ const renderSelect = (panel: HTMLElement, widget: SelectWidget): void => {
       item.addEventListener("click", (event) => {
         event.stopPropagation();
         widget.onChange(option.value);
+        // Reflect the choice in the trigger and close the list. Without this the
+        // picker only works inside a self-closing popup menu; in a static container
+        // (e.g. the settings dialog) selecting would leave the label stale and the
+        // list open, which reads as "clicking does nothing".
+        currentLabel.textContent = option.label;
+        list.querySelectorAll<HTMLElement>(".jp-KuusiPanelWidget-selectOption")
+          .forEach((el) => {
+            const match = el === item;
+            el.classList.toggle("is-active", match);
+            el.setAttribute("aria-selected", match ? "true" : "false");
+          });
+        list.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+        widget.onPreview?.(null);
       });
       if (widget.onPreview) {
         bindThemeRowPreview(owner ?? panel, item, option.value, widget.onPreview);

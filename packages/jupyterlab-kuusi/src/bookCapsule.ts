@@ -1,6 +1,7 @@
 import type { MarkdownDocument } from "@jupyterlab/markdownviewer";
 
 import {
+  createBookDeskToolbar,
   createBookPageToolbar,
   createBookThemeToolbar,
   createBookTypographyModel,
@@ -79,6 +80,12 @@ const mountBookHeader = (
         group: "appearance",
         order: 15,
         create: () => createBookThemeToolbar(widget.node, manager, t),
+      },
+      {
+        id: "desk",
+        group: "appearance",
+        order: 18,
+        create: () => createBookDeskToolbar(widget.node, manager, t),
       },
       {
         id: "page",

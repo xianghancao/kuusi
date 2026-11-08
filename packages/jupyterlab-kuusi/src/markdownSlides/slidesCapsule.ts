@@ -16,7 +16,7 @@ import {
   type ViewCapsuleHeader,
 } from "../viewCapsule";
 import {
-  createSlidesHeaderFooterToolbar,
+  createSlidesDeskToolbar,
   createSlidesPageToolbar,
   createSlidesThemeToolbar,
   createSlidesTypographyModel,
@@ -47,12 +47,17 @@ const syncSlidesPlayFit = (host: HTMLElement): void => {
   if (!stage) {
     return;
   }
-  if (!host.classList.contains("is-kuusi-playing")) {
+  const playing =
+    host.classList.contains("is-kuusi-playing") ||
+    Boolean(host.closest(".is-kuusi-playing"));
+  if (!playing) {
     stage.style.removeProperty("--kuusi-slides-play-scale");
     return;
   }
   const deck =
     host.querySelector<HTMLElement>(".jp-KuusiMarkdownSlides-deck") ?? host;
+  // Layout size (pre-transform). offset* ignores CSS transforms, so a stale
+  // play-scale from the previous frame cannot poison the next fit.
   const stageW = stage.offsetWidth || 960;
   const stageH = stage.offsetHeight || 540;
   const viewW = Math.max(1, deck.clientWidth);
@@ -98,16 +103,16 @@ const mountSlidesHeader = (
         create: () => createSlidesThemeToolbar(host, manager, t),
       },
       {
+        id: "desk",
+        group: "appearance",
+        order: 15,
+        create: () => createSlidesDeskToolbar(host, manager, t),
+      },
+      {
         id: "page",
         group: "appearance",
         order: 20,
         create: () => createSlidesPageToolbar(host, manager, t),
-      },
-      {
-        id: "furniture",
-        group: "appearance",
-        order: 25,
-        create: () => createSlidesHeaderFooterToolbar(host, manager, t),
       },
       ...createTypographyCapsuleItems(host, typography, t),
     ],
@@ -121,6 +126,10 @@ const mountSlidesHeader = (
         })
       : null;
   playFitRo?.observe(host);
+  const deck = host.querySelector(".jp-KuusiMarkdownSlides-deck");
+  if (deck) {
+    playFitRo?.observe(deck);
+  }
 
   const renderChrome = mountCssZoomRenderChrome(widget, host, t, {
     cornerAction: "play",
@@ -136,10 +145,14 @@ const mountSlidesHeader = (
     showPageCount: manager.settings.showPageCount,
     showFileSize: manager.settings.showFileSize,
     onCloseMenus: () => closeKuusiDropdownMenus(host),
+    // Fullscreen size settles after the first frame (esp. macOS); re-fit then.
+    onLayout: () => syncSlidesPlayFit(host),
     onActiveChange: (playing) => {
       host.classList.toggle("is-kuusi-playing", playing);
       header.hidden = playing;
-      requestAnimationFrame(() => syncSlidesPlayFit(host));
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => syncSlidesPlayFit(host));
+      });
     },
   });
 

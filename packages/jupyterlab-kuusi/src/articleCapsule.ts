@@ -4,7 +4,7 @@ import { PathExt } from "@jupyterlab/coreutils";
 import type { MarkdownDocument } from "@jupyterlab/markdownviewer";
 
 import {
-  createArticleFurnitureToolbar,
+  createArticleDeskToolbar,
   createArticlePageToolbar,
   createArticleThemeToolbar,
   createArticleTypographyModel,
@@ -82,16 +82,16 @@ const mountArticleHeader = (
         create: () => createArticleThemeToolbar(widget.node, manager, t),
       },
       {
+        id: "desk",
+        group: "appearance",
+        order: 15,
+        create: () => createArticleDeskToolbar(widget.node, manager, t),
+      },
+      {
         id: "page",
         group: "appearance",
         order: 20,
         create: () => createArticlePageToolbar(widget.node, manager, t),
-      },
-      {
-        id: "furniture",
-        group: "appearance",
-        order: 25,
-        create: () => createArticleFurnitureToolbar(widget.node, manager, t),
       },
       ...createTypographyCapsuleItems(widget.node, typography, t),
     ],

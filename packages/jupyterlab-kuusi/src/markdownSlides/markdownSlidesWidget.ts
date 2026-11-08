@@ -30,6 +30,7 @@ import {
 import { ensureKuusiSlidesChrome } from "./slidesCapsule";
 import type { SlidesDeckMeta } from "./slidesDeck";
 import { buildSlidesDeckModel } from "./slidesModel";
+import { promoteTrailingImagesForWrap } from "./promoteWrapImages";
 import {
   applySlidesAppearance,
   slidesSettingsNeedOverflowReflow,
@@ -106,6 +107,8 @@ export class MarkdownSlidesViewer extends Widget {
 
   private readonly _footer: HTMLElement;
 
+  private readonly _footerAuthor: HTMLElement;
+
   private readonly _footerTitle: HTMLElement;
 
   private readonly _footerPage: HTMLElement;
@@ -119,6 +122,16 @@ export class MarkdownSlidesViewer extends Widget {
   private readonly _nextBtn: HTMLButtonElement;
 
   private readonly _nav: HTMLElement;
+
+  private readonly _notesBtn: HTMLButtonElement;
+
+  private readonly _notesPanel: HTMLElement;
+
+  private readonly _notesBody: HTMLElement;
+
+  private _notesOpen = false;
+
+  private _notesToken = 0;
 
   private readonly _renderer: IRenderMime.IRenderer;
 
@@ -214,11 +227,17 @@ export class MarkdownSlidesViewer extends Widget {
     this._footer = document.createElement("div");
     this._footer.className = "jp-KuusiSlides-footer";
     this._footer.hidden = true;
+    this._footerAuthor = document.createElement("span");
+    this._footerAuthor.className = "jp-KuusiSlides-footerAuthor";
     this._footerTitle = document.createElement("span");
     this._footerTitle.className = "jp-KuusiSlides-footerTitle";
     this._footerPage = document.createElement("span");
     this._footerPage.className = "jp-KuusiSlides-footerPage";
-    this._footer.append(this._footerTitle, this._footerPage);
+    this._footer.append(
+      this._footerAuthor,
+      this._footerTitle,
+      this._footerPage,
+    );
     this._stage.appendChild(this._footer);
 
     // Font size / rule / padding change the footer's height after the first
@@ -266,10 +285,38 @@ export class MarkdownSlidesViewer extends Widget {
       this._navigate(this._index + 1),
     );
 
-    this._nav.append(this._prevBtn, this._counter, this._nextBtn);
-    // Nav sits outside the zoom target so page controls stay chrome-sized.
-    this._deck.appendChild(this._stage);
-    this.node.append(this._deck, this._nav);
+    this._notesBtn = document.createElement("button");
+    this._notesBtn.type = "button";
+    this._notesBtn.className =
+      "jp-KuusiMarkdownSlides-navBtn jp-KuusiMarkdownSlides-notesBtn";
+    this._notesBtn.textContent = "▤";
+    this._notesBtn.title = t.slidesSpeakerNotesTitle();
+    this._notesBtn.setAttribute("aria-label", t.slidesSpeakerNotes());
+    this._notesBtn.setAttribute("aria-pressed", "false");
+    this._notesBtn.addEventListener("click", () => this._toggleNotes());
+
+    this._nav.append(this._prevBtn, this._counter, this._nextBtn, this._notesBtn);
+
+    this._notesPanel = document.createElement("div");
+    this._notesPanel.className = "jp-KuusiMarkdownSlides-notes";
+    this._notesPanel.hidden = true;
+    // Keep wheel/trackpad scroll inside the four-line notes strip.
+    this._notesPanel.addEventListener(
+      "wheel",
+      (event) => {
+        event.stopPropagation();
+      },
+      { passive: true },
+    );
+    this._notesBody = document.createElement("div");
+    this._notesBody.className =
+      "jp-KuusiMarkdownSlides-notesBody jp-RenderedHTMLCommon jp-RenderedMarkdown";
+    this._notesPanel.appendChild(this._notesBody);
+
+    // Stage only in the deck (zoom target). Nav is a desk-corner chrome twin
+    // of zoom / overview / play — outside the zoom target, bottom-left.
+    this._deck.append(this._stage);
+    this.node.append(this._deck, this._nav, this._notesPanel);
 
     this.node.addEventListener("keydown", this._onKeyDown);
     this.node.addEventListener("pointerdown", this._onPointerDown);
@@ -481,6 +528,7 @@ export class MarkdownSlidesViewer extends Widget {
 
     if (slide) {
       this._syncFooter(slide);
+      this._syncNotes(slide);
     }
   }
 
@@ -572,6 +620,8 @@ export class MarkdownSlidesViewer extends Widget {
                 ? "section"
                 : slide.layout,
           footer: slide.footer,
+          // Every overflow page of one logical slide shares its notes.
+          notes: slide.notes,
         });
         nextPageLogical.push(logicalIndex);
       }
@@ -813,10 +863,23 @@ export class MarkdownSlidesViewer extends Widget {
       return;
     }
 
+    // Beamer Madrid infolines: author | short title | page. Keep all three
+    // cells visible (even when empty) so the equal-thirds layout holds.
+    const isMadrid = settings.theme === "madrid";
+    const authorText = (this._meta.author || "").trim();
+    this._footerAuthor.textContent =
+      settings.showFooter && authorText ? authorText : "";
+    this._footerAuthor.hidden = isMadrid
+      ? false
+      : !this._footerAuthor.textContent;
     this._footerTitle.textContent = settings.showFooter ? footerText : "";
-    this._footerTitle.hidden = !this._footerTitle.textContent;
-    this._footerPage.hidden = !showPage || !pageLabel;
+    this._footerTitle.hidden = isMadrid
+      ? false
+      : !this._footerTitle.textContent;
     this._footerPage.textContent = showPage && pageLabel ? pageLabel : "";
+    this._footerPage.hidden = isMadrid
+      ? false
+      : !this._footerPage.textContent;
 
     // The body keeps clear of the footer by its real height (font size, rule
     // and padding all change it), not by a fixed guess.
@@ -827,6 +890,60 @@ export class MarkdownSlidesViewer extends Widget {
         `${this._footer.offsetHeight}px`,
       );
     }
+  }
+
+  private _toggleNotes(): void {
+    this._notesOpen = !this._notesOpen;
+    this._notesBtn.classList.toggle("is-active", this._notesOpen);
+    this._notesBtn.setAttribute("aria-pressed", String(this._notesOpen));
+    this._notesPanel.hidden = !this._notesOpen;
+
+    if (this._notesOpen) {
+      const slide = this._slides[this._index];
+      if (slide) {
+        this._syncNotes(slide);
+      }
+    }
+  }
+
+  /** Notes-button indicator, and the panel body when it is open. */
+  private _syncNotes(slide: SlidesSlideUnit): void {
+    const text = slide.notes?.trim() ?? "";
+    this._notesBtn.classList.toggle("has-notes", Boolean(text));
+
+    if (!this._notesOpen) {
+      return;
+    }
+
+    const token = ++this._notesToken;
+    const isEmpty = !text;
+    this._notesBody.classList.toggle("is-empty", isEmpty);
+
+    // The hint must show the real, working (multi-line) syntax: ::: note and
+    // ::: each need their own line, so a one-line example would teach the
+    // one form that does NOT get picked up as a note.
+    const markdown = isEmpty
+      ? (() => {
+          const t = createKuusiTranslator();
+          return [
+            t.slidesSpeakerNotesEmpty(),
+            "",
+            "```",
+            "::: note",
+            t.slidesSpeakerNotesExampleText(),
+            ":::",
+            "```",
+          ].join("\n");
+        })()
+      : text;
+
+    void this._renderMarkdown(markdown).then((html) => {
+      if (token !== this._notesToken || this.isDisposed) {
+        return;
+      }
+      this._notesBody.replaceChildren();
+      void this._mountSlideHtml(this._notesBody, html);
+    });
   }
 
   private async _renderMarkdown(markdown: string): Promise<string> {
@@ -868,6 +985,12 @@ export class MarkdownSlidesViewer extends Widget {
       latexTypesetter: this._rendermime.latexTypesetter,
     });
     await refreshMarkdownImageSources(host, this._resolver);
+    // Float only wraps following siblings; slide figures usually come after
+    // the bullets, so promote them when wrap is on.
+    const wrap = this._effectiveSettings().imageWrap;
+    if (wrap === "left" || wrap === "right") {
+      promoteTrailingImagesForWrap(host);
+    }
   }
 
   private async _renderSlideHtml(
@@ -915,6 +1038,7 @@ export class MarkdownSlidesViewer extends Widget {
     };
     this._syncNav();
     this._syncFooter(slide);
+    this._syncNotes(slide);
 
     this._stage.dataset.kuusiSlidesLayout = slide.layout;
     this._slideEl.dataset.kuusiSlidesLayout = slide.layout;
@@ -1155,6 +1279,17 @@ export class MarkdownSlidesViewer extends Widget {
     ) {
       event.preventDefault();
       this.toggleOverview();
+      return;
+    }
+
+    if (
+      event.key.toLowerCase() === "n" &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey
+    ) {
+      event.preventDefault();
+      this._toggleNotes();
       return;
     }
 

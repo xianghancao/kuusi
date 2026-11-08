@@ -1,12 +1,14 @@
 import type { IDocumentWidget } from "@jupyterlab/docregistry";
 
-import { PAGE_GAP_PX } from "./articlePaged";
 import { contentHeadings } from "./articleStructure";
 import type { PdfBookmark, PdfLinkRect, PdfPageLinks } from "./pdfBookmarks";
 
 /** Classes the scoped Article selectors hang off (`.jp-Document.jp-KuusiMarkdownArticle …`). */
 const SCOPE_CLASS = /^(jp-Kuusi|jp-Document$)/;
 const PAGE_CLASS = "kuusi-vector-page";
+/** Marks the sheet this print page is windowed onto (ALIGN_SCRIPT must not
+ *  grab the first sheet in the full deep-clone — that yanked every page to #1). */
+const TARGET_SHEET_CLASS = "kuusi-vector-target-sheet";
 const RENDERED = ":is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown)";
 
 type PagedArticle = {
@@ -153,13 +155,6 @@ const escapeAttr = (value: string): string =>
   value.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
 /**
- * Pages are positioned on one tall flow, so each printed page is a clone of
- * the flow shifted up by a whole number of page strides and clipped to one
- * sheet. Blocks far from the page become empty boxes of the same size and
- * spacing, so a long document does not copy its text once per page while the
- * column fragmentation (and so every position) stays as on screen.
- */
-/**
  * Make a cloned block's in-document jumps work in the PDF: contents rows
  * become real links to their heading's id (headings without one get one).
  */
@@ -232,98 +227,21 @@ const linkClone = (
   return clone;
 };
 
-const clonePageContent = (
+/** True when a heading's first fragment starts inside this sheet's window. */
+const headingStartsOnSheet = (
   pages: HTMLElement,
   sheet: HTMLElement,
-  pageTop: number,
   pageHeight: number,
-  target: HTMLElement,
-  anchors: Map<Element, string>,
-  targets: string[],
-): void => {
-  const cs = getComputedStyle(pages);
-  const singleColumn = cs.columnCount === "auto" || cs.columnCount === "1";
-  const slack = 8;
+  heading: HTMLElement,
+): boolean => {
   const origin = pages.getBoundingClientRect();
   const scale = origin.width / (pages.offsetWidth || 1) || 1;
-  // Layout-px span of a block's fragments (offsetTop/Height only see the
-  // first fragment of a block that continues on the next page).
-  const spanOf = (el: HTMLElement): { top: number; bottom: number; pieces: number } => {
-    const rects = Array.from(el.getClientRects());
-    const first = rects[0] ?? el.getBoundingClientRect();
-    const last = rects[rects.length - 1] ?? first;
-
-    return {
-      top: (first.top - origin.top) / scale,
-      bottom: (last.bottom - origin.top) / scale,
-      pieces: rects.length,
-    };
-  };
-  const startsOnThisPage = (heading: HTMLElement): boolean => {
-    const top = spanOf(heading).top;
-    return top >= pageTop - 1 && top < pageTop + pageHeight;
-  };
-
-  for (const child of Array.from(pages.childNodes)) {
-    if (!(child instanceof HTMLElement)) {
-      target.appendChild(child.cloneNode(true));
-      continue;
-    }
-
-    if (child.classList.contains("jp-KuusiArticle-pageSheet")) {
-      if (child === sheet) {
-        target.appendChild(child.cloneNode(true));
-      }
-      continue;
-    }
-
-    const style = getComputedStyle(child);
-    const flows =
-      singleColumn &&
-      (style.position === "static" || style.position === "relative") &&
-      style.display !== "none";
-
-    if (!flows) {
-      target.appendChild(
-        linkClone(
-          child,
-          child.cloneNode(true) as HTMLElement,
-          anchors,
-          targets,
-          startsOnThisPage,
-        ),
-      );
-      continue;
-    }
-
-    const { top, bottom, pieces } = spanOf(child);
-    const near =
-      pieces > 1 ||
-      (top < pageTop + pageHeight + slack && bottom > pageTop - slack);
-
-    if (near) {
-      target.appendChild(
-        linkClone(
-          child,
-          child.cloneNode(true) as HTMLElement,
-          anchors,
-          targets,
-          startsOnThisPage,
-        ),
-      );
-    } else {
-      // Same tag and classes, so the break rules (keep headings with the next
-      // block, orphans, widows) fragment it as on screen; no content.
-      const hollow = child.cloneNode(false) as HTMLElement;
-      hollow.removeAttribute("id");
-      hollow.setAttribute("aria-hidden", "true");
-      hollow.style.cssText =
-        "display:block;box-sizing:border-box;min-height:0;padding:0;border:0;" +
-        `height:${child.offsetHeight}px;` +
-        `margin:${style.marginTop} 0 ${style.marginBottom} 0;`;
-      target.appendChild(hollow);
-    }
-  }
+  const pageTop = offsetWithin(sheet, pages).y;
+  const top =
+    ((heading.getClientRects()[0] ?? heading.getBoundingClientRect()).top -
+      origin.top) /
+    scale;
+  return top >= pageTop - 1 && top < pageTop + pageHeight;
 };
 
 /**
@@ -334,7 +252,7 @@ const clonePageContent = (
  */
 const ALIGN_SCRIPT =
   "(function(){document.querySelectorAll('." + PAGE_CLASS + "').forEach(function(p){" +
-  "var s=p.querySelector('.jp-KuusiArticle-pageSheet');" +
+  "var s=p.querySelector('." + TARGET_SHEET_CLASS + "');" +
   "var d=p.querySelector('[data-kuusi-article-fullscreen]');" +
   "if(!s||!d)return;" +
   "var a=p.getBoundingClientRect(),b=s.getBoundingClientRect();" +
@@ -344,32 +262,43 @@ const ALIGN_SCRIPT =
   "d.style.top=(parseFloat(d.style.top)||0)+dy+'px';" +
   "});})();";
 
-const buildPrintHtml = (
+/** Strip interactive / duplicate ids from a cloned subtree. */
+const sanitizeClone = (root: HTMLElement): void => {
+  root.removeAttribute("id");
+  root.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+  root
+    .querySelectorAll("a, button, input, textarea, select")
+    .forEach((el) => el.setAttribute("tabindex", "-1"));
+  root.classList.remove("jp-KuusiRenderZoomTarget--moving");
+};
+
+type WindowedLinks = {
+  anchors: Map<Element, string>;
+  targets: string[];
+};
+
+/**
+ * One sheet as a clipped viewport over a full deep-clone of the live flow.
+ * Shared by PDF print and Overview so both stay WYSIWYG with the desk
+ * (hollow placeholders used to drift under native columns / dual-column).
+ */
+const buildWindowedPage = (
   article: PagedArticle,
-  title: string,
-): { html: string; width: number; height: number } | null => {
-  const { desk, pages, sheets } = article;
-  const first = sheets[0];
-  const width = first.offsetWidth;
-  const height = first.offsetHeight;
-
-  if (width <= 0 || height <= 0) {
-    return null;
-  }
-
-  const stride = height + PAGE_GAP_PX;
-  // Anchor id per heading, in the order the contents rows count them.
-  const anchors = new Map<Element, string>();
-  const targets = contentHeadings(pages).map((heading, index) => {
-    const id = `kuusi-h-${index}`;
-    anchors.set(heading, id);
-    return id;
-  });
-  const origin = offsetWithin(first, desk);
+  sheet: HTMLElement,
+  width: number,
+  height: number,
+  links: WindowedLinks | null,
+): HTMLElement => {
+  const { desk, pages } = article;
   const deskWidth = desk.clientWidth;
-  const wrappers = [] as string[];
+  const pos = offsetWithin(sheet, desk);
 
-  // Ancestors above the desk only matter for their Kuusi classes.
+  const page = document.createElement("div");
+  page.className = PAGE_CLASS;
+  page.style.cssText =
+    `width:${width}px;height:${height}px;overflow:hidden;position:relative;` +
+    "flex:none;";
+
   const outer: string[] = [];
   for (
     let node = desk.parentElement;
@@ -392,80 +321,166 @@ const buildPrintHtml = (
     }
   }
 
-  sheets.forEach((sheet, index) => {
-    const page = document.createElement("div");
-    page.className = PAGE_CLASS;
-    page.style.cssText =
-      `width:${width}px;height:${height}px;overflow:hidden;position:relative;` +
-      "flex:none;";
-
-    let parent: HTMLElement = page;
-    outer.forEach((classes) => {
-      const wrapper = document.createElement("div");
-      wrapper.className = classes;
-      wrapper.style.cssText = `position:relative;width:${width}px;height:${height}px;`;
-      parent.appendChild(wrapper);
-      parent = wrapper;
-    });
-
-    const pageTop = sheet.offsetTop;
-    chain.forEach((node, depth) => {
-      const copy = node.cloneNode(false) as HTMLElement;
-      copy.removeAttribute("id");
-
-      if (depth === 0) {
-        copy.dataset.kuusiArticleFullscreen = "0";
-        copy.dataset.kuusiArticlePageScroll = "vertical";
-        copy.style.cssText +=
-          `;position:absolute;left:${-origin.x}px;` +
-          `top:${-origin.y - index * stride}px;width:${deskWidth}px;` +
-          "height:auto;overflow:visible;margin:0;transform:none;" +
-          "display:block;contain:none;";
-        addCjkFallbacks(copy);
-      }
-
-      parent.appendChild(copy);
-      parent = copy;
-    });
-
-    parent.style.setProperty("transform", "none", "important");
-    parent.style.setProperty("contain", "none", "important");
-    parent.style.setProperty("--kuusi-render-zoom", "1");
-    clonePageContent(pages, sheet, pageTop, height, parent, anchors, targets);
-    wrappers.push(page.outerHTML);
+  let parent: HTMLElement = page;
+  outer.forEach((classes) => {
+    const wrapper = document.createElement("div");
+    wrapper.className = classes;
+    wrapper.style.cssText =
+      `position:relative;width:${width}px;height:${height}px;overflow:hidden;`;
+    parent.appendChild(wrapper);
+    parent = wrapper;
   });
+
+  chain.forEach((node, depth) => {
+    const copy = node.cloneNode(false) as HTMLElement;
+    sanitizeClone(copy);
+
+    if (depth === 0) {
+      copy.dataset.kuusiArticleFullscreen = "0";
+      copy.dataset.kuusiArticlePageScroll = "vertical";
+      copy.style.cssText +=
+        `;position:absolute;left:${-pos.x}px;top:${-pos.y}px;` +
+        `width:${deskWidth}px;height:auto;overflow:visible;margin:0;` +
+        "transform:none;display:block;contain:none;";
+      addCjkFallbacks(copy);
+    }
+
+    parent.appendChild(copy);
+    parent = copy;
+  });
+
+  parent.style.setProperty("transform", "none", "important");
+  parent.style.setProperty("contain", "none", "important");
+  parent.style.setProperty("--kuusi-render-zoom", "1");
+  parent.style.setProperty("--kuusi-article-strip-shift", "0px");
+  parent.style.setProperty("--kuusi-article-strip-shift-y", "0px");
+
+  const startsOnThisPage = (heading: HTMLElement): boolean =>
+    headingStartsOnSheet(pages, sheet, height, heading);
+
+  for (const child of Array.from(pages.childNodes)) {
+    if (!(child instanceof HTMLElement)) {
+      parent.appendChild(child.cloneNode(true));
+      continue;
+    }
+
+    let copy = child.cloneNode(true) as HTMLElement;
+    sanitizeClone(copy);
+
+    // Tag the sheet this viewport is clipped to so print align finds it
+    // (not the first sheet of the full clone).
+    if (child === sheet) {
+      copy.classList.add(TARGET_SHEET_CLASS);
+    }
+
+    if (links) {
+      const wired = linkClone(
+        child,
+        copy,
+        links.anchors,
+        links.targets,
+        startsOnThisPage,
+      );
+      if (wired instanceof HTMLElement) {
+        copy = wired;
+      } else {
+        parent.appendChild(wired);
+        continue;
+      }
+    }
+
+    parent.appendChild(copy);
+  }
+
+  return page;
+};
+
+const buildWindowedDocument = (
+  article: PagedArticle,
+  title: string,
+  options: { print: boolean },
+): { html: string; width: number; height: number } | null => {
+  const { pages, sheets } = article;
+  const first = sheets[0];
+  const width = first.offsetWidth;
+  const height = first.offsetHeight;
+
+  if (width <= 0 || height <= 0) {
+    return null;
+  }
+
+  const links: WindowedLinks | null = options.print
+    ? (() => {
+        const anchors = new Map<Element, string>();
+        const targets = contentHeadings(pages).map((heading, index) => {
+          const id = `kuusi-h-${index}`;
+          anchors.set(heading, id);
+          return id;
+        });
+        return { anchors, targets };
+      })()
+    : null;
+
+  const wrappers = sheets.map((sheet) =>
+    buildWindowedPage(article, sheet, width, height, links).outerHTML,
+  );
 
   const root = document.documentElement;
   const attrs = Array.from(root.attributes)
     .map((a) => `${a.name}="${escapeAttr(a.value)}"`)
     .join(" ");
+
+  if (options.print) {
+    const html =
+      `<!doctype html><html ${attrs}><head><meta charset="utf-8">` +
+      `<title>${escapeAttr(title)}</title><base href="${escapeAttr(location.href)}">` +
+      styleSheetsHtml() +
+      "<style>" +
+      "html,body{margin:0;height:auto!important;overflow:visible!important;" +
+      "-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
+      `body{background:#e8e8e8!important;padding:24px 0;width:${width}px;min-width:${width}px}` +
+      `html,body{--jp-content-font-family:${PRINT_FONTS}!important;--jp-ui-font-family:${PRINT_FONTS}!important}` +
+      `.${PAGE_CLASS}{margin:0 auto 24px!important;box-shadow:0 1px 6px rgb(0 0 0 / 25%)}` +
+      `.${PAGE_CLASS} .jp-KuusiArticle-pageSheet{box-shadow:none!important;clip-path:none!important}` +
+      `.${PAGE_CLASS} a.jp-KuusiArticle-tocRow,.${PAGE_CLASS} a.jp-KuusiArticle-tocRow *{color:inherit!important;text-decoration:none!important}` +
+      `@media print{@page{size:${width}px ${height}px;margin:0}` +
+      "body{background:#fff!important;padding:0}" +
+      `.${PAGE_CLASS}{margin:0!important;box-shadow:none;break-after:page;page-break-after:always}` +
+      `.${PAGE_CLASS}:last-child{break-after:auto;page-break-after:auto}}` +
+      `</style></head><body class="${escapeAttr(document.body.className)}">` +
+      wrappers.join("") +
+      `<script>${ALIGN_SCRIPT}</script>` +
+      "</body></html>";
+    return { html, width, height };
+  }
+
   const html =
     `<!doctype html><html ${attrs}><head><meta charset="utf-8">` +
     `<title>${escapeAttr(title)}</title><base href="${escapeAttr(location.href)}">` +
     styleSheetsHtml() +
     "<style>" +
-    "html,body{margin:0;height:auto!important;overflow:visible!important;" +
-    "-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
-    // Body is exactly one page wide: a wider print layout (dialog scale,
-    // paper size) must not centre the pages and push them off the sheet.
-    `body{background:#e8e8e8!important;padding:24px 0;width:${width}px;min-width:${width}px}` +
-    // macOS prints the system UI font (San Francisco) as outlines: no selectable
-    // text and a larger file. Name embeddable fonts instead.
-    `html,body{--jp-content-font-family:${PRINT_FONTS}!important;--jp-ui-font-family:${PRINT_FONTS}!important}` +
-    `.${PAGE_CLASS}{margin:0 auto 24px!important;box-shadow:0 1px 6px rgb(0 0 0 / 25%)}` +
+    "html,body{margin:0;height:auto!important;overflow:visible!important}" +
+    `html,body{--jp-content-font-family:${PRINT_FONTS}!important;` +
+    `--jp-ui-font-family:${PRINT_FONTS}!important}` +
     `.${PAGE_CLASS} .jp-KuusiArticle-pageSheet{box-shadow:none!important;clip-path:none!important}` +
-    `.${PAGE_CLASS} a.jp-KuusiArticle-tocRow,.${PAGE_CLASS} a.jp-KuusiArticle-tocRow *{color:inherit!important;text-decoration:none!important}` +
-    `@media print{@page{size:${width}px ${height}px;margin:0}` +
-    "body{background:#fff!important;padding:0}" +
-    `.${PAGE_CLASS}{margin:0!important;box-shadow:none;break-after:page;page-break-after:always}` +
-    `.${PAGE_CLASS}:last-child{break-after:auto;page-break-after:auto}}` +
     `</style></head><body class="${escapeAttr(document.body.className)}">` +
     wrappers.join("") +
-    `<script>${ALIGN_SCRIPT}</script>` +
     "</body></html>";
 
   return { html, width, height };
 };
+
+const buildPrintHtml = (
+  article: PagedArticle,
+  title: string,
+): { html: string; width: number; height: number } | null =>
+  buildWindowedDocument(article, title, { print: true });
+
+const buildOverviewHtml = (
+  article: PagedArticle,
+  title: string,
+): { html: string; width: number; height: number } | null =>
+  buildWindowedDocument(article, title, { print: false });
 
 /** Extra style / script that turns the page-by-page document into a thumbnail grid. */
 const overviewExtras = (width: number, current: number): { css: string; js: string } => ({
@@ -473,7 +488,9 @@ const overviewExtras = (width: number, current: number): { css: string; js: stri
     "html,body{height:auto!important;overflow:auto!important}" +
     "body{background:transparent!important;display:grid;" +
     "grid-template-columns:repeat(var(--cols,4),var(--cell,200px));" +
-    "gap:20px 16px;justify-content:center;padding:6px 4px 28px!important;width:auto!important;min-width:0!important}" +
+    "gap:20px 16px;justify-content:center;align-content:start;" +
+    "padding:6px 4px 28px!important;width:auto!important;min-width:0!important}" +
+    // zoom (not transform) so the grid cell size tracks the thumbnail.
     `.${PAGE_CLASS}{margin:0!important;zoom:var(--z,.25);cursor:pointer;` +
     "box-shadow:0 2px 10px rgb(0 0 0 / 45%)!important;border-radius:3px;position:relative}" +
     `.${PAGE_CLASS}:hover{outline:calc(2px / var(--z,.25)) solid rgb(255 255 255 / 75%)}` +
@@ -498,9 +515,8 @@ const overviewExtras = (width: number, current: number): { css: string; js: stri
 });
 
 /**
- * The paged Article as a grid of page thumbnails (same per-page document the
- * PDF export prints, so every page shows its own content). Null when the view
- * is not paged.
+ * The paged Article as a grid of page thumbnails that mirror the live desk.
+ * Null when the view is not paged.
  */
 export const buildArticleOverviewHtml = (
   widget: IDocumentWidget,
@@ -508,7 +524,7 @@ export const buildArticleOverviewHtml = (
   current: number,
 ): { html: string; count: number } | null => {
   const article = findPagedArticle(widget);
-  const built = article ? buildPrintHtml(article, title) : null;
+  const built = article ? buildOverviewHtml(article, title) : null;
 
   if (!article || !built) {
     return null;

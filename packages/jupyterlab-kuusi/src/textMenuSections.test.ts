@@ -34,4 +34,8 @@ describe("resolveElementsSection", () => {
     assert.equal(resolveElementsSection("nope", true), "code");
     assert.equal(resolveElementsSection(undefined, true), "code");
   });
+
+  it("sends the old Elements Note tab to Code", () => {
+    assert.equal(resolveElementsSection("note", false), "code");
+  });
 });

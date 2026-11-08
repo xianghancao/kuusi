@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-11-02\n"
-"PO-Revision-Date: 2026-11-02\n"
+"POT-Creation-Date: 2026-11-08\n"
+"PO-Revision-Date: 2026-11-08\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -64,6 +64,12 @@ msgstr ""
 msgid "Kuusi View: Article / Book / Slides / Mind Map"
 msgstr ""
 
+msgid "AI Agent (.agent)"
+msgstr ""
+
+msgid "Open with Kuusi AI Agent"
+msgstr ""
+
 msgid "Insert a cell below"
 msgstr ""
 
@@ -112,7 +118,16 @@ msgstr ""
 msgid "Background"
 msgstr ""
 
-msgid "View"
+msgid "Desk"
+msgstr ""
+
+msgid "Around the page: pane color, status readout, and controls"
+msgstr ""
+
+msgid "Pane"
+msgstr ""
+
+msgid "Controls"
 msgstr ""
 
 msgid "Solid color of the pane behind the paper"
@@ -254,6 +269,12 @@ msgid "Show node count"
 msgstr ""
 
 msgid "Show the number of mind map nodes beside zoom"
+msgstr ""
+
+msgid "Show cell numbers"
+msgstr ""
+
+msgid "Show the cell index on each notebook mind map card"
 msgstr ""
 
 msgid "Show character / word count"
@@ -995,6 +1016,9 @@ msgid "Leave header and footer text empty on the first page"
 msgstr ""
 
 msgid "Font used while a node's source is open for editing."
+msgstr ""
+
+msgid "View"
 msgstr ""
 
 msgid "Zoom range"
@@ -2179,13 +2203,13 @@ msgstr ""
 msgid "Metropolis"
 msgstr ""
 
-msgid "Flat modern Beamer look — compact, progress bar"
+msgid "Beamer Metropolis — light stage, title rule, thin progress bar"
 msgstr ""
 
 msgid "Madrid"
 msgstr ""
 
-msgid "Structured Beamer look — header bar and footer"
+msgid "Beamer Madrid — structure blue, frametitle, author|title|page footer"
 msgstr ""
 
 msgid "Berlin"
@@ -2392,10 +2416,10 @@ msgstr ""
 msgid "Reload Markdown views when the .md file changes on disk."
 msgstr ""
 
-msgid "Kuusi AI chat (experimental)"
+msgid "Kuusi AI Agent (experimental)"
 msgstr ""
 
-msgid "Show Kuusi AI chat in the Launcher and command palette. Chat with Claude and insert replies block-by-block."
+msgid "Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block."
 msgstr ""
 
 msgid "AI agent"
@@ -2431,6 +2455,12 @@ msgstr ""
 msgid "Keep expanded"
 msgstr ""
 
+msgid "Show message date and time"
+msgstr ""
+
+msgid "Show a small gray date and time above each user message and AI reply. On by default."
+msgstr ""
+
 msgid "Insert button style"
 msgstr ""
 
@@ -2440,13 +2470,25 @@ msgstr ""
 msgid "Look and color of the [+] button that inserts an AI reply block into your document. Empty color keeps the neutral default."
 msgstr ""
 
+msgid "Reply block border"
+msgstr ""
+
+msgid "Reply block shadow"
+msgstr ""
+
+msgid "Reply block corner radius"
+msgstr ""
+
+msgid "Optional frame around each AI reply block that has a [+] button. Uses the insert button color. Corner radius goes from sharp (0) to round."
+msgstr ""
+
 msgid "Sent message style"
 msgstr ""
 
 msgid "Sent message color"
 msgstr ""
 
-msgid "Look and color of your sent message. 'Terminal' shows a '>' before it; 'Bubble' is a right-aligned colored bubble; 'Plain' is just the text. Color sets the '>' marker or the bubble background."
+msgid "Look and color of your sent message. 'Terminal' shows a '>' before it; 'Bubble' is a right-aligned colored bubble; 'Plain' is just the text. Color tints the message text (and the '>' marker, or the bubble background)."
 msgstr ""
 
 msgid "Terminal (> prefix)"
@@ -2458,10 +2500,28 @@ msgstr ""
 msgid "Plain text"
 msgstr ""
 
-msgid "Auto-save interval"
+msgid "Bold text color"
 msgstr ""
 
-msgid "How often Kuusi auto-saves your open notebook, Markdown and AI chat (.agent) files. A shorter interval loses less if JupyterLab crashes or is restarted."
+msgid "Italic text color"
+msgstr ""
+
+msgid "Colors for bold and italic text in AI replies. Empty inherits the body color."
+msgstr ""
+
+msgid "Notebook auto-save"
+msgstr ""
+
+msgid "Markdown auto-save"
+msgstr ""
+
+msgid "AI chat auto-save"
+msgstr ""
+
+msgid "Notebook and Markdown share one interval — JupyterLab auto-saves all open documents on a single timer."
+msgstr ""
+
+msgid "How often the AI chat is saved to its .agent file. Independent of the notebook/Markdown interval."
 msgstr ""
 
 msgid "Edit-mode cell bar"
@@ -2521,13 +2581,40 @@ msgstr ""
 msgid "Drop shadow around the slide stage"
 msgstr ""
 
+msgid "Corner radius"
+msgstr ""
+
+msgid "Stage corner roundness (0px = sharp / Beamer-like)"
+msgstr ""
+
+msgid "Note"
+msgstr ""
+
+msgid "Note text color"
+msgstr ""
+
+msgid "Note background"
+msgstr ""
+
+msgid "Drop shadow under the speaker-notes strip"
+msgstr ""
+
+msgid "Speaker notes"
+msgstr ""
+
+msgid "Show or hide speaker notes for this slide (N)"
+msgstr ""
+
+msgid "No speaker notes on this slide. Write them like this:"
+msgstr ""
+
+msgid "Your text here."
+msgstr ""
+
 msgid "Render view"
 msgstr ""
 
-msgid "Close the second pane"
-msgstr ""
-
-msgid "Split editor and view"
+msgid "Open the notebook editor"
 msgstr ""
 
 msgid "Rendered Markdown preview"

@@ -31,11 +31,13 @@ type PageSection =
   | "gap"
   | "padding"
   | "background"
-  | "view"
-  | "numbers"
-  | "status";
+  | "numbers";
+
+type DeskSection = "pane" | "status";
 
 let lastPageSection: PageSection = "size";
+
+let lastDeskSection: DeskSection = "pane";
 
 /** Book settings as seen by the shared Text / Paragraph / Headings menus. */
 export const createBookTypographyModel = (
@@ -224,6 +226,15 @@ const createPatternPreview = (
   preview.setAttribute("aria-hidden", "true");
   return preview;
 };
+/** Desk: pane behind the paper + status readout. */
+const BOOK_DESK_KEYS = [
+  "viewBackground",
+  "viewBackgroundColor",
+  "showTextCount",
+  "showPageCount",
+  "showFileSize",
+] as const satisfies ReadonlyArray<keyof BookSettings>;
+
 const BOOK_PAGE_KEYS = [
   "columns",
   "pageSize",
@@ -233,9 +244,118 @@ const BOOK_PAGE_KEYS = [
   "padding",
   "background",
   "backgroundPattern",
-  "viewBackground",
-  "viewBackgroundColor",
+  "pageNumberStart",
 ] as const satisfies ReadonlyArray<keyof BookSettings>;
+
+/** Desk capsule: pane behind the paper + status readout. */
+export const createBookDeskToolbar = (
+  root: HTMLElement,
+  manager: BookSettingsManager,
+  t: KuusiTranslator,
+): HTMLElement => {
+  const deskReset = createKeyedReset<BookSettings>({
+    keys: BOOK_DESK_KEYS,
+    getSettings: () => manager.settings,
+    baseline: () => ({ ...DEFAULT_BOOK_SETTINGS }),
+    update: (partial) => manager.update(partial),
+  });
+
+  return createCapsuleDropdown(root, {
+    isCustomized: deskReset.isCustomized,
+    connectSync: (listener) => manager.changed.connect(listener),
+    footer: (menu, rebuild) => {
+      appendMenuFooterAction(menu, {
+        label: t.resetPageSettings(),
+        title: t.resetPageSettingsTitle(),
+        disabled: !deskReset.isCustomized(),
+        onClick: () => {
+          deskReset.reset();
+          rebuild();
+        },
+      });
+    },
+    toolbarClass: "jp-KuusiBook-desk-toolbar",
+    dropdownClass: "jp-KuusiBookDeskDropdown",
+    triggerClass: "jp-KuusiBookDeskDropdown-trigger",
+    ariaLabel: t.deskTitle(),
+    triggerLabel: t.desk(),
+    menuClassName: CAPSULE_MENU_SECONDARY,
+    fillMenu: (menu, rebuild) => {
+      mountSecondaryMenu<DeskSection>(menu, {
+        ariaLabel: t.deskTitle(),
+        sections: [
+          { id: "pane", label: t.deskPane() },
+          { id: "status", label: t.backgroundStatusSection() },
+        ],
+        getActive: () => lastDeskSection,
+        setActive: (id) => {
+          lastDeskSection = id;
+        },
+        fillSection: (id, panel) => {
+          if (id === "pane") {
+            const settings = manager.settings;
+            renderPanelWidgets(panel, [
+              {
+                kind: "choice",
+                sectionLabel: t.color(),
+                value: settings.viewBackgroundColor
+                  ? ""
+                  : settings.viewBackground,
+                options: getViewBackgrounds(t).map(
+                  ({ value, label, title }) => ({
+                    value,
+                    label,
+                    title,
+                    preview: () => createViewBackgroundPreview(value),
+                  }),
+                ),
+                onChange: (value) => {
+                  void manager.update({
+                    viewBackground: value as ArticleBackground,
+                    viewBackgroundColor: "",
+                  });
+                  rebuild();
+                },
+              },
+              {
+                kind: "color",
+                sectionLabel: t.backgroundCustomColor(),
+                value: settings.viewBackgroundColor,
+                swatches: BACKGROUND_COLOR_SWATCHES,
+                onChange: (color) => {
+                  void manager.update({ viewBackgroundColor: color });
+                },
+              },
+            ]);
+            return;
+          }
+
+          renderPanelWidgets(
+            panel,
+            buildStatusPanelWidgets(
+              t,
+              {
+                getShowTextCount: () => manager.settings.showTextCount,
+                onShowTextCountChange: (show) => {
+                  void manager.update({ showTextCount: show });
+                },
+                getShowPageCount: () => manager.settings.showPageCount,
+                onShowPageCountChange: (show) => {
+                  void manager.update({ showPageCount: show });
+                },
+                getShowFileSize: () => manager.settings.showFileSize,
+                onShowFileSizeChange: (show) => {
+                  void manager.update({ showFileSize: show });
+                },
+              },
+              rebuild,
+            ),
+          );
+        },
+      });
+    },
+  });
+};
 
 export const createBookPageToolbar = (
   root: HTMLElement,
@@ -282,13 +402,7 @@ export const createBookPageToolbar = (
           { id: "gap", label: t.bookSpine(), group: t.layout() },
           { id: "padding", label: t.padding(), group: t.surface() },
           { id: "background", label: t.background(), group: t.surface() },
-          { id: "view", label: t.viewBackground(), group: t.surface() },
           { id: "numbers", label: t.pageNumbers(), group: t.headerFooter() },
-          {
-            id: "status",
-            label: t.backgroundStatusSection(),
-            group: t.groupDisplay(),
-          },
         ],
         getActive: () => lastPageSection,
         setActive: (id) => {
@@ -462,43 +576,6 @@ export const createBookPageToolbar = (
             return;
           }
 
-          if (id === "view") {
-            renderPanelWidgets(panel, [
-              {
-                kind: "choice",
-                sectionLabel: t.color(),
-                value: settings.viewBackgroundColor
-                  ? ""
-                  : settings.viewBackground,
-                options: getViewBackgrounds(t).map(
-                  ({ value, label, title }) => ({
-                    value,
-                    label,
-                    title,
-                    preview: () => createViewBackgroundPreview(value),
-                  }),
-                ),
-                onChange: (value) => {
-                  void manager.update({
-                    viewBackground: value as ArticleBackground,
-                    viewBackgroundColor: "",
-                  });
-                  rebuild();
-                },
-              },
-              {
-                kind: "color",
-                sectionLabel: t.backgroundCustomColor(),
-                value: settings.viewBackgroundColor,
-                swatches: BACKGROUND_COLOR_SWATCHES,
-                onChange: (color) => {
-                  void manager.update({ viewBackgroundColor: color });
-                },
-              },
-            ]);
-            return;
-          }
-
           if (id === "numbers") {
             renderPanelWidgets(panel, [
               {
@@ -525,31 +602,6 @@ export const createBookPageToolbar = (
                 },
               },
             ]);
-            return;
-          }
-
-          if (id === "status") {
-            renderPanelWidgets(
-              panel,
-              buildStatusPanelWidgets(
-                t,
-                {
-                  getShowTextCount: () => manager.settings.showTextCount,
-                  onShowTextCountChange: (show) => {
-                    void manager.update({ showTextCount: show });
-                  },
-                  getShowPageCount: () => manager.settings.showPageCount,
-                  onShowPageCountChange: (show) => {
-                    void manager.update({ showPageCount: show });
-                  },
-                  getShowFileSize: () => manager.settings.showFileSize,
-                  onShowFileSizeChange: (show) => {
-                    void manager.update({ showFileSize: show });
-                  },
-                },
-                rebuild,
-              ),
-            );
           }
         },
       });

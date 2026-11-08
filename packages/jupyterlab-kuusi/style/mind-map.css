@@ -1882,8 +1882,43 @@ body[data-jp-theme-light="false"] .jp-KuusiNotebookMindMap-status-zoom-thumb {
 
 .jp-KuusiNotebookMindMap-drag-ghost .jp-Collapser,
 .jp-KuusiNotebookMindMap-drag-ghost .jp-InputArea-prompt,
-.jp-KuusiNotebookMindMap-drag-ghost .jp-OutputArea-prompt {
+.jp-KuusiNotebookMindMap-drag-ghost .jp-OutputArea-prompt,
+.jp-KuusiNotebookMindMap-drag-ghost .jp-KuusiNotebookMindMap-cellNumber {
   display: none;
+}
+
+.jp-KuusiNotebookMindMap-cellNumber {
+  background: color-mix(
+    in srgb,
+    var(--kuusi-node-border-color, var(--jp-border-color1)) 18%,
+    transparent
+  );
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--kuusi-node-border-color, var(--jp-border-color1)) 45%,
+      transparent
+    );
+  border-radius: 999px;
+  color: color-mix(
+    in srgb,
+    var(--kuusi-node-border-color, var(--jp-ui-font-color2)),
+    black 25%
+  );
+  font-family: var(--jp-ui-font-family);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  left: 6px;
+  line-height: 1;
+  min-width: 1.4em;
+  padding: 3px 6px;
+  pointer-events: none;
+  position: absolute;
+  text-align: center;
+  top: 6px;
+  user-select: none;
+  z-index: 2;
 }
 
 .jp-KuusiNotebookMindMap-cellNode .jp-Cell {

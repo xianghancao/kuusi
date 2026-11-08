@@ -15,6 +15,10 @@
  *   ::: alert Title
  *   ::: example Title
  *   ::: columns / ::: column  (two-up layout)
+ *
+ *   ::: note          (speaker notes: pulled out before rendering, never
+ *   body…              shown on the slide itself; see `extractSlideNotes`)
+ *   :::
  */
 
 export type SlidesLayoutKind = "default" | "title" | "section" | "columns";
@@ -29,6 +33,8 @@ export type SlidesSlideUnit = {
   source: string;
   layout: SlidesLayoutKind;
   footer?: boolean;
+  /** Speaker notes from `::: note … :::`, joined with a blank line. */
+  notes?: string;
 };
 
 const DIRECTIVE_RE =
@@ -100,14 +106,22 @@ export const parseSlideDirectives = (
 
 export const toSlideUnit = (raw: string): SlidesSlideUnit => {
   const { directives, body } = parseSlideDirectives(raw);
+  const { body: cleanBody, notes } = extractSlideNotes(body);
   return {
-    source: body,
+    source: cleanBody,
     layout: directives.layout,
     footer: directives.footer,
+    notes,
   };
 };
 
-type ContainerKind = "block" | "alert" | "example" | "columns" | "column";
+type ContainerKind =
+  | "block"
+  | "alert"
+  | "example"
+  | "columns"
+  | "column"
+  | "note";
 
 type ContainerNode = {
   kind: ContainerKind;
@@ -211,6 +225,48 @@ const readContainer = (
   }
 
   return null;
+};
+
+const NOTE_OPEN_RE = /^:::\s*note\s*$/i;
+
+/**
+ * Pull `::: note … :::` blocks out of a slide's body before it is rendered.
+ * Their text never reaches the slide; it is joined (blank line between
+ * multiple blocks) into the unit's `notes` field instead.
+ */
+const extractSlideNotes = (
+  body: string,
+): { body: string; notes?: string } => {
+  const lines = body.split(/\r?\n/);
+  const output: string[] = [];
+  const notes: string[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    if (!NOTE_OPEN_RE.test(lines[i].trim())) {
+      output.push(lines[i]);
+      i += 1;
+      continue;
+    }
+
+    const parsed = readContainer(lines, "note", "", i);
+    if (!parsed) {
+      output.push(lines[i]);
+      i += 1;
+      continue;
+    }
+
+    const text = parsed.node.body.trim();
+    if (text) {
+      notes.push(text);
+    }
+    i = parsed.nextIndex;
+  }
+
+  return {
+    body: output.join("\n"),
+    notes: notes.length > 0 ? notes.join("\n\n") : undefined,
+  };
 };
 
 /**

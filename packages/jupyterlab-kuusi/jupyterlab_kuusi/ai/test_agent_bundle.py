@@ -16,6 +16,7 @@ from agent_bundle import (  # type: ignore[import-not-found]
     load,
     new_manifest,
     pack,
+    peek_conversation,
     read_manifest,
     set_environment,
     set_session_id,
@@ -111,6 +112,19 @@ def test_unpack_rejects_path_escape() -> None:
         assert raised, "unpack must reject a member path that escapes the working dir"
 
 
+
+
+def test_peek_conversation_reads_zip_without_extract() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        wd = Path(d) / "wd"
+        init_working_dir(wd)
+        append_message(wd, {"id": "m1", "role": "user", "content": {"text": "hello"}})
+        append_message(wd, {"id": "m2", "role": "assistant", "content": {"text": "hi"}})
+        out = Path(d) / "chat.agent"
+        pack(wd, out)
+        msgs = peek_conversation(out)
+        assert [m["id"] for m in msgs] == ["m1", "m2"]
+        assert msgs[0]["content"]["text"] == "hello"
 
 
 def test_set_session_id_records_resumable_id_through_pack() -> None:

@@ -229,6 +229,55 @@ def test_resume_from_agent_emits_history() -> None:
         assert [m["id"] for m in hist["messages"]] == ["m1", "m2"]
 
 
+def test_history_emitted_before_slow_unpack() -> None:
+    """Peek must push history before unpack finishes (blank-UI fix on slow disks)."""
+    import tempfile
+    import time
+    from pathlib import Path as _P
+    import agent_bundle as ab  # type: ignore[import-not-found]
+    import chat_session as cs  # type: ignore[import-not-found]
+
+    with tempfile.TemporaryDirectory() as d:
+        wd0 = _P(d) / "wd0"
+        ab.init_working_dir(wd0)
+        ab.append_message(wd0, {"id": "m1", "role": "user", "content": {"text": "hello"}})
+        agent = str(_P(d) / "chat.agent")
+        ab.pack(wd0, agent)
+
+        order: list[str] = []
+        real_unpack = cs.unpack
+
+        def slow_unpack(path, wd):
+            order.append("unpack")
+            time.sleep(0.05)
+            return real_unpack(path, wd)
+
+        cs.unpack = slow_unpack  # type: ignore[assignment]
+        try:
+            sent: list[dict] = []
+
+            def on_event(e: dict) -> None:
+                if e.get("type") == "history":
+                    order.append("history")
+                sent.append(e)
+
+            spawn, _ = _spawn_of(_StreamConn)
+
+            async def run():
+                s = ChatSession(on_event, cwd=d, working_dir=str(_P(d) / "wd1"),
+                                agent_path=agent, spawn=spawn)
+                await s.start()
+                await s.close()
+
+            asyncio.run(run())
+        finally:
+            cs.unpack = real_unpack  # type: ignore[assignment]
+
+        assert order[0] == "history", order
+        assert "unpack" in order
+        assert [m["id"] for m in next(e for e in sent if e["type"] == "history")["messages"]] == ["m1"]
+
+
 def test_real_session_id_persisted_to_manifest() -> None:
     import tempfile
     import agent_bundle as ab  # type: ignore[import-not-found]
@@ -361,6 +410,31 @@ def test_persist_does_not_clobber_a_richer_agent() -> None:
         assert wrote is False  # refused to overwrite
         on_disk = len(ab.load(agent)["conversation"]["messages"])
         assert on_disk == 5  # richer state preserved
+
+
+def test_stop_agent_emits_stopped_and_allows_restart() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        wd = Path(d) / "wd"
+        sent: list[dict] = []
+        spawn, made = _spawn_of(_StreamConn)
+
+        async def run():
+            s = ChatSession(sent.append, cwd=d, working_dir=str(wd), spawn=spawn)
+            await s.start()
+            await s.handle({"action": "start_agent"})
+            assert s._agent_started is True
+            await s.handle({"action": "stop_agent"})
+            assert s._agent_started is False
+            await s.handle({"action": "start_agent"})
+            assert s._agent_started is True
+            await s.close()
+
+        asyncio.run(run())
+        statuses = [e for e in sent if e.get("type") == "agent_status"]
+        assert any(e.get("available") is True for e in statuses)
+        assert any(e.get("stopped") is True and e.get("available") is False for e in statuses)
+        # stop + restart should have spawned twice
+        assert len(made) == 2
 
 
 def test_save_action_packs_to_agent() -> None:

@@ -4,7 +4,9 @@ import {
   DEFAULT_OPENERS_PLUGIN_ID,
   DOC_MANAGER_SETTINGS_PLUGIN_ID,
   FACTORY_EDITOR,
+  FACTORY_KUUSI_AI_AGENT,
   FACTORY_NOTEBOOK,
+  FILE_TYPE_AGENT,
   FILE_TYPE_MARKDOWN,
   FILE_TYPE_NOTEBOOK,
 } from "./constants";
@@ -40,11 +42,12 @@ const normalizeState = (raw: Record<string, unknown>): DefaultOpenersState => ({
     raw.useKuusiForMarkdown,
     DEFAULT_OPENERS_STATE.markdown,
   ),
+  agent: readBoolean(raw.useKuusiForAgent, DEFAULT_OPENERS_STATE.agent),
 });
 
 const buildDefaultViewers = (
   current: Record<string, string>,
-  _state: DefaultOpenersState,
+  state: DefaultOpenersState,
 ): Record<string, string> => {
   const next = { ...current };
 
@@ -52,6 +55,11 @@ const buildDefaultViewers = (
   // opener toggle is on, bindKuusiSplitWorkspaceOnOpen adds the render pane.
   next[FILE_TYPE_NOTEBOOK] = FACTORY_NOTEBOOK;
   next[FILE_TYPE_MARKDOWN] = FACTORY_EDITOR;
+
+  // .agent chats: Kuusi AI Agent when the toggle is on, plain Editor otherwise.
+  next[FILE_TYPE_AGENT] = state.agent
+    ? FACTORY_KUUSI_AI_AGENT
+    : FACTORY_EDITOR;
 
   return next;
 };
@@ -130,6 +138,47 @@ const applyAiInsertButtonStyle = (style: unknown): void => {
   }
 };
 
+/** Opt-in border around each AI reply block that has a [+] button. */
+const applyAiBlockBorder = (show: unknown): void => {
+  const root = document.documentElement;
+
+  if (show === true) {
+    root.dataset.kuusiAiBlockBorder = "1";
+  } else {
+    delete root.dataset.kuusiAiBlockBorder;
+  }
+};
+
+/** Opt-in soft shadow around each AI reply block that has a [+] button. */
+const applyAiBlockShadow = (show: unknown): void => {
+  const root = document.documentElement;
+
+  if (show === true) {
+    root.dataset.kuusiAiBlockShadow = "1";
+  } else {
+    delete root.dataset.kuusiAiBlockShadow;
+  }
+};
+
+const AI_BLOCK_RADIUS_VAR = "--kuusi-ai-block-radius";
+const AI_BLOCK_RADIUS_DEFAULT = 6;
+
+const clampAiBlockRadius = (value: unknown): number => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return AI_BLOCK_RADIUS_DEFAULT;
+  }
+  return Math.max(0, Math.min(24, Math.round(value)));
+};
+
+/** Corner radius of the reply-block frame (px). Always written so CSS can
+ * read it whenever border and/or shadow is on. */
+const applyAiBlockRadius = (value: unknown): void => {
+  document.documentElement.style.setProperty(
+    AI_BLOCK_RADIUS_VAR,
+    `${clampAiBlockRadius(value)}px`,
+  );
+};
+
 const AI_USER_MSG_COLOR_VAR = "--kuusi-ai-user-color";
 
 /** Colour of the sent user message — the `>` marker (terminal) or the bubble
@@ -157,6 +206,38 @@ const applyAiUserMsgStyle = (style: unknown): void => {
     root.dataset.kuusiAiUserStyle = value;
   } else {
     delete root.dataset.kuusiAiUserStyle;
+  }
+};
+
+const AI_STRONG_COLOR_VAR = "--kuusi-ai-strong-color";
+const AI_EM_COLOR_VAR = "--kuusi-ai-em-color";
+
+/** Apply a hex colour to a CSS variable on `:root`, or clear it when empty. */
+const applyAiCssColor = (cssVar: string, color: unknown): void => {
+  const value = typeof color === "string" ? color.trim() : "";
+  const root = document.documentElement;
+
+  if (/^#[0-9a-f]{3,8}$/i.test(value)) {
+    root.style.setProperty(cssVar, value);
+  } else {
+    root.style.removeProperty(cssVar);
+  }
+};
+
+const applyAiStrongColor = (color: unknown): void =>
+  applyAiCssColor(AI_STRONG_COLOR_VAR, color);
+
+const applyAiEmColor = (color: unknown): void =>
+  applyAiCssColor(AI_EM_COLOR_VAR, color);
+
+/** Hide chat message timestamps when the setting is off (default is show). */
+const applyAiShowTimestamps = (show: unknown): void => {
+  const root = document.documentElement;
+
+  if (show === false) {
+    root.dataset.kuusiAiHideTimestamps = "1";
+  } else {
+    delete root.dataset.kuusiAiHideTimestamps;
   }
 };
 
@@ -284,7 +365,7 @@ export class DefaultOpenersManager {
 
   async setAiAgent(agent: string): Promise<void> {
     await this._ready;
-    setAiDefaults({ agent, mode: this.aiDefaultMode, sendMode: this.aiSendMode, activityCollapse: this.aiActivityCollapse, autosaveInterval: this.autosaveInterval });
+    setAiDefaults({ agent, mode: this.aiDefaultMode, sendMode: this.aiSendMode, activityCollapse: this.aiActivityCollapse, aiAutosaveInterval: this.aiAutosaveInterval });
     this._updating = true;
     try {
       await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiAgent", agent);
@@ -300,7 +381,7 @@ export class DefaultOpenersManager {
 
   async setAiDefaultMode(mode: string): Promise<void> {
     await this._ready;
-    setAiDefaults({ agent: this.aiAgent, mode, sendMode: this.aiSendMode, activityCollapse: this.aiActivityCollapse, autosaveInterval: this.autosaveInterval });
+    setAiDefaults({ agent: this.aiAgent, mode, sendMode: this.aiSendMode, activityCollapse: this.aiActivityCollapse, aiAutosaveInterval: this.aiAutosaveInterval });
     this._updating = true;
     try {
       await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiDefaultMode", mode);
@@ -316,7 +397,7 @@ export class DefaultOpenersManager {
 
   async setAiSendMode(mode: string): Promise<void> {
     await this._ready;
-    setAiDefaults({ agent: this.aiAgent, mode: this.aiDefaultMode, sendMode: mode, activityCollapse: this.aiActivityCollapse, autosaveInterval: this.autosaveInterval });
+    setAiDefaults({ agent: this.aiAgent, mode: this.aiDefaultMode, sendMode: mode, activityCollapse: this.aiActivityCollapse, aiAutosaveInterval: this.aiAutosaveInterval });
     this._updating = true;
     try {
       await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiSendMode", mode);
@@ -337,7 +418,7 @@ export class DefaultOpenersManager {
       mode: this.aiDefaultMode,
       sendMode: this.aiSendMode,
       activityCollapse: value,
-      autosaveInterval: this.autosaveInterval,
+      aiAutosaveInterval: this.aiAutosaveInterval,
     });
     this._updating = true;
     try {
@@ -347,6 +428,8 @@ export class DefaultOpenersManager {
     }
   }
 
+  /** Notebook + Markdown autosave interval. Backed by JupyterLab's single global
+   * docmanager timer, so notebook and Markdown necessarily share this value. */
   get autosaveInterval(): number {
     const value = this._kuusiSettings?.composite.autosaveInterval;
     const n = typeof value === "number" ? value : 30;
@@ -356,17 +439,36 @@ export class DefaultOpenersManager {
   async setAutosaveInterval(seconds: number): Promise<void> {
     await this._ready;
     const v = Math.min(60, Math.max(10, Math.round(seconds)));
+    applyDocAutosaveInterval(this._docManagerSettings, v);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "autosaveInterval", v);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  /** The AI chat's own autosave interval (packs the chat to its `.agent`),
+   * independent of the notebook/Markdown docmanager interval above. */
+  get aiAutosaveInterval(): number {
+    const value = this._kuusiSettings?.composite.aiAutosaveInterval;
+    const n = typeof value === "number" ? value : 30;
+    return Math.min(60, Math.max(10, Math.round(n)));
+  }
+
+  async setAiAutosaveInterval(seconds: number): Promise<void> {
+    await this._ready;
+    const v = Math.min(60, Math.max(10, Math.round(seconds)));
     setAiDefaults({
       agent: this.aiAgent,
       mode: this.aiDefaultMode,
       sendMode: this.aiSendMode,
       activityCollapse: this.aiActivityCollapse,
-      autosaveInterval: v,
+      aiAutosaveInterval: v,
     });
-    applyDocAutosaveInterval(this._docManagerSettings, v);
     this._updating = true;
     try {
-      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "autosaveInterval", v);
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiAutosaveInterval", v);
     } finally {
       this._updating = false;
     }
@@ -404,6 +506,52 @@ export class DefaultOpenersManager {
     }
   }
 
+  get aiBlockBorder(): boolean {
+    return this._kuusiSettings?.composite.aiBlockBorder === true;
+  }
+
+  async setAiBlockBorder(show: boolean): Promise<void> {
+    await this._ready;
+    applyAiBlockBorder(show);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiBlockBorder", show);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiBlockShadow(): boolean {
+    return this._kuusiSettings?.composite.aiBlockShadow === true;
+  }
+
+  async setAiBlockShadow(show: boolean): Promise<void> {
+    await this._ready;
+    applyAiBlockShadow(show);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiBlockShadow", show);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiBlockRadius(): number {
+    return clampAiBlockRadius(this._kuusiSettings?.composite.aiBlockRadius);
+  }
+
+  async setAiBlockRadius(radius: number): Promise<void> {
+    await this._ready;
+    const value = clampAiBlockRadius(radius);
+    applyAiBlockRadius(value);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiBlockRadius", value);
+    } finally {
+      this._updating = false;
+    }
+  }
+
   get aiUserMsgColor(): string {
     const value = this._kuusiSettings?.composite.aiUserMsgColor;
     return typeof value === "string" ? value : "";
@@ -431,6 +579,53 @@ export class DefaultOpenersManager {
     this._updating = true;
     try {
       await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiUserMsgStyle", style);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiStrongColor(): string {
+    const value = this._kuusiSettings?.composite.aiStrongColor;
+    return typeof value === "string" ? value : "";
+  }
+
+  async setAiStrongColor(color: string): Promise<void> {
+    await this._ready;
+    applyAiStrongColor(color);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiStrongColor", color);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiEmColor(): string {
+    const value = this._kuusiSettings?.composite.aiEmColor;
+    return typeof value === "string" ? value : "";
+  }
+
+  async setAiEmColor(color: string): Promise<void> {
+    await this._ready;
+    applyAiEmColor(color);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiEmColor", color);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiShowTimestamps(): boolean {
+    return this._kuusiSettings?.composite.aiShowTimestamps !== false;
+  }
+
+  async setAiShowTimestamps(show: boolean): Promise<void> {
+    await this._ready;
+    applyAiShowTimestamps(show);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiShowTimestamps", show);
     } finally {
       this._updating = false;
     }
@@ -550,6 +745,11 @@ export class DefaultOpenersManager {
           "useKuusiForMarkdown",
           this._state.markdown,
         ),
+        this._registry.set(
+          DEFAULT_OPENERS_PLUGIN_ID,
+          "useKuusiForAgent",
+          this._state.agent,
+        ),
       ]);
     } finally {
       this._updating = false;
@@ -572,15 +772,21 @@ export class DefaultOpenersManager {
       mode: this._kuusiSettings.composite.aiDefaultMode,
       sendMode: this._kuusiSettings.composite.aiSendMode,
       activityCollapse: this._kuusiSettings.composite.aiActivityCollapse,
-      autosaveInterval: this._kuusiSettings.composite.autosaveInterval,
+      aiAutosaveInterval: this._kuusiSettings.composite.aiAutosaveInterval,
     });
     applyCellBarColor(this._kuusiSettings.composite.cellBarColor);
     applyCellBorderColor(this._kuusiSettings.composite.cellBorderColor);
     applyCellBarEditColor(this._kuusiSettings.composite.cellBarEditColor);
     applyAiInsertButtonColor(this._kuusiSettings.composite.aiInsertButtonColor);
     applyAiInsertButtonStyle(this._kuusiSettings.composite.aiInsertButtonStyle);
+    applyAiBlockBorder(this._kuusiSettings.composite.aiBlockBorder);
+    applyAiBlockShadow(this._kuusiSettings.composite.aiBlockShadow);
+    applyAiBlockRadius(this._kuusiSettings.composite.aiBlockRadius);
     applyAiUserMsgColor(this._kuusiSettings.composite.aiUserMsgColor);
     applyAiUserMsgStyle(this._kuusiSettings.composite.aiUserMsgStyle);
+    applyAiStrongColor(this._kuusiSettings.composite.aiStrongColor);
+    applyAiEmColor(this._kuusiSettings.composite.aiEmColor);
+    applyAiShowTimestamps(this._kuusiSettings.composite.aiShowTimestamps);
     setNotebookAutoReloadDefault(this.autoReloadDefault);
     setMarkdownAutoReloadDefault(this.markdownAutoReloadDefault);
 
@@ -609,15 +815,21 @@ export class DefaultOpenersManager {
         mode: this._kuusiSettings!.composite.aiDefaultMode,
         sendMode: this._kuusiSettings!.composite.aiSendMode,
         activityCollapse: this._kuusiSettings!.composite.aiActivityCollapse,
-        autosaveInterval: this._kuusiSettings!.composite.autosaveInterval,
+        aiAutosaveInterval: this._kuusiSettings!.composite.aiAutosaveInterval,
       });
       applyCellBarColor(this._kuusiSettings!.composite.cellBarColor);
       applyCellBorderColor(this._kuusiSettings!.composite.cellBorderColor);
       applyCellBarEditColor(this._kuusiSettings!.composite.cellBarEditColor);
       applyAiInsertButtonColor(this._kuusiSettings!.composite.aiInsertButtonColor);
       applyAiInsertButtonStyle(this._kuusiSettings!.composite.aiInsertButtonStyle);
+      applyAiBlockBorder(this._kuusiSettings!.composite.aiBlockBorder);
+      applyAiBlockShadow(this._kuusiSettings!.composite.aiBlockShadow);
+      applyAiBlockRadius(this._kuusiSettings!.composite.aiBlockRadius);
       applyAiUserMsgColor(this._kuusiSettings!.composite.aiUserMsgColor);
       applyAiUserMsgStyle(this._kuusiSettings!.composite.aiUserMsgStyle);
+      applyAiStrongColor(this._kuusiSettings!.composite.aiStrongColor);
+      applyAiEmColor(this._kuusiSettings!.composite.aiEmColor);
+      applyAiShowTimestamps(this._kuusiSettings!.composite.aiShowTimestamps);
       applyDocAutosaveInterval(this._docManagerSettings, this.autosaveInterval);
       setNotebookAutoReloadDefault(this.autoReloadDefault);
       setMarkdownAutoReloadDefault(this.markdownAutoReloadDefault);

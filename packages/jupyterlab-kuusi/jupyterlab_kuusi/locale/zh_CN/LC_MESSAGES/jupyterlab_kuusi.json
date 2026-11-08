@@ -53,6 +53,12 @@
   "Kuusi View: Article / Book / Slides / Mind Map": [
     "Kuusi 视图：Article / Book / Slides / Mind Map"
   ],
+  "AI Agent (.agent)": [
+    "AI Agent (.agent)"
+  ],
+  "Open with Kuusi AI Agent": [
+    "用 Kuusi AI Agent 打开"
+  ],
   "Insert a cell below": [
     "在下方插入单元格"
   ],
@@ -101,8 +107,17 @@
   "Background": [
     "背景"
   ],
-  "View": [
-    "视图"
+  "Desk": [
+    "桌面"
+  ],
+  "Around the page: pane color, status readout, and controls": [
+    "页面周围：衬底颜色、状态读数与控件"
+  ],
+  "Pane": [
+    "衬底"
+  ],
+  "Controls": [
+    "控件"
   ],
   "Solid color of the pane behind the paper": [
     "纸张背后视图的纯色"
@@ -244,6 +259,12 @@
   ],
   "Show the number of mind map nodes beside zoom": [
     "在缩放旁显示思维导图节点数"
+  ],
+  "Show cell numbers": [
+    "显示 cell 号"
+  ],
+  "Show the cell index on each notebook mind map card": [
+    "在每个 notebook 思维导图卡片上显示 cell 序号"
   ],
   "Show character / word count": [
     "显示字数 / 单词数"
@@ -985,6 +1006,9 @@
   ],
   "Font used while a node's source is open for editing.": [
     "编辑节点源码时使用的字体。"
+  ],
+  "View": [
+    "视图"
   ],
   "Zoom range": [
     "缩放范围"
@@ -2078,14 +2102,14 @@
   "Metropolis": [
     "Metropolis"
   ],
-  "Flat modern Beamer look — compact, progress bar": [
-    "扁平现代 Beamer 风 — 紧凑，带进度条"
+  "Beamer Metropolis — light stage, title rule, thin progress bar": [
+    "Beamer Metropolis — 浅色舞台、标题分隔线、细进度条"
   ],
   "Madrid": [
     "Madrid"
   ],
-  "Structured Beamer look — header bar and footer": [
-    "结构化 Beamer 风 — 顶栏与页脚"
+  "Beamer Madrid — structure blue, frametitle, author|title|page footer": [
+    "Beamer Madrid — 结构蓝、标题栏、作者|标题|页码脚栏"
   ],
   "Berlin": [
     "Berlin"
@@ -2291,11 +2315,11 @@
   "Reload Markdown views when the .md file changes on disk.": [
     "Markdown 文件在磁盘上变化时重新加载 Markdown 视图。"
   ],
-  "Kuusi AI chat (experimental)": [
-    "Kuusi AI 对话（实验功能）"
+  "Kuusi AI Agent (experimental)": [
+    "Kuusi AI Agent（实验功能）"
   ],
-  "Show Kuusi AI chat in the Launcher and command palette. Chat with Claude and insert replies block-by-block.": [
-    "在启动器和命令面板中显示 Kuusi AI 对话。与 Claude 聊天，并按块将回复插入文档。"
+  "Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block.": [
+    "在启动器和命令面板中显示 Kuusi AI Agent。通过 ACP 与 Claude、Cursor、Gemini 或 Codex 对话，并按块将回复插入文档。"
   ],
   "AI agent": [
     "AI 代理"
@@ -2330,6 +2354,12 @@
   "Keep expanded": [
     "始终展开"
   ],
+  "Show message date and time": [
+    "显示消息日期和时间"
+  ],
+  "Show a small gray date and time above each user message and AI reply. On by default.": [
+    "在每条用户消息和 AI 回复上方显示小号灰色日期和时间。默认开启。"
+  ],
   "Insert button style": [
     "插入按钮样式"
   ],
@@ -2339,14 +2369,26 @@
   "Look and color of the [+] button that inserts an AI reply block into your document. Empty color keeps the neutral default.": [
     "把 AI 回复块插入文档的 [+] 按钮的外观与颜色。颜色留空则保持中性默认。"
   ],
+  "Reply block border": [
+    "回复块边框"
+  ],
+  "Reply block shadow": [
+    "回复块阴影"
+  ],
+  "Reply block corner radius": [
+    "回复块圆角"
+  ],
+  "Optional frame around each AI reply block that has a [+] button. Uses the insert button color. Corner radius goes from sharp (0) to round.": [
+    "可为带 [+] 按钮的每条 AI 回复块加外框。颜色跟随插入按钮颜色。圆角从锐利（0）到圆润可调。"
+  ],
   "Sent message style": [
     "发送消息样式"
   ],
   "Sent message color": [
     "发送消息颜色"
   ],
-  "Look and color of your sent message. 'Terminal' shows a '>' before it; 'Bubble' is a right-aligned colored bubble; 'Plain' is just the text. Color sets the '>' marker or the bubble background.": [
-    "你发送的消息的外观与颜色。“Terminal”在前面加 '>'；“Bubble”是右侧着色气泡；“Plain”只有文本。颜色用于 '>' 标记或气泡底色。"
+  "Look and color of your sent message. 'Terminal' shows a '>' before it; 'Bubble' is a right-aligned colored bubble; 'Plain' is just the text. Color tints the message text (and the '>' marker, or the bubble background).": [
+    "你发送的消息的外观与颜色。“Terminal”在前面加 '>'；“Bubble”是右侧着色气泡；“Plain”只有文本。颜色会染整条消息文字（以及 '>' 标记，或气泡底色）。"
   ],
   "Terminal (> prefix)": [
     "Terminal（> 前缀）"
@@ -2357,11 +2399,29 @@
   "Plain text": [
     "纯文本"
   ],
-  "Auto-save interval": [
-    "自动保存间隔"
+  "Bold text color": [
+    "加粗文字颜色"
   ],
-  "How often Kuusi auto-saves your open notebook, Markdown and AI chat (.agent) files. A shorter interval loses less if JupyterLab crashes or is restarted.": [
-    "Kuusi 多久自动保存一次打开的 notebook、Markdown 和 AI 对话（.agent）文件。间隔越短，JupyterLab 崩溃或重启时丢得越少。"
+  "Italic text color": [
+    "斜体文字颜色"
+  ],
+  "Colors for bold and italic text in AI replies. Empty inherits the body color.": [
+    "AI 回复中加粗与斜体文字的颜色。留空则继承正文颜色。"
+  ],
+  "Notebook auto-save": [
+    "Notebook 自动保存"
+  ],
+  "Markdown auto-save": [
+    "Markdown 自动保存"
+  ],
+  "AI chat auto-save": [
+    "AI 对话自动保存"
+  ],
+  "Notebook and Markdown share one interval — JupyterLab auto-saves all open documents on a single timer.": [
+    "Notebook 和 Markdown 共用同一个间隔——JupyterLab 用同一个定时器自动保存所有打开的文档。"
+  ],
+  "How often the AI chat is saved to its .agent file. Independent of the notebook/Markdown interval.": [
+    "AI 对话多久保存一次到它的 .agent 文件。与 notebook/Markdown 的间隔相互独立。"
   ],
   "Edit-mode cell bar": [
     "编辑模式单元格左侧条"
@@ -2420,14 +2480,41 @@
   "Drop shadow around the slide stage": [
     "舞台周围投下阴影"
   ],
+  "Corner radius": [
+    "圆角"
+  ],
+  "Stage corner roundness (0px = sharp / Beamer-like)": [
+    "舞台圆角（0px = 尖角 / Beamer 风格）"
+  ],
+  "Note": [
+    "讲稿"
+  ],
+  "Note text color": [
+    "讲稿文字颜色"
+  ],
+  "Note background": [
+    "讲稿背景色"
+  ],
+  "Drop shadow under the speaker-notes strip": [
+    "讲稿条下方投下阴影"
+  ],
+  "Speaker notes": [
+    "演讲者讲稿"
+  ],
+  "Show or hide speaker notes for this slide (N)": [
+    "显示或隐藏本页的演讲者讲稿（N）"
+  ],
+  "No speaker notes on this slide. Write them like this:": [
+    "本页还没有讲稿，像这样写："
+  ],
+  "Your text here.": [
+    "在这里写你的讲稿。"
+  ],
   "Render view": [
     "渲染视图"
   ],
-  "Close the second pane": [
-    "关闭分屏"
-  ],
-  "Split editor and view": [
-    "分屏显示编辑器和视图"
+  "Open the notebook editor": [
+    "打开笔记本编辑器"
   ],
   "Rendered Markdown preview": [
     "渲染后的 Markdown 预览"
@@ -2539,6 +2626,12 @@
   ],
   "Open this notebook beside Kuusi (left: notebook, right: mind map)": [
     "在 Kuusi 旁打开此笔记本（左：笔记本，右：思维导图）"
+  ],
+  "Close the second pane": [
+    "关闭分屏"
+  ],
+  "Split editor and view": [
+    "分屏显示编辑器和视图"
   ],
   "Reload notebooks and Markdown views when the file changes on disk. Each file can still be switched in its … menu.": [
     "文件在磁盘上变化时自动重载笔记本和 Markdown 视图。每个文件仍可在其「…」菜单中单独开关。"

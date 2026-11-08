@@ -115,7 +115,7 @@
     },
     "padding": {
       "title": "Slide padding",
-      "description": "Padding inside the slide stage.",
+      "description": "Preset padding inside the slide stage (sets both axes).",
       "type": "string",
       "enum": [
         "compact",
@@ -123,6 +123,22 @@
         "loose"
       ],
       "default": "normal"
+    },
+    "paddingX": {
+      "title": "Slide horizontal padding",
+      "description": "Left and right padding inside the slide stage, in px.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 96,
+      "default": 32
+    },
+    "paddingY": {
+      "title": "Slide vertical padding",
+      "description": "Top and bottom padding inside the slide stage, in px.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 96,
+      "default": 32
     },
     "contentAlign": {
       "title": "Content alignment",
@@ -552,6 +568,14 @@
       "type": "boolean",
       "default": true
     },
+    "stageRadius": {
+      "title": "Stage corner radius",
+      "description": "Corner radius of the slide stage in px (0 = sharp / Beamer-like, up to 24).",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 24,
+      "default": 10
+    },
     "codeFrame": {
       "type": "boolean",
       "title": "Slides code frame",
@@ -845,6 +869,81 @@
       "default": 100,
       "title": "Slides image scale",
       "description": "Display size of images as a percentage of the size chosen by Slides image width."
+    },
+    "noteFont": {
+      "title": "Slide notes font",
+      "description": "Font of the speaker-notes strip; empty follows the slide font.",
+      "type": "string",
+      "default": ""
+    },
+    "noteFontSize": {
+      "title": "Slide notes text size",
+      "description": "Speaker-notes strip text size in px.",
+      "type": "number",
+      "minimum": 8,
+      "maximum": 32,
+      "default": 14
+    },
+    "noteColor": {
+      "type": "string",
+      "default": "",
+      "title": "Slide notes text color",
+      "description": "Text color of the speaker-notes strip, as a CSS color; empty follows the theme."
+    },
+    "noteBackground": {
+      "type": "string",
+      "default": "",
+      "title": "Slide notes background color",
+      "description": "Background of the speaker-notes strip, as a CSS color; empty uses the theme's own panel shade."
+    },
+    "noteBorderStyle": {
+      "type": "string",
+      "enum": [
+        "none",
+        "solid",
+        "dashed",
+        "dotted",
+        "double"
+      ],
+      "default": "none",
+      "title": "Slide notes border",
+      "description": "Border style of the speaker-notes strip."
+    },
+    "noteBorderWidth": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 12,
+      "default": 1,
+      "title": "Slide notes border width",
+      "description": "Border width of the speaker-notes strip in px."
+    },
+    "noteBorderColor": {
+      "type": "string",
+      "default": "",
+      "title": "Slide notes border color",
+      "description": "Border color of the speaker-notes strip, as a CSS color; empty follows the theme accent."
+    },
+    "noteShadow": {
+      "type": "boolean",
+      "default": false,
+      "title": "Slide notes shadow",
+      "description": "Drop shadow under the speaker-notes strip."
+    },
+    "noteOpacity": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 100,
+      "default": 100,
+      "title": "Slide notes opacity",
+      "description": "Opacity of the speaker-notes strip as a percentage."
+    },
+    "noteRadius": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 32,
+      "default": 10,
+      "title": "Slide notes corner radius",
+      "description": "Corner roundness of the speaker-notes strip in px."
     }
   },
   "additionalProperties": false

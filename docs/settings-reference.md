@@ -279,7 +279,9 @@ different on a machine with different settings.
 | `theme` | one of `classic`, `night`, `forest`, `ocean`, `slate`, `paper`, `metropolis`, `madrid`, `berlin`, `copenhagen`, `singapore` | `"classic"` | Slides theme — Color theme for the slide stage. |
 | `ratio` | one of `16:9`, `4:3`, `1:1` | `"16:9"` | Slides aspect ratio — Stage aspect ratio. |
 | `splitMode` | one of `auto`, `rules`, `headings` | `"auto"` | Slide split mode — How Markdown is split into slides: outline (# / ## / ### each start a slide; --- optional), rules only, or headings only. |
-| `padding` | one of `compact`, `normal`, `loose` | `"normal"` | Slide padding — Padding inside the slide stage. |
+| `padding` | one of `compact`, `normal`, `loose` | `"normal"` | Slide padding — Preset padding inside the slide stage (sets both axes). |
+| `paddingX` | number, 0 to 96 | `32` | Slide horizontal padding — Left and right padding inside the slide stage, in px. |
+| `paddingY` | number, 0 to 96 | `32` | Slide vertical padding — Top and bottom padding inside the slide stage, in px. |
 | `contentAlign` | one of `top`, `center`, `bottom` | `"top"` | Content alignment — Vertical alignment of content inside the slide stage. |
 | `listDensity` | one of `compact`, `normal`, `loose` | `"normal"` | List density (deprecated) — Deprecated: use paragraphSpacing. Read once to seed paragraph spacing. |
 | `font` | one of `notebook`, `system-ui`, `arial`, `helvetica`, `segoe-ui`, `verdana`, `tahoma`, `trebuchet`, `georgia`, `times`, `palatino`, `garamond`, `cambria`, `songti`, `heiti`, `kaiti`, `fangsong` | `"notebook"` | Slides body font — Font family for slide body text. |
@@ -356,6 +358,7 @@ different on a machine with different settings.
 | `showFooter` | boolean | `true` | Show footer bar — Show the Beamer-style footer strip on the stage. |
 | `showProgress` | boolean | `false` | Show progress bar — Show a thin progress bar along the bottom of the stage. |
 | `stageShadow` | boolean | `true` | Stage shadow — Cast a drop shadow under the slide stage. |
+| `stageRadius` | number, 0 to 24 | `10` | Stage corner radius — Corner radius of the slide stage in px (0 = sharp / Beamer-like, up to 24). |
 | `codeFrame` | boolean | `true` | Slides code frame — Draw a border around fenced code blocks. |
 | `codeFrameColor` | string (empty = automatic) | `""` | Slides code frame color — CSS hex color, or empty to follow the slide foreground. |
 | `codeFrameRadius` | number, 0 to 24 | `8` | Slides code corner radius — Corner radius of code blocks, in px (0–24). |
@@ -391,6 +394,16 @@ different on a machine with different settings.
 | `blockquoteColor` | string (empty = automatic) | `""` | Slides quote text color — Text color of block quotes, as a CSS color; empty keeps the quote weight's own. |
 | `blockquoteBarColor` | string (empty = automatic) | `""` | Slides quote bar color — Color of the vertical bar of block quotes, as a CSS color; empty keeps the quote weight's own. |
 | `imageScale` | number, 10 to 100 | `100` | Slides image scale — Display size of images as a percentage of the size chosen by Slides image width. |
+| `noteFont` | string (empty = automatic) | `""` | Slide notes font — Font of the speaker-notes strip; empty follows the slide font. |
+| `noteFontSize` | number, 8 to 32 | `14` | Slide notes text size — Speaker-notes strip text size in px. |
+| `noteColor` | string (empty = automatic) | `""` | Slide notes text color — Text color of the speaker-notes strip, as a CSS color; empty follows the theme. |
+| `noteBackground` | string (empty = automatic) | `""` | Slide notes background color — Background of the speaker-notes strip, as a CSS color; empty uses the theme's own panel shade. |
+| `noteBorderStyle` | one of `none`, `solid`, `dashed`, `dotted`, `double` | `"none"` | Slide notes border — Border style of the speaker-notes strip. |
+| `noteBorderWidth` | number, 0 to 12 | `1` | Slide notes border width — Border width of the speaker-notes strip in px. |
+| `noteBorderColor` | string (empty = automatic) | `""` | Slide notes border color — Border color of the speaker-notes strip, as a CSS color; empty follows the theme accent. |
+| `noteShadow` | boolean | `false` | Slide notes shadow — Drop shadow under the speaker-notes strip. |
+| `noteOpacity` | number, 10 to 100 | `100` | Slide notes opacity — Opacity of the speaker-notes strip as a percentage. |
+| `noteRadius` | number, 0 to 32 | `10` | Slide notes corner radius — Corner roundness of the speaker-notes strip in px. |
 
 ## Mind Map
 
@@ -488,6 +501,7 @@ different on a machine with different settings.
 | `backgroundColor` | string | `"#d6ecff"` | Custom canvas background color |
 | `showUpdatedTimestamp` | boolean | `true` | Show mind map updated time — Display the notebook file last-modified time in the bottom-left corner of the mind map. |
 | `showNodeCount` | boolean | `true` | Show mind map node count — Display the node count beside zoom in the bottom-right corner. |
+| `showCellNumbers` | boolean | `true` | Show cell numbers — Display the 1-based cell index on each notebook mind map card. |
 | `showTextCount` | boolean | `false` | Show character / word count — Display character and word counts beside zoom. |
 | `showPageCount` | boolean | `false` | Show page count — Display page count beside zoom. |
 | `showFileSize` | boolean | `false` | Show file size — Display the notebook file size beside zoom. |
@@ -555,20 +569,28 @@ different on a machine with different settings.
 |---|---|---|---|
 | `useKuusiForNotebook` | boolean | `true` | Notebooks (.ipynb) — Enable Kuusi View for notebooks (Article / Mind Map from the toolbar). |
 | `useKuusiForMarkdown` | boolean | `true` | Markdown (.md) — Enable Kuusi View for Markdown (Article / Slides / Mind Map from the toolbar). |
+| `useKuusiForAgent` | boolean | `true` | AI Agent (.agent) — Open .agent chat files with Kuusi AI Agent from the file browser. Off opens them in the plain Editor. |
 | `cellBarColor` | string (empty = automatic) | `""` | Command-mode cell bar color — CSS hex color of the bar beside the selected notebook cell in command mode. Empty keeps JupyterLab's own color. |
 | `autoReloadDefault` | boolean | `true` | Auto reload notebooks by default — Reload notebook views when the .ipynb file changes on disk. |
 | `markdownAutoReloadDefault` | boolean | `true` | Auto reload Markdown by default — Reload Markdown views when the .md file changes on disk. |
 | `cellBarEditColor` | string (empty = automatic) | `""` | Edit-mode cell bar color — CSS hex color of the bar beside the notebook cell being edited. Empty follows the command-mode bar color. |
 | `cellBorderColor` | string (empty = automatic) | `""` | Selected cell border color — CSS hex color of the border round the selected notebook cell. Empty keeps JupyterLab's own color. |
 | `enabledViews` | list of `article`, `book`, `mindmap`, `slides` | `["mindmap"]` | Enabled views — Views shown in the view menu. Article, Book and Slides are off by default (still in testing); turn them on here. |
-| `enableAiChat` | boolean | `false` | Kuusi AI chat (experimental) — Show the Kuusi AI chat in the Launcher and command palette. Off by default (experimental): chat with Claude via ACP and insert replies block-by-block. |
-| `aiAgent` | one of `claude`, `cursor` | `"claude"` | Kuusi AI: default agent backend — Which ACP agent a new chat starts on. 'claude' uses Claude Code (claude-agent-acp); 'cursor' uses Cursor (cursor-agent acp). Each agent must be installed and signed in. You can also switch the backend per chat from the chat toolbar. |
+| `enableAiChat` | boolean | `false` | Kuusi AI Agent (experimental) — Show Kuusi AI Agent in the Launcher and command palette. Off by default (experimental): talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block. |
+| `aiAgent` | one of `claude`, `cursor`, `gemini`, `codex` | `"claude"` | Kuusi AI: default agent backend — Which ACP agent a new chat starts on. 'claude' → claude-agent-acp; 'cursor' → cursor-agent acp; 'gemini' → gemini --acp; 'codex' → codex-acp. Each agent must be installed and signed in. You can also switch per chat from the input-bar picker. |
 | `aiDefaultMode` | one of `default`, `plan`, `acceptEdits`, `auto`, `bypassPermissions` | `"default"` | Kuusi AI: default mode for new chats — Permission posture a new chat starts in. 'default' (Manual) asks before edits; 'plan' is read-only; 'acceptEdits' auto-writes. |
 | `aiSendMode` | one of `enter`, `modEnter`, `button` | `"button"` | Kuusi AI: how to send a message — Which keystroke sends the prompt from the chat input. 'enter' = Enter sends (Shift+Enter is a newline); 'modEnter' = Cmd/Ctrl+Enter sends (Enter is a newline); 'button' = only the Send button sends (Enter is a newline). Default is 'button'. |
 | `aiActivityCollapse` | one of `auto`, `expanded` | `"auto"` | Kuusi AI: collapse activities — Whether a finished turn's activities (thinking and tool calls) auto-collapse to a one-line 'Worked · N steps' summary. 'auto' (default) collapses them; 'expanded' keeps them open. |
-| `autosaveInterval` | number, 10 to 60 | `30` | Auto-save interval (seconds) — How often Kuusi auto-saves your open notebook, Markdown and AI chat (.agent) files, in seconds (10–60). A shorter interval loses less on a crash. Default 30. |
+| `autosaveInterval` | number, 10 to 60 | `30` | Notebook & Markdown auto-save interval (seconds) — How often Kuusi auto-saves your open notebook and Markdown files, in seconds (10–60). Backed by JupyterLab's single document autosave timer, so notebook and Markdown share this one value. A shorter interval loses less on a crash. Default 30. |
+| `aiAutosaveInterval` | number, 10 to 60 | `30` | AI chat auto-save interval (seconds) — How often Kuusi auto-saves the AI chat to its .agent file, in seconds (10–60). Independent of the notebook/Markdown interval. Default 30. |
 | `aiInsertButtonColor` | string (empty = automatic) | `""` | Kuusi AI: insert button color — CSS hex color of the [+] button that inserts an AI reply block into the active document. Empty keeps the neutral default. |
 | `aiInsertButtonStyle` | one of `hover`, `always`, `filled`, `plain` | `"hover"` | Kuusi AI: insert button style — Look of the [+] insert button. 'hover' shows it on hover (default); 'always' keeps it visible; 'filled' is a solid colored button; 'plain' is just the glyph with no border. |
+| `aiBlockBorder` | boolean | `false` | Kuusi AI: reply block border — Draw a border around each AI reply block that has a [+] insert button. Uses the insert button color (or the theme border when that color is empty). Off by default. |
+| `aiBlockShadow` | boolean | `false` | Kuusi AI: reply block shadow — Draw a soft shadow around each AI reply block that has a [+] insert button. Tinted with the insert button color when set. Off by default. |
+| `aiBlockRadius` | number, 0 to 24 | `6` | Kuusi AI: reply block corner radius — Corner radius of the AI reply block frame in pixels (0 = sharp, larger = rounder). Applies when the border and/or shadow is on. Default 6. |
 | `aiUserMsgStyle` | one of `terminal`, `bubble`, `plain` | `"terminal"` | Kuusi AI: sent message style — Look of your sent message in the chat. 'terminal' (default) is a '>'-prefixed echo, left-aligned; 'bubble' is a right-aligned coloured bubble; 'plain' is just the text. |
-| `aiUserMsgColor` | string (empty = automatic) | `""` | Kuusi AI: sent message color — CSS hex color of your sent message — the '>' marker (terminal) or the bubble background (bubble). Empty keeps the default accent. |
+| `aiUserMsgColor` | string (empty = automatic) | `""` | Kuusi AI: sent message color — CSS hex color of your sent message — the message text and '>' marker (terminal / plain), or the bubble background (bubble). Empty keeps the theme defaults. |
+| `aiStrongColor` | string (empty = automatic) | `""` | Kuusi AI: bold text color — CSS hex color for bold (**strong**) text in AI reply blocks. Empty inherits the body color. |
+| `aiEmColor` | string (empty = automatic) | `""` | Kuusi AI: italic text color — CSS hex color for italic (*em*) text in AI reply blocks. Empty inherits the body color. |
+| `aiShowTimestamps` | boolean | `true` | Kuusi AI: show message timestamps — Show the date and time above each user message and AI reply in the chat. On by default. |
 | `viewOrder` | list of `article`, `book`, `mindmap`, `slides` | `["article", "book", "mindmap", "slides"]` | View button order — Left-to-right order of the Article / Book / Mind Map / Slides buttons in the view menu. The first one opens by default. |

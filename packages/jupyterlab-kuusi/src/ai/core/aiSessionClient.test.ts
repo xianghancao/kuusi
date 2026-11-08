@@ -27,6 +27,8 @@ const connected = (): { client: AiSessionClient; sock: FakeSocket; events: any[]
   const client = new AiSessionClient("ws://x/kuusi-ai/session", (e) => events.push(e), () => sock);
   client.connect();
   sock.onopen?.(); // simulate the WebSocket finishing its handshake
+  // Drop the synthetic socket_open so assertions focus on server events.
+  events.length = 0;
   return { client, sock, events };
 };
 
@@ -50,9 +52,17 @@ test("sends actions as JSON", () => {
   client.prompt("write intro");
   client.resolvePermission("t1", "allow");
   client.cancel();
-  assert.deepEqual(JSON.parse(sock.sent[0]), { action: "prompt", text: "write intro" });
+  client.startAgent();
+  client.stopAgent();
+  assert.deepEqual(JSON.parse(sock.sent[0]), {
+    action: "prompt",
+    text: "write intro",
+    refs: [],
+  });
   assert.deepEqual(JSON.parse(sock.sent[1]), { action: "permission", tool_call_id: "t1", option_id: "allow" });
   assert.deepEqual(JSON.parse(sock.sent[2]), { action: "cancel" });
+  assert.deepEqual(JSON.parse(sock.sent[3]), { action: "start_agent" });
+  assert.deepEqual(JSON.parse(sock.sent[4]), { action: "stop_agent" });
 });
 
 test("buffers sends made before the socket opens, then flushes on open", () => {
@@ -62,7 +72,7 @@ test("buffers sends made before the socket opens, then flushes on open", () => {
   client.prompt("early"); // socket still CONNECTING — must not throw, must queue
   assert.equal(sock.sent.length, 0);
   sock.onopen?.();
-  assert.deepEqual(JSON.parse(sock.sent[0]), { action: "prompt", text: "early" });
+  assert.deepEqual(JSON.parse(sock.sent[0]), { action: "prompt", text: "early", refs: [] });
 });
 
 test("close closes the socket", () => {

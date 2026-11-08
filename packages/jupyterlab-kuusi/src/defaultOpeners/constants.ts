@@ -18,6 +18,10 @@ export const FACTORY_KUUSI_NOTEBOOK_SLIDES = "Kuusi Notebook Slides";
 export const FACTORY_KUUSI_MARKDOWN_MIND_MAP = "Kuusi Markdown Mind Map";
 export const FACTORY_KUUSI_MARKDOWN_BOOK = "Kuusi Markdown Book";
 export const FACTORY_KUUSI_MARKDOWN_SLIDES = "Kuusi Markdown Slides";
+/** Keep in sync with aiPlugin FACTORY_NAME. */
+export const FACTORY_KUUSI_AI_AGENT = "Kuusi AI Agent";
 
 export const FILE_TYPE_NOTEBOOK = "notebook";
 export const FILE_TYPE_MARKDOWN = "markdown";
+/** Keep in sync with aiPlugin FILE_TYPE (`kuusi-agent`). */
+export const FILE_TYPE_AGENT = "kuusi-agent";

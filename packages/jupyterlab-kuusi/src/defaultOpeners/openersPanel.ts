@@ -153,6 +153,11 @@ const getOpenerRows = (): OpenerRow[] => {
       label: trans.__("Markdown (.md)"),
       description: trans.__("Kuusi View: Article / Book / Slides / Mind Map"),
     },
+    {
+      key: "agent",
+      label: trans.__("AI Agent (.agent)"),
+      description: trans.__("Open with Kuusi AI Agent"),
+    },
   ];
 };
 

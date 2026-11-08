@@ -156,7 +156,7 @@ const splitByOutlineHeadings = (
     }
 
     const trimmed = line.trim();
-    if (/^:::\s*(block|alert|example|columns|column)\b/i.test(trimmed)) {
+    if (/^:::\s*(block|alert|example|columns|column|note)\b/i.test(trimmed)) {
       containerDepth += 1;
       collector.push(line, index);
       return;

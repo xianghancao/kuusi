@@ -33,6 +33,10 @@ import {
   printArticleVector,
 } from "./articleVectorPrint";
 import { addBookmarksToPdf } from "./pdfBookmarks";
+import {
+  printSlidesVector,
+  slidesVectorPdfAvailable,
+} from "./slidesVectorPrint";
 import { createAutoReloadSwitch } from "./markdownPreview/autoReloadSwitch";
 import {
   getMarkdownLivePreviewEnabled,
@@ -683,10 +687,10 @@ export class KuusiRenderExportWidget extends Widget {
     {
       const scope = imageScopeFor(factoryName, t);
 
-      // A paged Article exports a vector PDF (real text, through the system
-      // print dialog) and can add bookmarks to the saved file afterwards. Other
-      // views have the page-image PDF. Pages exist only after the menu is
-      // built, so the items are refreshed when the menu opens.
+      // Paged Article and Slides export a vector PDF (real text, through the
+      // system print dialog). Article can add bookmarks afterwards. Other
+      // views keep the page-image PDF. Availability is refreshed when the
+      // menu opens (pages / slides may not exist at build time).
       const addBookmarks = (): void => {
         const bookmarks = collectArticleOutline(widget);
 
@@ -721,31 +725,55 @@ export class KuusiRenderExportWidget extends Widget {
       const pdfItem = createMenuItem(t.exportPdf(), t.exportPdfTitle(), () => {
         closeMenu();
 
-        if (!articleVectorPdfAvailable(widget)) {
-          runExclusive(() => exportRenderedPdf(widget, t));
+        const stem = documentStem(widget);
+
+        if (articleVectorPdfAvailable(widget)) {
+          printArticleVector(widget, stem)
+            .then((printed) => {
+              if (!printed) {
+                Notification.warning(t.exportNothing(), { autoClose: 3500 });
+                return;
+              }
+
+              Notification.info(t.exportBookmarksHint(), {
+                autoClose: 20000,
+                actions: [
+                  { label: t.exportAddBookmarks(), callback: addBookmarks },
+                ],
+              });
+            })
+            .catch((error) => {
+              Notification.error(
+                error instanceof Error ? error.message : "Could not export PDF.",
+                { autoClose: 4000 },
+              );
+            });
           return;
         }
 
-        printArticleVector(widget, documentStem(widget))
-          .then((printed) => {
-            if (!printed) {
-              Notification.warning(t.exportNothing(), { autoClose: 3500 });
-              return;
-            }
-
-            Notification.info(t.exportBookmarksHint(), {
-              autoClose: 20000,
-              actions: [
-                { label: t.exportAddBookmarks(), callback: addBookmarks },
-              ],
+        if (slidesVectorPdfAvailable(widget)) {
+          runExclusive(async () => {
+            const id = Notification.emit(t.exportWorking(`${stem}.pdf`), "in-progress", {
+              autoClose: false,
             });
-          })
-          .catch((error) => {
-            Notification.error(
-              error instanceof Error ? error.message : "Could not export PDF.",
-              { autoClose: 4000 },
-            );
+            try {
+              const printed = await printSlidesVector(widget, stem);
+              Notification.dismiss(id);
+              if (!printed) {
+                Notification.warning(t.exportNothing(), { autoClose: 3500 });
+              }
+            } catch (error) {
+              Notification.dismiss(id);
+              Notification.error(
+                error instanceof Error ? error.message : "Could not export PDF.",
+                { autoClose: 4000 },
+              );
+            }
           });
+          return;
+        }
+
+        runExclusive(() => exportRenderedPdf(widget, t));
       });
       const bookmarkItem = createMenuItem(
         t.exportAddBookmarks(),
@@ -758,10 +786,11 @@ export class KuusiRenderExportWidget extends Widget {
       bookmarkItem.style.display = "none";
       menu.append(pdfItem, bookmarkItem);
       this._refreshPdfItems = () => {
-        const vector = articleVectorPdfAvailable(widget);
+        const articleVector = articleVectorPdfAvailable(widget);
+        const vector = articleVector || slidesVectorPdfAvailable(widget);
         pdfItem.textContent = vector ? t.exportPdfVector() : t.exportPdf();
         pdfItem.title = vector ? t.exportPdfVectorTitle() : t.exportPdfTitle();
-        bookmarkItem.style.display = vector ? "" : "none";
+        bookmarkItem.style.display = articleVector ? "" : "none";
       };
 
       RASTER_IMAGE_FORMATS.forEach((format) => {

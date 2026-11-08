@@ -39,8 +39,24 @@ kuusi_require_commands() {
   KUUSI_JUPYTER="$(kuusi_resolve_jupyter)"
 
   # Prefer the Python that runs `jupyter` so pip list matches the Lab you start.
+  # `jupyter` is a console script, not the interpreter — do not use `jupyter -c`.
   if [[ -z "${KUUSI_PYTHON:-}" && -n "$KUUSI_JUPYTER" && -x "$KUUSI_JUPYTER" ]]; then
-    KUUSI_PYTHON="$("$KUUSI_JUPYTER" -c 'import sys; print(sys.executable)' 2>/dev/null || true)"
+    KUUSI_PYTHON="$(
+      "$KUUSI_JUPYTER" troubleshoot 2>/dev/null \
+        | awk '/^sys\.executable:/{print $2; exit}'
+    )"
+    if [[ -z "$KUUSI_PYTHON" || ! -x "$KUUSI_PYTHON" ]]; then
+      # Same directory as jupyter (…/bin/jupyter → …/bin/python).
+      local _jbin
+      _jbin="$(cd "$(dirname "$KUUSI_JUPYTER")" && pwd)"
+      if [[ -x "$_jbin/python" ]]; then
+        KUUSI_PYTHON="$_jbin/python"
+      elif [[ -x "$_jbin/python3" ]]; then
+        KUUSI_PYTHON="$_jbin/python3"
+      else
+        KUUSI_PYTHON=""
+      fi
+    fi
   fi
 
   if [[ -z "${KUUSI_PYTHON:-}" ]]; then

@@ -52,6 +52,15 @@ describe("slidesSettingsNeedOverflowReflow", () => {
       slidesSettingsNeedOverflowReflow(DEFAULT_SLIDES_SETTINGS, {
         ...DEFAULT_SLIDES_SETTINGS,
         padding: "loose",
+        paddingX: 44,
+        paddingY: 44,
+      }),
+      true,
+    );
+    assert.equal(
+      slidesSettingsNeedOverflowReflow(DEFAULT_SLIDES_SETTINGS, {
+        ...DEFAULT_SLIDES_SETTINGS,
+        paddingX: 24,
       }),
       true,
     );

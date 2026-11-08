@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-11-08
+
+### Added
+
+- **Kuusi AI Agent**: multi-agent ACP backend (Claude and Cursor), chat drawer, file/cell drop onto the composer, and an agent setup guide.
+- **Slides speaker notes** chrome in **Desk → Note** (font, colours, border, shadow, opacity, corner radius). The old Elements → Note tab is gone.
+- **Slides padding**: keep Compact / Normal / Loose presets, plus separate vertical and horizontal px sliders (Page → Padding).
+- **Slides vector PDF** print path (same idea as Article page-by-page export).
+
+### Fixed
+
+- **Article PDF / print**: pages no longer all show page 1 (print align was locking onto the first sheet in the full clone); missing content from the hollow-clone path is fixed by sharing Overview’s full live clone.
+- **Article overview** thumbnails match the live desk again.
+- **Notebook browsing**: the viewport no longer jumps to the end of the document while the selected cell stays put (windowed remount / position sync / `scrollIntoView`).
+- jupyter-myst frontmatter no longer duplicates headings; notebook command-mode cell bar colour restored where it had drifted.
+- AI status bar no longer shows the “esc to stop” hint.
+
+### Changed
+
+- GitHub Release is created when a version tag is published; docs use the lowercase repository name in links.
+
 ## [0.2.8] - 2026-10-17
 
 ### Added

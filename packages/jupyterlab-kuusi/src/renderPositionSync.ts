@@ -28,6 +28,8 @@ type PositionView = {
   path: () => string;
   /** Follow a source line (0-based, in the markdown the view renders). */
   reveal: (source: string, line: number) => void;
+  /** When true, the user is reading this view — do not yank its scroll. */
+  browsing?: () => boolean;
 };
 
 const views = new Set<PositionView>();
@@ -62,8 +64,13 @@ const registerView = (view: PositionView): void => {
     views.delete(view);
   });
   // Catch up to the caret that is already there (render may still be empty).
+  // Skip the delayed pass if the user already started reading the view.
   requestAnimationFrame(() => revealCurrentSource(view));
-  window.setTimeout(() => revealCurrentSource(view), 400);
+  window.setTimeout(() => {
+    if (!view.browsing?.()) {
+      revealCurrentSource(view);
+    }
+  }, 400);
 };
 
 const revealCurrentSource = (view: PositionView): void => {
@@ -114,7 +121,8 @@ export const revealSourcePositionInViews = (
       view.kind !== kind ||
       view.path() !== path ||
       !isShown(view.widget) ||
-      (origin?.view === view && now < origin.until)
+      (origin?.view === view && now < origin.until) ||
+      view.browsing?.()
     ) {
       return;
     }
@@ -135,6 +143,30 @@ const trackUserIntent = (widget: Widget, holdMs = 1000): (() => boolean) => {
   widget.disposed.connect(() => {
     widget.node.removeEventListener("pointerdown", mark, true);
     widget.node.removeEventListener("keydown", mark, true);
+  });
+
+  return () => performance.now() - last < holdMs;
+};
+
+/**
+ * True for a short while after the user scrolled / wheeled inside a view.
+ * Programmatic `scrollTop` changes do not fire `wheel`/`touchmove`, so a
+ * source-driven reveal does not lock itself out.
+ */
+const trackUserBrowse = (widget: Widget, holdMs = 1500): (() => boolean) => {
+  let last = -Infinity;
+  const mark = (): void => {
+    last = performance.now();
+  };
+
+  widget.node.addEventListener("wheel", mark, { capture: true, passive: true });
+  widget.node.addEventListener("touchmove", mark, {
+    capture: true,
+    passive: true,
+  });
+  widget.disposed.connect(() => {
+    widget.node.removeEventListener("wheel", mark, true);
+    widget.node.removeEventListener("touchmove", mark, true);
   });
 
   return () => performance.now() - last < holdMs;
@@ -314,11 +346,15 @@ export const bindNotebookPositionSource = (panel: NotebookPanel): void => {
   let timer: number | null = null;
   let lastLine = -1;
   let watchedSelections: { disconnect: () => void } | null = null;
+  // Only follow real notebook navigation. Windowed notebooks remount editors
+  // (and fire selections.changed) as you scroll — that must not yank Article /
+  // Slides to the still-selected cell while the user is just browsing.
+  const userActed = trackUserIntent(panel);
 
   const syncNow = (): void => {
     const model = panel.model;
 
-    if (panel.isDisposed || !model) {
+    if (panel.isDisposed || !model || !userActed()) {
       return;
     }
 
@@ -412,11 +448,17 @@ export const bindArticlePositionSync = (
 
   boundViews.add(widget);
 
+  const browsing = trackUserBrowse(widget);
   const view: PositionView = {
     widget,
     kind,
     path: () => widget.context.path,
+    browsing,
     reveal: (source, line) => {
+      if (browsing()) {
+        return;
+      }
+
       const root = renderedRootOf(widget);
 
       if (root) {
@@ -487,11 +529,17 @@ export const bindSlidesPositionSync = (
   boundViews.add(widget);
 
   const viewer = widget.content;
+  const browsing = trackUserBrowse(widget);
   const view: PositionView = {
     widget,
     kind,
     path: () => widget.context.path,
-    reveal: (source, line) => viewer.showSourceLine(source, line),
+    browsing,
+    reveal: (source, line) => {
+      if (!browsing()) {
+        viewer.showSourceLine(source, line);
+      }
+    },
   };
   registerView(view);
 

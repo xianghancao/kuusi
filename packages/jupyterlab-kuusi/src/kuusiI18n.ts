@@ -73,7 +73,14 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
 
   return {
   background: () => t.__("Background"),
-  viewBackground: () => t.__("View"),
+  /** Capsule: chrome around the paper (pane, status, controls). */
+  desk: () => t.__("Desk"),
+  deskTitle: () =>
+    t.__("Around the page: pane color, status readout, and controls"),
+  deskPane: () => t.__("Pane"),
+  deskControls: () => t.__("Controls"),
+  /** @deprecated label; Desk → Pane is the capsule section name now. */
+  viewBackground: () => t.__("Pane"),
   viewBackgroundTitle: () =>
     t.__("Solid color of the pane behind the paper"),
   viewThemeTitle: () => t.__("Follow the Jupyter pane color"),
@@ -143,6 +150,9 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   showNodeCount: () => t.__("Show node count"),
   showNodeCountTitle: () =>
     t.__("Show the number of mind map nodes beside zoom"),
+  showCellNumbers: () => t.__("Show cell numbers"),
+  showCellNumbersTitle: () =>
+    t.__("Show the cell index on each notebook mind map card"),
   showTextCount: () => t.__("Show character / word count"),
   showTextCountTitle: () =>
     t.__("Show character and word counts beside zoom"),
@@ -1024,10 +1034,10 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
     t.__("Warm paper stage with reading-friendly serif"),
   slidesThemeMetropolis: () => t.__("Metropolis"),
   slidesThemeMetropolisTitle: () =>
-    t.__("Flat modern Beamer look — compact, progress bar"),
+    t.__("Beamer Metropolis — light stage, title rule, thin progress bar"),
   slidesThemeMadrid: () => t.__("Madrid"),
   slidesThemeMadridTitle: () =>
-    t.__("Structured Beamer look — header bar and footer"),
+    t.__("Beamer Madrid — structure blue, frametitle, author|title|page footer"),
   slidesThemeBerlin: () => t.__("Berlin"),
   slidesThemeBerlinTitle: () =>
     t.__("Cool slate Beamer look — accent rail, compact"),
@@ -1148,9 +1158,9 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
     t.__("Reload notebook views when the .ipynb file changes on disk."),
   autoReloadMarkdownTitle: () =>
     t.__("Reload Markdown views when the .md file changes on disk."),
-  enableAiChat: () => t.__("Kuusi AI chat (experimental)"),
+  enableAiChat: () => t.__("Kuusi AI Agent (experimental)"),
   enableAiChatTitle: () =>
-    t.__("Show Kuusi AI chat in the Launcher and command palette. Chat with Claude and insert replies block-by-block."),
+    t.__("Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block."),
   aiAgent: () => t.__("AI agent"),
   aiDefaultMode: () => t.__("AI default mode"),
   aiSendMode: () => t.__("Send message with"),
@@ -1164,20 +1174,44 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
     t.__("Thinking and tool calls group into a collapsible block. 'Collapse when done' folds it to a one-line summary after each turn; 'Keep expanded' leaves it open."),
   aiActivityCollapseAuto: () => t.__("Collapse when done"),
   aiActivityCollapseExpanded: () => t.__("Keep expanded"),
+  aiShowTimestamps: () => t.__("Show message date and time"),
+  aiShowTimestampsTitle: () =>
+    t.__(
+      "Show a small gray date and time above each user message and AI reply. On by default.",
+    ),
   aiInsertButtonStyle: () => t.__("Insert button style"),
   aiInsertButtonColor: () => t.__("Insert button color"),
   aiInsertButtonHint: () =>
     t.__("Look and color of the [+] button that inserts an AI reply block into your document. Empty color keeps the neutral default."),
+  aiBlockBorder: () => t.__("Reply block border"),
+  aiBlockShadow: () => t.__("Reply block shadow"),
+  aiBlockRadius: () => t.__("Reply block corner radius"),
+  aiBlockFrameHint: () =>
+    t.__(
+      "Optional frame around each AI reply block that has a [+] button. Uses the insert button color. Corner radius goes from sharp (0) to round.",
+    ),
   aiUserMsgStyle: () => t.__("Sent message style"),
   aiUserMsgColor: () => t.__("Sent message color"),
   aiUserMsgHint: () =>
-    t.__("Look and color of your sent message. 'Terminal' shows a '>' before it; 'Bubble' is a right-aligned colored bubble; 'Plain' is just the text. Color sets the '>' marker or the bubble background."),
+    t.__(
+      "Look and color of your sent message. 'Terminal' shows a '>' before it; 'Bubble' is a right-aligned colored bubble; 'Plain' is just the text. Color tints the message text (and the '>' marker, or the bubble background).",
+    ),
   aiUserMsgTerminal: () => t.__("Terminal (> prefix)"),
   aiUserMsgBubble: () => t.__("Bubble (right-aligned)"),
   aiUserMsgPlain: () => t.__("Plain text"),
-  autosaveInterval: () => t.__("Auto-save interval"),
-  autosaveIntervalHint: () =>
-    t.__("How often Kuusi auto-saves your open notebook, Markdown and AI chat (.agent) files. A shorter interval loses less if JupyterLab crashes or is restarted."),
+  aiStrongColor: () => t.__("Bold text color"),
+  aiEmColor: () => t.__("Italic text color"),
+  aiReplyEmphasisHint: () =>
+    t.__(
+      "Colors for bold and italic text in AI replies. Empty inherits the body color.",
+    ),
+  autosaveNotebook: () => t.__("Notebook auto-save"),
+  autosaveMarkdown: () => t.__("Markdown auto-save"),
+  autosaveAgent: () => t.__("AI chat auto-save"),
+  autosaveSharedHint: () =>
+    t.__("Notebook and Markdown share one interval — JupyterLab auto-saves all open documents on a single timer."),
+  autosaveAgentHint: () =>
+    t.__("How often the AI chat is saved to its .agent file. Independent of the notebook/Markdown interval."),
   cellBarEditColor: () => t.__("Edit-mode cell bar"),
   cellBorderColor: () => t.__("Selected cell border"),
   cellColorsHint: () =>
@@ -1208,6 +1242,20 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   slidesShadow: () => t.__("Shadow"),
   slidesShadowTitle: () =>
     t.__("Drop shadow around the slide stage"),
+  slidesStageRadius: () => t.__("Corner radius"),
+  slidesStageRadiusTitle: () =>
+    t.__("Stage corner roundness (0px = sharp / Beamer-like)"),
+  articleNote: () => t.__("Note"),
+  noteColor: () => t.__("Note text color"),
+  noteBackground: () => t.__("Note background"),
+  slidesNoteShadowTitle: () =>
+    t.__("Drop shadow under the speaker-notes strip"),
+  slidesSpeakerNotes: () => t.__("Speaker notes"),
+  slidesSpeakerNotesTitle: () =>
+    t.__("Show or hide speaker notes for this slide (N)"),
+  slidesSpeakerNotesEmpty: () =>
+    t.__("No speaker notes on this slide. Write them like this:"),
+  slidesSpeakerNotesExampleText: () => t.__("Your text here."),
   };
 };
 

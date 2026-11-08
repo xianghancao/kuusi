@@ -27,12 +27,20 @@ export type MindMapLayoutCapsuleApi = {
   getLayoutState: () => LayoutSpacingState;
   onDensityChange: (density: LayoutDensity) => void;
   onGapChange: (gaps: { siblingGap?: number; childGap?: number }) => void;
+  /** Dot + "reset" for the menu's settings versus the theme defaults. */
+  customization?: {
+    isCustomized: () => boolean;
+    reset: () => void;
+    connect: (listener: () => void) => { disconnect: () => void };
+  };
+};
+
+export type MindMapDeskCapsuleApi = {
   getBackgroundState: () => MindMapBackgroundState;
   onBackgroundChange: (state: MindMapBackgroundState) => void;
   backgroundDisplay?: MindMapBackgroundDisplayOptions;
   /** Zoom range, mouse wheel, and open-view behavior. */
   viewBehavior?: ViewBehaviorApi;
-  /** Dot + "reset" for the menu's settings versus the theme defaults. */
   customization?: {
     isCustomized: () => boolean;
     reset: () => void;
@@ -42,7 +50,9 @@ export type MindMapLayoutCapsuleApi = {
 
 let lastLayoutGroup = "tree";
 
-/** Layout: tree direction · density / spacing · canvas background. */
+let lastDeskGroup = "background";
+
+/** Layout: tree direction · density / spacing (on the map itself). */
 export const createMindMapLayoutToolbar = (
   root: HTMLElement,
   api: MindMapLayoutCapsuleApi,
@@ -117,16 +127,51 @@ export const createMindMapLayoutToolbar = (
                 rebuild,
               ),
           },
-          ...(api.viewBehavior
-            ? [
-                {
-                  id: "view",
-                  label: t.viewBehavior(),
-                  mount: (host: HTMLElement) =>
-                    fillViewBehaviorMenu(host, api.viewBehavior!, t, rebuild),
-                },
-              ]
-            : []),
+        ],
+      });
+    },
+  });
+
+/** Desk: canvas background, status readout, and view controls. */
+export const createMindMapDeskToolbar = (
+  root: HTMLElement,
+  api: MindMapDeskCapsuleApi,
+  t: KuusiTranslator,
+): HTMLElement =>
+  createCapsuleDropdown(root, {
+    toolbarClass: "jp-KuusiNotebookMindMap-desk-toolbar",
+    dropdownClass: "jp-KuusiDeskDropdown",
+    triggerClass: "jp-KuusiDeskDropdown-trigger",
+    ariaLabel: t.deskTitle(),
+    triggerLabel: t.desk(),
+    menuClassName: CAPSULE_MENU_SECONDARY,
+    isCustomized: api.customization?.isCustomized,
+    connectSync: api.customization?.connect,
+    footer: (menu, rebuild) => {
+      const customization = api.customization;
+
+      if (!customization) {
+        return;
+      }
+
+      appendMenuFooterAction(menu, {
+        label: t.resetPageSettings(),
+        title: t.resetPageSettingsTitle(),
+        disabled: !customization.isCustomized(),
+        onClick: () => {
+          customization.reset();
+          rebuild();
+        },
+      });
+    },
+    fillMenu: (menu, rebuild) => {
+      mountComposedSecondaryMenu(menu, {
+        ariaLabel: t.deskTitle(),
+        getActive: () => lastDeskGroup,
+        setActive: (id) => {
+          lastDeskGroup = id;
+        },
+        groups: [
           {
             id: "background",
             label: t.background(),
@@ -140,6 +185,16 @@ export const createMindMapLayoutToolbar = (
                 api.backgroundDisplay,
               ),
           },
+          ...(api.viewBehavior
+            ? [
+                {
+                  id: "view",
+                  label: t.viewBehavior(),
+                  mount: (host: HTMLElement) =>
+                    fillViewBehaviorMenu(host, api.viewBehavior!, t, rebuild),
+                },
+              ]
+            : []),
         ],
       });
     },

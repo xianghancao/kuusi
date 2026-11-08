@@ -10,6 +10,7 @@ import {
 import { createDefaultOpenersPanel } from "./defaultOpeners/openersPanel";
 import { renderPanelWidgets } from "./panelWidgets";
 import { AI_BACKENDS } from "./ai/aiBackends";
+import { AUTOSAVE_CHOICES } from "./ai/aiDefaults";
 import { APPEARANCE_COLOR_SWATCHES, appendColorPickerSection } from "./colorPicker";
 import {
   getActiveLineSettings,
@@ -203,6 +204,45 @@ const createSettingsShell = (
   aiActivityRow.appendChild(aiActivityHint);
   aiPanel.appendChild(aiActivityRow);
 
+  const aiTimestampsRow = document.createElement("div");
+  aiTimestampsRow.className = "jp-KuusiSettings-aiTimestampsRow";
+  renderPanelWidgets(aiTimestampsRow, [
+    {
+      kind: "toggle",
+      label: t.aiShowTimestamps(),
+      title: t.aiShowTimestampsTitle(),
+      value: manager.aiShowTimestamps,
+      onChange: (show: boolean) => {
+        void manager.setAiShowTimestamps(show);
+      },
+    },
+  ]);
+  aiPanel.appendChild(aiTimestampsRow);
+
+  const aiAutosaveRow = document.createElement("div");
+  aiAutosaveRow.className = "jp-KuusiSettings-aiAutosaveRow";
+  renderPanelWidgets(aiAutosaveRow, [
+    {
+      kind: "select",
+      label: t.autosaveAgent(),
+      value: String(manager.aiAutosaveInterval),
+      groups: [
+        {
+          label: "",
+          options: AUTOSAVE_CHOICES.map((n) => ({ value: String(n), label: `${n}s` })),
+        },
+      ],
+      onChange: (value: string) => {
+        void manager.setAiAutosaveInterval(Number(value));
+      },
+    },
+  ]);
+  const aiAutosaveHint = document.createElement("p");
+  aiAutosaveHint.className = "jp-KuusiDefaultOpeners-intro";
+  aiAutosaveHint.textContent = t.autosaveAgentHint();
+  aiAutosaveRow.appendChild(aiAutosaveHint);
+  aiPanel.appendChild(aiAutosaveRow);
+
   // Insert ([+]) button appearance. Re-renders so the active colour swatch and
   // the live preview of the button update after each change.
   const aiInsertRow = document.createElement("div");
@@ -248,6 +288,51 @@ const createSettingsShell = (
   renderAiInsert();
   aiPanel.appendChild(aiInsertRow);
 
+  // Optional frame around each [+]-bearing reply block (border / shadow / radius).
+  const aiBlockFrameRow = document.createElement("div");
+  aiBlockFrameRow.className = "jp-KuusiSettings-aiBlockFrameRow";
+  const renderAiBlockFrame = (): void => {
+    aiBlockFrameRow.replaceChildren();
+    const intro = document.createElement("p");
+    intro.className = "jp-KuusiDefaultOpeners-intro";
+    intro.textContent = t.aiBlockFrameHint();
+    aiBlockFrameRow.appendChild(intro);
+    renderPanelWidgets(aiBlockFrameRow, [
+      {
+        kind: "toggle",
+        label: t.aiBlockBorder(),
+        value: manager.aiBlockBorder,
+        onChange: (enabled: boolean) => {
+          void manager.setAiBlockBorder(enabled).then(renderAiBlockFrame);
+        },
+      },
+      {
+        kind: "toggle",
+        label: t.aiBlockShadow(),
+        value: manager.aiBlockShadow,
+        onChange: (enabled: boolean) => {
+          void manager.setAiBlockShadow(enabled).then(renderAiBlockFrame);
+        },
+      },
+      {
+        kind: "slider",
+        label: t.aiBlockRadius(),
+        value: manager.aiBlockRadius,
+        min: 0,
+        max: 24,
+        step: 1,
+        valueSuffix: "px",
+        editable: true,
+        inputStep: 1,
+        onChange: (value: number) => {
+          void manager.setAiBlockRadius(value);
+        },
+      },
+    ]);
+  };
+  renderAiBlockFrame();
+  aiPanel.appendChild(aiBlockFrameRow);
+
   // Sent message appearance (style preset + colour).
   const aiUserMsgRow = document.createElement("div");
   aiUserMsgRow.className = "jp-KuusiSettings-aiUserMsgRow";
@@ -291,6 +376,39 @@ const createSettingsShell = (
   renderAiUserMsg();
   aiPanel.appendChild(aiUserMsgRow);
 
+  // Bold / italic colours in AI reply blocks.
+  const aiEmphasisRow = document.createElement("div");
+  aiEmphasisRow.className = "jp-KuusiSettings-aiEmphasisRow";
+  const renderAiEmphasis = (): void => {
+    aiEmphasisRow.replaceChildren();
+    const intro = document.createElement("p");
+    intro.className = "jp-KuusiDefaultOpeners-intro";
+    intro.textContent = t.aiReplyEmphasisHint();
+    aiEmphasisRow.appendChild(intro);
+    appendColorPickerSection(
+      aiEmphasisRow,
+      t.aiStrongColor(),
+      manager.aiStrongColor,
+      (color) => {
+        void manager.setAiStrongColor(color).then(renderAiEmphasis);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+    appendColorPickerSection(
+      aiEmphasisRow,
+      t.aiEmColor(),
+      manager.aiEmColor,
+      (color) => {
+        void manager.setAiEmColor(color).then(renderAiEmphasis);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+  };
+  renderAiEmphasis();
+  aiPanel.appendChild(aiEmphasisRow);
+
   const notebookPanel = document.createElement("div");
   const renderNotebookPanel = (): void => {
     notebookPanel.replaceChildren();
@@ -305,21 +423,25 @@ const createSettingsShell = (
         },
       },
       {
-        kind: "slider",
-        label: t.autosaveInterval(),
-        value: manager.autosaveInterval,
-        min: 10,
-        max: 60,
-        step: 5,
-        valueSuffix: "s",
-        onChange: (value: number) => {
-          void manager.setAutosaveInterval(value);
+        kind: "select",
+        label: t.autosaveNotebook(),
+        value: String(manager.autosaveInterval),
+        groups: [
+          {
+            label: "",
+            options: AUTOSAVE_CHOICES.map((n) => ({ value: String(n), label: `${n}s` })),
+          },
+        ],
+        onChange: (value: string) => {
+          // Notebook & Markdown share the one docmanager timer; re-render the
+          // Markdown panel so its dropdown reflects the same new value.
+          void manager.setAutosaveInterval(Number(value)).then(renderMarkdownPanel);
         },
       },
     ]);
     const autosaveHint = document.createElement("p");
     autosaveHint.className = "jp-KuusiDefaultOpeners-intro";
-    autosaveHint.textContent = t.autosaveIntervalHint();
+    autosaveHint.textContent = t.autosaveSharedHint();
     notebookPanel.appendChild(autosaveHint);
     const intro = document.createElement("p");
     intro.className = "jp-KuusiDefaultOpeners-intro";
@@ -373,7 +495,26 @@ const createSettingsShell = (
           void manager.setMarkdownAutoReloadDefault(enabled);
         },
       },
+      {
+        kind: "select",
+        label: t.autosaveMarkdown(),
+        value: String(manager.autosaveInterval),
+        groups: [
+          {
+            label: "",
+            options: AUTOSAVE_CHOICES.map((n) => ({ value: String(n), label: `${n}s` })),
+          },
+        ],
+        onChange: (value: string) => {
+          // Shared with Notebook (one docmanager timer); keep that panel in sync.
+          void manager.setAutosaveInterval(Number(value)).then(renderNotebookPanel);
+        },
+      },
     ]);
+    const mdAutosaveHint = document.createElement("p");
+    mdAutosaveHint.className = "jp-KuusiDefaultOpeners-intro";
+    mdAutosaveHint.textContent = t.autosaveSharedHint();
+    markdownPanel.appendChild(mdAutosaveHint);
 
     const section = document.createElement("div");
     section.className = "jp-KuusiMoreMenu-lineNumber";

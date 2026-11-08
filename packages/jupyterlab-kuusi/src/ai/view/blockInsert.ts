@@ -53,6 +53,23 @@ export class ActiveDocTracker {
     return w && !w.isDisposed ? w : null;
   }
 
+  /** Path of the document the user was last editing (notebook or Markdown),
+   * for @-mention when dropping a cell / selection into the AI input. */
+  activePath(): string | null {
+    if (this._lastKind === "markdown") {
+      const ed = this.editor;
+      if (ed) {
+        return ed.context.path;
+      }
+    }
+    const nb = this.notebook;
+    if (nb) {
+      return nb.context.path;
+    }
+    const ed = this.editor;
+    return ed ? ed.context.path : null;
+  }
+
   /** Insert `raw` Markdown into the active document; returns the target, or null
    * when nothing suitable is open. */
   insert(raw: string): InsertTarget | null {

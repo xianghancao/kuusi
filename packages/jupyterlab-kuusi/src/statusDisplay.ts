@@ -6,6 +6,8 @@ export type StatusDisplayOptions = {
   onShowUpdatedTimestampChange?: (show: boolean) => void;
   getShowNodeCount?: () => boolean;
   onShowNodeCountChange?: (show: boolean) => void;
+  getShowCellNumbers?: () => boolean;
+  onShowCellNumbersChange?: (show: boolean) => void;
   getShowTextCount?: () => boolean;
   onShowTextCountChange?: (show: boolean) => void;
   getShowPageCount?: () => boolean;
@@ -43,6 +45,19 @@ export const buildStatusPanelWidgets = (
       value: options.getShowNodeCount(),
       onChange: (value) => {
         options.onShowNodeCountChange?.(value);
+        onRebuild();
+      },
+    });
+  }
+
+  if (options.getShowCellNumbers && options.onShowCellNumbersChange) {
+    widgets.push({
+      kind: "toggle",
+      label: t.showCellNumbers(),
+      title: t.showCellNumbersTitle(),
+      value: options.getShowCellNumbers(),
+      onChange: (value) => {
+        options.onShowCellNumbersChange?.(value);
         onRebuild();
       },
     });

@@ -901,6 +901,12 @@
       "type": "boolean",
       "default": true
     },
+    "showCellNumbers": {
+      "title": "Show cell numbers",
+      "description": "Display the 1-based cell index on each notebook mind map card.",
+      "type": "boolean",
+      "default": true
+    },
     "showTextCount": {
       "title": "Show character / word count",
       "description": "Display character and word counts beside zoom.",

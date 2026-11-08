@@ -230,7 +230,9 @@ export const activateNotebookView = async (
         cell.rendered = true;
       }
 
-      cell?.node.scrollIntoView({ block: "nearest", behavior: "auto" });
+      // Windowed notebooks: scroll the list, not DOM ancestors (scrollIntoView
+      // can yank the Lab shell / outer panes all the way to the end).
+      void panel.content.scrollToItem?.(cellIndex, "smart");
     } finally {
       endQuietNotebookSync();
     }
@@ -292,9 +294,9 @@ export const revealCellInNotebookEditor = async (
       cell.rendered = true;
     }
 
-    // Scroll without leaving focus in the notebook pane.
+    // Scroll the windowed list only — not every scrollable ancestor.
     blurFocusInside(panel.node);
-    cell?.node.scrollIntoView({ block: "nearest", behavior: "auto" });
+    void panel.content.scrollToItem?.(cellIndex, "smart");
     blurFocusInside(panel.node);
   } finally {
     endQuietNotebookSync();

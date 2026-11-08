@@ -1,4 +1,4 @@
-// Shared on/off flag for the (experimental) Kuusi AI chat. Mirrors
+// Shared on/off flag for the (experimental) Kuusi AI Agent. Mirrors
 // renderViewOrder's in-memory-state + Signal pattern: the DefaultOpenersManager
 // pushes the `enableAiChat` setting in here, and aiPlugin reacts.
 //

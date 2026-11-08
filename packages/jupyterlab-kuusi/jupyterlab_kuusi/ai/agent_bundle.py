@@ -185,6 +185,26 @@ def pack(working_dir: str | os.PathLike, out_path: str | os.PathLike) -> None:
             os.remove(tmp)
 
 
+def peek_conversation(agent_path: str | os.PathLike) -> list[dict]:
+    """Read only the conversation from a packed `.agent` ZIP — no extract.
+
+    Used to stream history to the UI before a full `unpack` (artifacts / env)
+    finishes; large bundles on slow disks (e.g. iCloud) otherwise leave the chat
+    blank for many seconds.
+    """
+    with zipfile.ZipFile(agent_path, "r") as z:
+        names = set(n for n in z.namelist() if not n.endswith("/"))
+        if _CONV_JSONL in names:
+            return _fold_jsonl(z.read(_CONV_JSONL).decode("utf-8"))
+        if _CONV_JSON in names:
+            conv = json.loads(z.read(_CONV_JSON).decode("utf-8"))
+            if isinstance(conv, dict):
+                msgs = conv.get("messages", [])
+                return msgs if isinstance(msgs, list) else []
+            return conv if isinstance(conv, list) else []
+        return []
+
+
 def unpack(agent_path: str | os.PathLike, working_dir: str | os.PathLike) -> Path:
     """Extract a `.agent` into a working directory, with conversation.jsonl as the
     ready hot path. Rejects members whose path escapes the working directory."""

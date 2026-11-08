@@ -414,6 +414,14 @@ export const buildArticleBlockMap = (
 
 /** Nearest scrollable ancestor (the Article's scroll container). */
 export const findArticleScrollHost = (node: HTMLElement): HTMLElement => {
+  // Prefer the desk itself: mid re-layout the paper can briefly fail the
+  // overflow test below, and a wrong outer scroller (Lab shell) gets moved.
+  const desk = node.closest<HTMLElement>(".jp-KuusiArticle-paper");
+
+  if (desk) {
+    return desk;
+  }
+
   for (
     let current: HTMLElement | null = node;
     current;

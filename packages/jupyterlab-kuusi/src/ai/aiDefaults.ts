@@ -23,20 +23,25 @@ export interface AiDefaults {
   sendMode: AiSendMode;
   /** Whether finished activities auto-collapse. */
   activityCollapse: AiActivityCollapse;
-  /** Seconds between automatic saves of the chat to its `.agent` (10–60). */
-  autosaveInterval: number;
+  /** Seconds between automatic saves of the chat to its `.agent` (10–60). This is
+   * the AI chat's own autosave, independent of the notebook/Markdown docmanager
+   * autosave interval. */
+  aiAutosaveInterval: number;
 }
 
 export const AUTOSAVE_MIN = 10;
 export const AUTOSAVE_MAX = 60;
 export const AUTOSAVE_DEFAULT = 30;
 
+/** Discrete interval choices offered by the auto-save dropdowns, in seconds. */
+export const AUTOSAVE_CHOICES: readonly number[] = [10, 15, 20, 30, 45, 60];
+
 let defaults: AiDefaults = {
   agent: DEFAULT_AI_BACKEND,
   mode: "default",
   sendMode: "button",
   activityCollapse: "auto",
-  autosaveInterval: AUTOSAVE_DEFAULT,
+  aiAutosaveInterval: AUTOSAVE_DEFAULT,
 };
 
 export const getAiDefaults = (): AiDefaults => defaults;
@@ -60,13 +65,13 @@ export const setAiDefaults = (raw: {
   mode?: unknown;
   sendMode?: unknown;
   activityCollapse?: unknown;
-  autosaveInterval?: unknown;
+  aiAutosaveInterval?: unknown;
 }): void => {
   defaults = {
     agent: isKnownBackend(raw.agent) ? raw.agent : DEFAULT_AI_BACKEND,
     mode: typeof raw.mode === "string" && raw.mode ? raw.mode : "default",
     sendMode: normalizeSendMode(raw.sendMode),
     activityCollapse: normalizeActivityCollapse(raw.activityCollapse),
-    autosaveInterval: normalizeAutosaveInterval(raw.autosaveInterval),
+    aiAutosaveInterval: normalizeAutosaveInterval(raw.aiAutosaveInterval),
   };
 };

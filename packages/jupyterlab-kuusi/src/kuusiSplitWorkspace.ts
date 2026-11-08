@@ -257,7 +257,7 @@ export const openKuusiRenderView = async (
 
   // Single-document mode shows one document at a time (no splits, no tab bar):
   // a render view opened in the background is never seen, so show it, and let
-  // the switcher's Editor button come back.
+  // the switcher's leading Editor segment come back.
   const singleDocument = isSingleDocumentMode(app);
 
   // Coming from the editor (single-document mode): the switcher's highlight

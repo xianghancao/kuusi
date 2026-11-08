@@ -61,7 +61,10 @@ import {
   type AppearanceSettings,
   type AppearanceToolbarHandle,
 } from "./appearanceToolbar";
-import { createMindMapLayoutToolbar } from "./mindMapLayoutCapsule";
+import {
+  createMindMapDeskToolbar,
+  createMindMapLayoutToolbar,
+} from "./mindMapLayoutCapsule";
 import { createKeyedReset } from "./menuFooter";
 import { getMindMapRootNode } from "kuusi-kernel";
 import { applyLevelStyleToNode, levelIdForDepth } from "./levelStyles";
@@ -258,6 +261,7 @@ export class NotebookMindMapWidget extends Widget {
   private _statusModifiedEl: HTMLElement;
   private _showUpdatedTimestamp = true;
   private _showNodeCount = true;
+  private _showCellNumbers = true;
   private _showTextCount = false;
   private _showPageCount = false;
   private _showFileSize = false;
@@ -530,12 +534,6 @@ export class NotebookMindMapWidget extends Widget {
           createMindMapLayoutToolbar(
             this.node,
             {
-              viewBehavior: {
-                get: () => this._viewBehavior,
-                update: (partial) => {
-                  void this._settingsManager.update(partial);
-                },
-              },
               customization: (() => {
                 const layoutReset = createKeyedReset<MindMapUserSettings>({
                   keys: [
@@ -543,9 +541,6 @@ export class NotebookMindMapWidget extends Widget {
                     "layoutDensity",
                     "siblingGap",
                     "childGap",
-                    "background",
-                    "backgroundPattern",
-                    "backgroundColor",
                   ],
                   getSettings: () => this._settingsManager.settings,
                   baseline: (settings) => ({
@@ -588,42 +583,6 @@ export class NotebookMindMapWidget extends Widget {
               onGapChange: (gaps) => {
                 void this._settingsManager.update(gaps);
               },
-              getBackgroundState: () => ({
-                background: this._mindMapBackground,
-                backgroundPattern: this._mindMapBackgroundPattern,
-                backgroundColor: this._mindMapBackgroundColor,
-              }),
-              onBackgroundChange: (state) => {
-                void this._settingsManager.update({
-                  background: state.background,
-                  backgroundPattern: state.backgroundPattern,
-                  backgroundColor: state.backgroundColor,
-                });
-              },
-              backgroundDisplay: {
-                getShowUpdatedTimestamp: () => this._showUpdatedTimestamp,
-                onShowUpdatedTimestampChange: (show) => {
-                  void this._settingsManager.update({
-                    showUpdatedTimestamp: show,
-                  });
-                },
-                getShowNodeCount: () => this._showNodeCount,
-                onShowNodeCountChange: (show) => {
-                  void this._settingsManager.update({ showNodeCount: show });
-                },
-                getShowTextCount: () => this._showTextCount,
-                onShowTextCountChange: (show) => {
-                  void this._settingsManager.update({ showTextCount: show });
-                },
-                getShowPageCount: () => this._showPageCount,
-                onShowPageCountChange: (show) => {
-                  void this._settingsManager.update({ showPageCount: show });
-                },
-                getShowFileSize: () => this._showFileSize,
-                onShowFileSizeChange: (show) => {
-                  void this._settingsManager.update({ showFileSize: show });
-                },
-              },
             },
             this._t,
           ),
@@ -655,6 +614,96 @@ export class NotebookMindMapWidget extends Widget {
               connect: (listener) =>
                 this._settingsManager.changed.connect(listener),
             },
+          ),
+      },
+      {
+        id: "desk",
+        group: "appearance",
+        order: 15,
+        create: () =>
+          createMindMapDeskToolbar(
+            this.node,
+            {
+              viewBehavior: {
+                get: () => this._viewBehavior,
+                update: (partial) => {
+                  void this._settingsManager.update(partial);
+                },
+              },
+              customization: (() => {
+                const deskReset = createKeyedReset<MindMapUserSettings>({
+                  keys: [
+                    "background",
+                    "backgroundPattern",
+                    "backgroundColor",
+                    "showUpdatedTimestamp",
+                    "showNodeCount",
+                    "showCellNumbers",
+                    "showTextCount",
+                    "showPageCount",
+                    "showFileSize",
+                    "zoomMinPercent",
+                    "zoomMaxPercent",
+                    "wheelZoomSpeed",
+                    "wheelBehavior",
+                    "openView",
+                  ],
+                  getSettings: () => this._settingsManager.settings,
+                  baseline: (settings) => ({
+                    ...DEFAULT_MIND_MAP_USER_SETTINGS,
+                    ...getThemePresetSettings(settings.theme),
+                  }),
+                  update: (partial) => this._settingsManager.update(partial),
+                });
+
+                return {
+                  ...deskReset,
+                  connect: (listener: () => void) =>
+                    this._settingsManager.changed.connect(listener),
+                };
+              })(),
+              getBackgroundState: () => ({
+                background: this._mindMapBackground,
+                backgroundPattern: this._mindMapBackgroundPattern,
+                backgroundColor: this._mindMapBackgroundColor,
+              }),
+              onBackgroundChange: (state) => {
+                void this._settingsManager.update({
+                  background: state.background,
+                  backgroundPattern: state.backgroundPattern,
+                  backgroundColor: state.backgroundColor,
+                });
+              },
+              backgroundDisplay: {
+                getShowUpdatedTimestamp: () => this._showUpdatedTimestamp,
+                onShowUpdatedTimestampChange: (show) => {
+                  void this._settingsManager.update({
+                    showUpdatedTimestamp: show,
+                  });
+                },
+                getShowNodeCount: () => this._showNodeCount,
+                onShowNodeCountChange: (show) => {
+                  void this._settingsManager.update({ showNodeCount: show });
+                },
+                getShowCellNumbers: () => this._showCellNumbers,
+                onShowCellNumbersChange: (show) => {
+                  void this._settingsManager.update({ showCellNumbers: show });
+                },
+                getShowTextCount: () => this._showTextCount,
+                onShowTextCountChange: (show) => {
+                  void this._settingsManager.update({ showTextCount: show });
+                },
+                getShowPageCount: () => this._showPageCount,
+                onShowPageCountChange: (show) => {
+                  void this._settingsManager.update({ showPageCount: show });
+                },
+                getShowFileSize: () => this._showFileSize,
+                onShowFileSizeChange: (show) => {
+                  void this._settingsManager.update({ showFileSize: show });
+                },
+              },
+            },
+            this._t,
           ),
       },
       ...createTypographyCapsuleItems(this.node, typography, this._t, {
@@ -920,6 +969,7 @@ export class NotebookMindMapWidget extends Widget {
     this._mindMapBackgroundColor = settings.backgroundColor;
     this._showUpdatedTimestamp = settings.showUpdatedTimestamp;
     this._showNodeCount = settings.showNodeCount;
+    this._showCellNumbers = settings.showCellNumbers;
     this._showTextCount = settings.showTextCount;
     this._showPageCount = settings.showPageCount;
     this._showFileSize = settings.showFileSize;
@@ -933,6 +983,7 @@ export class NotebookMindMapWidget extends Widget {
     this._applyViewBehavior(settings);
     this._updateModifiedTimestamp();
     this._updateStatusBar();
+    this._syncCellNumberBadges();
     this._applyScenePresentation();
     this._applyBackground();
     this._syncSceneEditMode();
@@ -3456,6 +3507,44 @@ export class NotebookMindMapWidget extends Widget {
     cellNode.appendChild(handle);
   }
 
+  /** 1-based notebook cell index badge on each mind-map card. */
+  private _ensureCellNumberBadge(cellNode: HTMLElement, index: number): void {
+    const existing = cellNode.querySelector(
+      ":scope > .jp-KuusiNotebookMindMap-cellNumber",
+    );
+
+    if (!this._showCellNumbers) {
+      existing?.remove();
+      return;
+    }
+
+    let badge =
+      existing instanceof HTMLElement
+        ? existing
+        : document.createElement("span");
+
+    if (!(existing instanceof HTMLElement)) {
+      badge.className = "jp-KuusiNotebookMindMap-cellNumber";
+      badge.setAttribute("aria-hidden", "true");
+      cellNode.appendChild(badge);
+    }
+
+    badge.textContent = String(index + 1);
+  }
+
+  private _syncCellNumberBadges(): void {
+    this._cellNodes.forEach((cellNode, nodeId) => {
+      const match = /^cell-(\d+)$/.exec(nodeId);
+      const index = match ? Number(match[1]) : NaN;
+
+      if (!Number.isFinite(index)) {
+        return;
+      }
+
+      this._ensureCellNumberBadge(cellNode, index);
+    });
+  }
+
   private _applyTransform(): void {
     this._scene.style.transform = `translate(${this._panX}px, ${this._panY}px) scale(${this._zoom})`;
     this._updateStatusBar();
@@ -4845,6 +4934,7 @@ export class NotebookMindMapWidget extends Widget {
       cell.node.classList.add("jp-KuusiNotebookMindMap-cellNode");
       this._prepareCellForDisplay(cell, index);
       this._ensureResizeHandle(cell.node);
+      this._ensureCellNumberBadge(cell.node, index);
 
       if (notebookCell) {
         const outlineNode = this._findOutlineNodeById(outline, nodeId);

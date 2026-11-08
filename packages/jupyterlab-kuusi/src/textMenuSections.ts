@@ -27,6 +27,7 @@ export type ElementsMenuSection =
 /**
  * `image-*` / `table-*` are sub-tab ids remembered from older versions.
  * `text` (the node-editing font) only exists when the view has an edit mode.
+ * `note` used to live here on Slides; it moved to Desk → Note.
  */
 export const resolveElementsSection = (
   raw: string | undefined,
@@ -50,5 +51,6 @@ export const resolveElementsSection = (
     return value;
   }
 
+  // Former Elements → Note tab, or anything unknown → Code.
   return "code";
 };

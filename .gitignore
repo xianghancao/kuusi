@@ -55,6 +55,13 @@ yarn.lock
 
 e2e/screenshots/
 
+# Local development handbook — do not publish to GitHub
+开发说明书
+开发说明书/
+开发说明书.*
+**/开发说明书/
+**/开发说明书.*
+
 # Scratch space and LaTeX build output
 .tmp/
 examples/live-pdf/*.aux

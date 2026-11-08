@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-11-02\n"
-"PO-Revision-Date: 2026-11-02\n"
+"POT-Creation-Date: 2026-11-08\n"
+"PO-Revision-Date: 2026-11-08\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -61,6 +61,12 @@ msgstr "Markdown (.md)"
 msgid "Kuusi View: Article / Book / Slides / Mind Map"
 msgstr "Kuusi 视图：Article / Book / Slides / Mind Map"
 
+msgid "AI Agent (.agent)"
+msgstr "AI Agent (.agent)"
+
+msgid "Open with Kuusi AI Agent"
+msgstr "用 Kuusi AI Agent 打开"
+
 msgid "Insert a cell below"
 msgstr "在下方插入单元格"
 
@@ -109,8 +115,17 @@ msgstr "打开 Markdown 源编辑器"
 msgid "Background"
 msgstr "背景"
 
-msgid "View"
-msgstr "视图"
+msgid "Desk"
+msgstr "桌面"
+
+msgid "Around the page: pane color, status readout, and controls"
+msgstr "页面周围：衬底颜色、状态读数与控件"
+
+msgid "Pane"
+msgstr "衬底"
+
+msgid "Controls"
+msgstr "控件"
 
 msgid "Solid color of the pane behind the paper"
 msgstr "纸张背后视图的纯色"
@@ -252,6 +267,12 @@ msgstr "显示节点数"
 
 msgid "Show the number of mind map nodes beside zoom"
 msgstr "在缩放旁显示思维导图节点数"
+
+msgid "Show cell numbers"
+msgstr "显示 cell 号"
+
+msgid "Show the cell index on each notebook mind map card"
+msgstr "在每个 notebook 思维导图卡片上显示 cell 序号"
 
 msgid "Show character / word count"
 msgstr "显示字数 / 单词数"
@@ -993,6 +1014,9 @@ msgstr "首页的页眉页脚文字留空"
 
 msgid "Font used while a node's source is open for editing."
 msgstr "编辑节点源码时使用的字体。"
+
+msgid "View"
+msgstr "视图"
 
 msgid "Zoom range"
 msgstr "缩放范围"
@@ -2086,14 +2110,14 @@ msgstr "暖色纸舞台，易读衬线字体"
 msgid "Metropolis"
 msgstr "Metropolis"
 
-msgid "Flat modern Beamer look — compact, progress bar"
-msgstr "扁平现代 Beamer 风 — 紧凑，带进度条"
+msgid "Beamer Metropolis — light stage, title rule, thin progress bar"
+msgstr "Beamer Metropolis — 浅色舞台、标题分隔线、细进度条"
 
 msgid "Madrid"
 msgstr "Madrid"
 
-msgid "Structured Beamer look — header bar and footer"
-msgstr "结构化 Beamer 风 — 顶栏与页脚"
+msgid "Beamer Madrid — structure blue, frametitle, author|title|page footer"
+msgstr "Beamer Madrid — 结构蓝、标题栏、作者|标题|页码脚栏"
 
 msgid "Berlin"
 msgstr "Berlin"
@@ -2299,11 +2323,11 @@ msgstr "笔记本文件在磁盘上变化时重新加载笔记本视图。"
 msgid "Reload Markdown views when the .md file changes on disk."
 msgstr "Markdown 文件在磁盘上变化时重新加载 Markdown 视图。"
 
-msgid "Kuusi AI chat (experimental)"
-msgstr "Kuusi AI 对话（实验功能）"
+msgid "Kuusi AI Agent (experimental)"
+msgstr "Kuusi AI Agent（实验功能）"
 
-msgid "Show Kuusi AI chat in the Launcher and command palette. Chat with Claude and insert replies block-by-block."
-msgstr "在启动器和命令面板中显示 Kuusi AI 对话。与 Claude 聊天，并按块将回复插入文档。"
+msgid "Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block."
+msgstr "在启动器和命令面板中显示 Kuusi AI Agent。通过 ACP 与 Claude、Cursor、Gemini 或 Codex 对话，并按块将回复插入文档。"
 
 msgid "AI agent"
 msgstr "AI 代理"
@@ -2338,6 +2362,12 @@ msgstr "完成后折叠"
 msgid "Keep expanded"
 msgstr "始终展开"
 
+msgid "Show message date and time"
+msgstr "显示消息日期和时间"
+
+msgid "Show a small gray date and time above each user message and AI reply. On by default."
+msgstr "在每条用户消息和 AI 回复上方显示小号灰色日期和时间。默认开启。"
+
 msgid "Insert button style"
 msgstr "插入按钮样式"
 
@@ -2347,14 +2377,26 @@ msgstr "插入按钮颜色"
 msgid "Look and color of the [+] button that inserts an AI reply block into your document. Empty color keeps the neutral default."
 msgstr "把 AI 回复块插入文档的 [+] 按钮的外观与颜色。颜色留空则保持中性默认。"
 
+msgid "Reply block border"
+msgstr "回复块边框"
+
+msgid "Reply block shadow"
+msgstr "回复块阴影"
+
+msgid "Reply block corner radius"
+msgstr "回复块圆角"
+
+msgid "Optional frame around each AI reply block that has a [+] button. Uses the insert button color. Corner radius goes from sharp (0) to round."
+msgstr "可为带 [+] 按钮的每条 AI 回复块加外框。颜色跟随插入按钮颜色。圆角从锐利（0）到圆润可调。"
+
 msgid "Sent message style"
 msgstr "发送消息样式"
 
 msgid "Sent message color"
 msgstr "发送消息颜色"
 
-msgid "Look and color of your sent message. 'Terminal' shows a '>' before it; 'Bubble' is a right-aligned colored bubble; 'Plain' is just the text. Color sets the '>' marker or the bubble background."
-msgstr "你发送的消息的外观与颜色。“Terminal”在前面加 '>'；“Bubble”是右侧着色气泡；“Plain”只有文本。颜色用于 '>' 标记或气泡底色。"
+msgid "Look and color of your sent message. 'Terminal' shows a '>' before it; 'Bubble' is a right-aligned colored bubble; 'Plain' is just the text. Color tints the message text (and the '>' marker, or the bubble background)."
+msgstr "你发送的消息的外观与颜色。“Terminal”在前面加 '>'；“Bubble”是右侧着色气泡；“Plain”只有文本。颜色会染整条消息文字（以及 '>' 标记，或气泡底色）。"
 
 msgid "Terminal (> prefix)"
 msgstr "Terminal（> 前缀）"
@@ -2365,11 +2407,29 @@ msgstr "Bubble（右侧气泡）"
 msgid "Plain text"
 msgstr "纯文本"
 
-msgid "Auto-save interval"
-msgstr "自动保存间隔"
+msgid "Bold text color"
+msgstr "加粗文字颜色"
 
-msgid "How often Kuusi auto-saves your open notebook, Markdown and AI chat (.agent) files. A shorter interval loses less if JupyterLab crashes or is restarted."
-msgstr "Kuusi 多久自动保存一次打开的 notebook、Markdown 和 AI 对话（.agent）文件。间隔越短，JupyterLab 崩溃或重启时丢得越少。"
+msgid "Italic text color"
+msgstr "斜体文字颜色"
+
+msgid "Colors for bold and italic text in AI replies. Empty inherits the body color."
+msgstr "AI 回复中加粗与斜体文字的颜色。留空则继承正文颜色。"
+
+msgid "Notebook auto-save"
+msgstr "Notebook 自动保存"
+
+msgid "Markdown auto-save"
+msgstr "Markdown 自动保存"
+
+msgid "AI chat auto-save"
+msgstr "AI 对话自动保存"
+
+msgid "Notebook and Markdown share one interval — JupyterLab auto-saves all open documents on a single timer."
+msgstr "Notebook 和 Markdown 共用同一个间隔——JupyterLab 用同一个定时器自动保存所有打开的文档。"
+
+msgid "How often the AI chat is saved to its .agent file. Independent of the notebook/Markdown interval."
+msgstr "AI 对话多久保存一次到它的 .agent 文件。与 notebook/Markdown 的间隔相互独立。"
 
 msgid "Edit-mode cell bar"
 msgstr "编辑模式单元格左侧条"
@@ -2428,14 +2488,41 @@ msgstr "显示演示进度条"
 msgid "Drop shadow around the slide stage"
 msgstr "舞台周围投下阴影"
 
+msgid "Corner radius"
+msgstr "圆角"
+
+msgid "Stage corner roundness (0px = sharp / Beamer-like)"
+msgstr "舞台圆角（0px = 尖角 / Beamer 风格）"
+
+msgid "Note"
+msgstr "讲稿"
+
+msgid "Note text color"
+msgstr "讲稿文字颜色"
+
+msgid "Note background"
+msgstr "讲稿背景色"
+
+msgid "Drop shadow under the speaker-notes strip"
+msgstr "讲稿条下方投下阴影"
+
+msgid "Speaker notes"
+msgstr "演讲者讲稿"
+
+msgid "Show or hide speaker notes for this slide (N)"
+msgstr "显示或隐藏本页的演讲者讲稿（N）"
+
+msgid "No speaker notes on this slide. Write them like this:"
+msgstr "本页还没有讲稿，像这样写："
+
+msgid "Your text here."
+msgstr "在这里写你的讲稿。"
+
 msgid "Render view"
 msgstr "渲染视图"
 
-msgid "Close the second pane"
-msgstr "关闭分屏"
-
-msgid "Split editor and view"
-msgstr "分屏显示编辑器和视图"
+msgid "Open the notebook editor"
+msgstr "打开笔记本编辑器"
 
 msgid "Rendered Markdown preview"
 msgstr "渲染后的 Markdown 预览"
@@ -2547,6 +2634,12 @@ msgstr "Kuusi"
 
 msgid "Open this notebook beside Kuusi (left: notebook, right: mind map)"
 msgstr "在 Kuusi 旁打开此笔记本（左：笔记本，右：思维导图）"
+
+msgid "Close the second pane"
+msgstr "关闭分屏"
+
+msgid "Split editor and view"
+msgstr "分屏显示编辑器和视图"
 
 msgid "Reload notebooks and Markdown views when the file changes on disk. Each file can still be switched in its … menu."
 msgstr "文件在磁盘上变化时自动重载笔记本和 Markdown 视图。每个文件仍可在其「…」菜单中单独开关。"

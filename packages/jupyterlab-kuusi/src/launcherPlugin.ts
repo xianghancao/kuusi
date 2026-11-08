@@ -5,13 +5,16 @@ import {
 import { IDocumentManager } from "@jupyterlab/docmanager";
 import { IDefaultFileBrowser } from "@jupyterlab/filebrowser";
 import { ILauncher } from "@jupyterlab/launcher";
-import { markdownIcon, notebookIcon } from "@jupyterlab/ui-components";
 import { IDisposable } from "@lumino/disposable";
 import {
   OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND,
 } from "./defaultOpeners/constants";
 import { openKuusiSplitWorkspace } from "./kuusiSplitWorkspace";
 import { kuusiBrandIcon } from "./kuusiIcon";
+import {
+  kuusiLauncherMarkdownIcon,
+  kuusiLauncherNotebookIcon,
+} from "./launcherIcons";
 import { createKuusiMindMapMarkdown } from "./mindMapMarkdown";
 import { createKuusiMindMapNotebook } from "./mindMapNotebook";
 import type { KuusiRenderViewId } from "./kuusiRenderViews";
@@ -81,7 +84,8 @@ const registerLauncherCommands = (
     app.commands.addCommand(LAUNCHER_NOTEBOOK_COMMAND, {
       label: "Notebook",
       caption: "Create a notebook and open it in Kuusi beside the editor",
-      icon: notebookIcon,
+      // Kuusi stroke icon (currentColor) so the launcher CSS can tint it brand green.
+      icon: kuusiLauncherNotebookIcon,
       execute: async () => {
         const path = await createKuusiMindMapNotebook(
           docManager,
@@ -96,7 +100,7 @@ const registerLauncherCommands = (
     app.commands.addCommand(LAUNCHER_MARKDOWN_COMMAND, {
       label: "Markdown",
       caption: "Create a Markdown file and open it in Kuusi beside the editor",
-      icon: markdownIcon,
+      icon: kuusiLauncherMarkdownIcon,
       execute: async () => {
         const path = await createKuusiMindMapMarkdown(
           docManager,
@@ -132,7 +136,7 @@ const launcherPlugin: JupyterFrontEndPlugin<void> = {
       mounted = true;
 
       // Document-type-centric: Notebook / Markdown (open in Kuusi, view switched
-      // in the toolbar), then AI Chat (added by the AI plugin at rank 30 when
+      // in the toolbar), then AI Agent (added by the AI plugin at rank 30 when
       // enabled), then Settings. The section header tile is CSS-collapsed.
       const tiles: ReadonlyArray<{ command: string; rank: number }> = [
         { command: LAUNCHER_SECTION_COMMAND, rank: -100 },

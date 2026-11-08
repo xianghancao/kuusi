@@ -17,6 +17,12 @@
       "type": "boolean",
       "default": true
     },
+    "useKuusiForAgent": {
+      "title": "AI Agent (.agent)",
+      "description": "Open .agent chat files with Kuusi AI Agent from the file browser. Off opens them in the plain Editor.",
+      "type": "boolean",
+      "default": true
+    },
     "cellBarColor": {
       "title": "Command-mode cell bar color",
       "description": "CSS hex color of the bar beside the selected notebook cell in command mode. Empty keeps JupyterLab's own color.",
@@ -65,18 +71,20 @@
       ]
     },
     "enableAiChat": {
-      "title": "Kuusi AI chat (experimental)",
-      "description": "Show the Kuusi AI chat in the Launcher and command palette. Off by default (experimental): chat with Claude via ACP and insert replies block-by-block.",
+      "title": "Kuusi AI Agent (experimental)",
+      "description": "Show Kuusi AI Agent in the Launcher and command palette. Off by default (experimental): talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block.",
       "type": "boolean",
       "default": false
     },
     "aiAgent": {
       "title": "Kuusi AI: default agent backend",
-      "description": "Which ACP agent a new chat starts on. 'claude' uses Claude Code (claude-agent-acp); 'cursor' uses Cursor (cursor-agent acp). Each agent must be installed and signed in. You can also switch the backend per chat from the chat toolbar.",
+      "description": "Which ACP agent a new chat starts on. 'claude' → claude-agent-acp; 'cursor' → cursor-agent acp; 'gemini' → gemini --acp; 'codex' → codex-acp. Each agent must be installed and signed in. You can also switch per chat from the input-bar picker.",
       "type": "string",
       "enum": [
         "claude",
-        "cursor"
+        "cursor",
+        "gemini",
+        "codex"
       ],
       "default": "claude"
     },
@@ -115,8 +123,16 @@
       "default": "auto"
     },
     "autosaveInterval": {
-      "title": "Auto-save interval (seconds)",
-      "description": "How often Kuusi auto-saves your open notebook, Markdown and AI chat (.agent) files, in seconds (10–60). A shorter interval loses less on a crash. Default 30.",
+      "title": "Notebook & Markdown auto-save interval (seconds)",
+      "description": "How often Kuusi auto-saves your open notebook and Markdown files, in seconds (10–60). Backed by JupyterLab's single document autosave timer, so notebook and Markdown share this one value. A shorter interval loses less on a crash. Default 30.",
+      "type": "number",
+      "minimum": 10,
+      "maximum": 60,
+      "default": 30
+    },
+    "aiAutosaveInterval": {
+      "title": "AI chat auto-save interval (seconds)",
+      "description": "How often Kuusi auto-saves the AI chat to its .agent file, in seconds (10–60). Independent of the notebook/Markdown interval. Default 30.",
       "type": "number",
       "minimum": 10,
       "maximum": 60,
@@ -140,6 +156,26 @@
       ],
       "default": "hover"
     },
+    "aiBlockBorder": {
+      "title": "Kuusi AI: reply block border",
+      "description": "Draw a border around each AI reply block that has a [+] insert button. Uses the insert button color (or the theme border when that color is empty). Off by default.",
+      "type": "boolean",
+      "default": false
+    },
+    "aiBlockShadow": {
+      "title": "Kuusi AI: reply block shadow",
+      "description": "Draw a soft shadow around each AI reply block that has a [+] insert button. Tinted with the insert button color when set. Off by default.",
+      "type": "boolean",
+      "default": false
+    },
+    "aiBlockRadius": {
+      "title": "Kuusi AI: reply block corner radius",
+      "description": "Corner radius of the AI reply block frame in pixels (0 = sharp, larger = rounder). Applies when the border and/or shadow is on. Default 6.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 24,
+      "default": 6
+    },
     "aiUserMsgStyle": {
       "title": "Kuusi AI: sent message style",
       "description": "Look of your sent message in the chat. 'terminal' (default) is a '>'-prefixed echo, left-aligned; 'bubble' is a right-aligned coloured bubble; 'plain' is just the text.",
@@ -153,9 +189,27 @@
     },
     "aiUserMsgColor": {
       "title": "Kuusi AI: sent message color",
-      "description": "CSS hex color of your sent message — the '>' marker (terminal) or the bubble background (bubble). Empty keeps the default accent.",
+      "description": "CSS hex color of your sent message — the message text and '>' marker (terminal / plain), or the bubble background (bubble). Empty keeps the theme defaults.",
       "type": "string",
       "default": ""
+    },
+    "aiStrongColor": {
+      "title": "Kuusi AI: bold text color",
+      "description": "CSS hex color for bold (**strong**) text in AI reply blocks. Empty inherits the body color.",
+      "type": "string",
+      "default": ""
+    },
+    "aiEmColor": {
+      "title": "Kuusi AI: italic text color",
+      "description": "CSS hex color for italic (*em*) text in AI reply blocks. Empty inherits the body color.",
+      "type": "string",
+      "default": ""
+    },
+    "aiShowTimestamps": {
+      "title": "Kuusi AI: show message timestamps",
+      "description": "Show the date and time above each user message and AI reply in the chat. On by default.",
+      "type": "boolean",
+      "default": true
     },
     "viewOrder": {
       "title": "View button order",

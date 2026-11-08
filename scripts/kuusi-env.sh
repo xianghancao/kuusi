@@ -1,9 +1,11 @@
 # Kuusi install/dev scripts — optional Python/Jupyter pin.
 #
-# By default nothing is pinned: the scripts use the `jupyter` on your PATH (so
-# activate the conda/venv that has JupyterLab first) and the Python that runs it.
-# To pin a specific environment, uncomment and edit, or set the variables for
-# one command:  KUUSI_PYTHON=... KUUSI_JUPYTER=... npm run jlab:install
+# Pin to the local conda env `py311` (Python 3.11). Kuusi AI needs
+# agent-client-protocol, which requires Python ≥ 3.10 — the base Anaconda
+# Python 3.9 cannot run it.
 #
-# export KUUSI_PYTHON="/path/to/env/bin/python"
-# export KUUSI_JUPYTER="/path/to/env/bin/jupyter"
+# Override for one command:
+#   KUUSI_PYTHON=... KUUSI_JUPYTER=... npm run jlab:install
+
+export KUUSI_PYTHON="/Users/hans/opt/anaconda3/envs/py311/bin/python"
+export KUUSI_JUPYTER="/Users/hans/opt/anaconda3/envs/py311/bin/jupyter"

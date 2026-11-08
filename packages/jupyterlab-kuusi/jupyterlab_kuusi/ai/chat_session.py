@@ -10,22 +10,44 @@ from __future__ import annotations
 import asyncio
 import mimetypes
 import os
+import shutil
 import time
 from typing import Any, Callable, Optional
 from uuid import uuid4
 
 try:  # package import (runtime) / flat import (standalone tests)
-    from .acp_bridge import AcpBridge
     from .agent_bundle import (append_message, init_working_dir, load, new_manifest, pack,
-                               read_conversation, read_manifest, set_session_id, unpack)
+                               peek_conversation, read_conversation, read_manifest,
+                               set_session_id, unpack)
     from .workspace_fs import list_files
 except ImportError:  # pragma: no cover
-    from acp_bridge import AcpBridge  # type: ignore[no-redef]
     from agent_bundle import (append_message, init_working_dir, load, new_manifest, pack,  # type: ignore[no-redef]
-                              read_conversation, read_manifest, set_session_id, unpack)
+                              peek_conversation, read_conversation, read_manifest,
+                              set_session_id, unpack)
     from workspace_fs import list_files  # type: ignore[no-redef]
 
+# `agent-client-protocol` (import name `acp`) needs Python ≥ 3.10. Keep the
+# websocket route alive without it so the UI can show a clear Connect error
+# instead of hanging on Connecting… when the package is missing.
+try:
+    from .acp_bridge import AcpBridge
+    _ACP_IMPORT_ERROR: Optional[BaseException] = None
+except ImportError as _acp_exc:  # pragma: no cover
+    try:
+        from acp_bridge import AcpBridge  # type: ignore[no-redef]
+        _ACP_IMPORT_ERROR = None
+    except ImportError:
+        AcpBridge = None  # type: ignore[misc, assignment]
+        _ACP_IMPORT_ERROR = _acp_exc
+
 Send = Callable[[dict], Any]
+
+_ACP_MISSING_MSG = (
+    "Kuusi AI needs the Python package `agent-client-protocol` "
+    "(import name `acp`) on Python 3.10+. "
+    "Your Jupyter server Python is too old or the package is not installed. "
+    "Install it into the same environment that runs `jupyter lab`, then restart."
+)
 
 
 def _mid() -> str:
@@ -52,14 +74,16 @@ class ChatSession:
         self._agent_path = agent_path
         self._title = title
         self._executable = executable or ["claude-agent-acp"]
+        # Unit tests inject a fake `spawn`; skip PATH probing in that case so a
+        # missing real binary does not fail the suite.
+        self._probe_path = spawn is None
         # The agent reads/writes the workspace with its own built-in tools; what it
         # may touch is governed at runtime by the interactive permission flow
         # (permission_request -> the user approves or denies each tool call).
-        kwargs: dict[str, Any] = dict(executable=executable, cwd=cwd,
-                                      permission_resolver=self._resolve_permission)
-        if spawn is not None:
-            kwargs["spawn"] = spawn
-        self._bridge = AcpBridge(self._on_event, **kwargs)
+        self._spawn = spawn
+        # Built lazily in _ensure_agent so a missing `acp` package still lets the
+        # session open (history / save) and report a clear agent_status error.
+        self._bridge: Any = None
         self._pending: dict[str, asyncio.Future] = {}
         self._asst_text: list[str] = []
         self._asst_thought: list[str] = []
@@ -67,45 +91,133 @@ class ChatSession:
         self._prompt_task: Optional[asyncio.Task] = None
         self._started = False
         self._agent_started = False
+        self._resume_session_id: Optional[str] = None
+
+    def _make_bridge(self) -> Any:
+        if AcpBridge is None:
+            raise RuntimeError(_ACP_MISSING_MSG) from _ACP_IMPORT_ERROR
+        kwargs: dict[str, Any] = dict(
+            executable=self._executable,
+            cwd=self._cwd,
+            permission_resolver=self._resolve_permission,
+        )
+        if self._spawn is not None:
+            kwargs["spawn"] = self._spawn
+        return AcpBridge(self._on_event, **kwargs)
 
     # -- lifecycle ---------------------------------------------------------- #
     async def start(self) -> None:
         # Resume an existing .agent if one is assigned and non-empty; else start fresh.
+        self._resume_session_id = None
         if self._agent_path and os.path.isfile(self._agent_path) and os.path.getsize(self._agent_path) > 0:
-            unpack(self._agent_path, self._working_dir)
+            # 1) Peek conversation from the ZIP and push history immediately so the
+            #    UI is not blank while a full unpack (artifacts on slow/iCloud disks)
+            #    runs. 2) Yield so Tornado can flush the websocket. 3) Unpack.
+            peeked: list = []
+            try:
+                peeked = peek_conversation(self._agent_path)
+            except Exception:  # noqa: BLE001 — fall through to unpack + read
+                peeked = []
+            if peeked:
+                self._send({"type": "history", "messages": peeked})
+                await asyncio.sleep(0)
+
+            await asyncio.to_thread(unpack, self._agent_path, self._working_dir)
             # If the bundle recorded a real agent session, ask the bridge to resume
-            # it so the model keeps its memory, not just the transcript we replay below.
+            # it so the model keeps its memory, not just the transcript we replay.
             resume_id = read_manifest(self._working_dir).get("agent_session_id")
             if resume_id:
-                self._bridge.set_resume_session_id(str(resume_id))
+                self._resume_session_id = str(resume_id)
+
+            if not peeked:
+                messages = read_conversation(self._working_dir).get("messages", [])
+                if messages:
+                    self._send({"type": "history", "messages": messages})
         else:
             init_working_dir(self._working_dir, manifest=new_manifest(title=self._title, status="ACTIVE"))
-        # Replay prior conversation to the frontend.
-        messages = read_conversation(self._working_dir).get("messages", [])
-        if messages:
-            self._send({"type": "history", "messages": messages})
         self._started = True
 
     async def _ensure_agent(self) -> None:
         """Spawn the agent lazily on first use, so browsing files doesn't start it."""
         if not self._agent_started:
+            binary = self._executable[0]
+            if AcpBridge is None:
+                self._send({
+                    "type": "agent_status",
+                    "available": False,
+                    "stopped": True,
+                    "binary": binary,
+                    "message": _ACP_MISSING_MSG,
+                })
+                self._send({"type": "error", "message": _ACP_MISSING_MSG})
+                raise RuntimeError(_ACP_MISSING_MSG)
+            # Proactive PATH check → sticky banner above the input (agent_status).
+            if self._probe_path and shutil.which(binary) is None:
+                self._send({
+                    "type": "agent_status",
+                    "available": False,
+                    "binary": binary,
+                })
+                raise FileNotFoundError(binary)
+            if self._bridge is None:
+                self._bridge = self._make_bridge()
+                if self._resume_session_id:
+                    self._bridge.set_resume_session_id(self._resume_session_id)
             try:
                 await self._bridge.__aenter__()
             except (FileNotFoundError, NotADirectoryError, PermissionError) as exc:
-                # The agent binary isn't installed / not on PATH. Surface a clear,
-                # actionable message instead of a silent failure or raw traceback.
-                binary = self._executable[0]
-                self._send({"type": "error", "message": (
-                    f"Could not start the AI agent '{binary}'. Check that it is "
-                    f"installed and on PATH, and that you are signed in "
-                    f"(e.g. run '{binary} login' in a terminal). [{exc}]")})
+                # Binary missing / not executable. Prefer the sticky input banner
+                # (agent_status) over a transcript error note.
+                self._send({
+                    "type": "agent_status",
+                    "available": False,
+                    "binary": binary,
+                    "message": str(exc),
+                })
                 raise
             self._agent_started = True
+            self._send({
+                "type": "agent_status",
+                "available": True,
+                "binary": binary,
+            })
             # Record the real ACP session id so a later open can resume this chat
             # (load_session), instead of starting the model with an empty context.
             sid = self._bridge.session_id
             if sid:
                 set_session_id(self._working_dir, str(sid))
+                self._resume_session_id = str(sid)
+
+    async def _stop_agent(self) -> None:
+        """Tear down the ACP subprocess; keep the Jupyter websocket / .agent file.
+
+        Used by the toolbar Connected → Connect control. Rebuilds the bridge so a
+        later start_agent / first prompt can spawn cleanly again.
+        """
+        if self._prompt_task is not None and not self._prompt_task.done():
+            self._prompt_task.cancel()
+            try:
+                await self._prompt_task
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                pass
+            self._prompt_task = None
+        if self._agent_started and self._bridge is not None:
+            try:
+                await self._bridge.__aexit__(None, None, None)
+            except Exception:  # noqa: BLE001 — still reset local state
+                pass
+            self._agent_started = False
+            # Carry the last ACP session id onto a fresh bridge so reconnect can resume.
+            resume = self._bridge.session_id
+            if resume:
+                self._resume_session_id = str(resume)
+            self._bridge = None
+        self._send({
+            "type": "agent_status",
+            "available": False,
+            "stopped": True,
+            "binary": self._executable[0],
+        })
 
     async def close(self) -> None:
         for fut in self._pending.values():
@@ -114,7 +226,7 @@ class ChatSession:
         self._pending.clear()
         if self._prompt_task is not None and not self._prompt_task.done():
             self._prompt_task.cancel()
-        if self._agent_started:
+        if self._agent_started and self._bridge is not None:
             await self._bridge.__aexit__(None, None, None)
         self._persist()
 
@@ -173,6 +285,26 @@ class ChatSession:
                             "silent": bool(msg.get("silent"))})
         elif action == "list_workspace":
             self._send({"type": "workspace_files", "files": list_files(self._cwd)})
+        elif action == "start_agent":
+            # Spawn the agent eagerly (on chat open) so it advertises its config
+            # options — model / mode / effort — and the UI can show them before the
+            # first prompt. Idempotent: _ensure_agent no-ops once started.
+            try:
+                await self._ensure_agent()
+            except (FileNotFoundError, NotADirectoryError, PermissionError):
+                # _ensure_agent already emitted agent_status (missing binary banner).
+                pass
+            except Exception as exc:  # noqa: BLE001 — keep toolbar from hanging on Connecting…
+                if not self._agent_started:
+                    self._send({
+                        "type": "agent_status",
+                        "available": False,
+                        "stopped": True,
+                        "binary": self._executable[0],
+                        "message": str(exc),
+                    })
+        elif action == "stop_agent":
+            await self._stop_agent()
 
     def _resolve_refs(self, raw: Any) -> list[dict]:
         """Turn workspace-relative ref paths into file:// resources under cwd.

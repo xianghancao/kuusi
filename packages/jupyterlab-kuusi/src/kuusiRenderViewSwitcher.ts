@@ -35,12 +35,9 @@ import {
   shouldUseKuusiForNotebook,
 } from "./defaultOpeners/defaultOpenersState";
 import {
-  isSingleDocumentMode,
-  splitState,
   SHOW_KUUSI_EDITOR_COMMAND,
   switcherOrigin,
   SWITCH_KUUSI_RENDER_VIEW_COMMAND,
-  TOGGLE_KUUSI_SPLIT_WORKSPACE_COMMAND,
 } from "./kuusiCommands";
 import {
   isRenderViewEnabled,
@@ -49,13 +46,6 @@ import {
 } from "./renderViewOrder";
 
 export const KUUSI_RENDER_VIEW_SWITCHER_ITEM = "kuusi-render-view-switcher";
-
-/** Two panes with a divider — the split toggle glyph. */
-const SPLIT_ICON_SVG =
-  '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" ' +
-  'stroke="currentColor" stroke-width="1.4" aria-hidden="true">' +
-  '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/>' +
-  '<line x1="8" y1="2.5" x2="8" y2="13.5"/></svg>';
 
 const switchersByDocument = new WeakMap<
   IDocumentWidget,
@@ -70,8 +60,6 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
 
   private _sourceButton: HTMLButtonElement | null = null;
 
-  private _splitButton: HTMLButtonElement;
-
   /** Where the highlight came from (set once, on the first sync). */
   private _fromKey: string | null | undefined;
 
@@ -84,10 +72,6 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
   private _sync: (() => void) | null = null;
 
   private _activeKey: ActiveKey | null = null;
-
-  private _getPath: (() => string) | null = null;
-
-  private _factory: string | null = null;
 
   private _resizeObserver: ResizeObserver | null = null;
 
@@ -111,28 +95,6 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
     this._group.appendChild(this._thumb);
 
     this.node.appendChild(this._group);
-
-    // Split toggle sits just outside the segmented pill: a separate control,
-    // not one of the view segments. It opens the complementary pane (editor ⇄
-    // view) or closes it. Hidden in single-document mode, which cannot split.
-    this._splitButton = document.createElement("button");
-    this._splitButton.type = "button";
-    this._splitButton.className = "jp-KuusiRenderViewSwitcher-split";
-    this._splitButton.setAttribute("aria-pressed", "false");
-    this._splitButton.innerHTML = SPLIT_ICON_SVG;
-    this._splitButton.addEventListener("click", () => {
-      const path = this._getPath?.();
-
-      if (!path) {
-        return;
-      }
-
-      void this._app.commands.execute(TOGGLE_KUUSI_SPLIT_WORKSPACE_COMMAND, {
-        path,
-        factory: this._factory ?? undefined,
-      });
-    });
-    this.node.appendChild(this._splitButton);
 
     // The thumb is measured, so it has to be measured again whenever the
     // buttons change size: a theme switch changes fonts and can briefly hide
@@ -184,8 +146,6 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
   ): void {
     this._buttons.clear();
     this._sourceButton = null;
-    this._getPath = getWorkspacePath;
-    this._factory = options.factory;
 
     while (this._group.childNodes.length > 1) {
       this._group.removeChild(this._group.lastChild!);
@@ -193,16 +153,18 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
 
     const trans = getKuusiBundle();
 
-    // The source segment leads the group, named after the document kind. It is
-    // how you get back to the editor from a view, and the first half of the
-    // unified Markdown/Notebook + views switch the user asked for.
+    // Leading "Editor" segment — back to the source pane. Named Editor (not
+    // Notebook/Markdown): the file type is already obvious; this only means
+    // "leave the render view". Needed in single-document mode, which has no tabs.
     const sourceButton = document.createElement("button");
     sourceButton.type = "button";
     sourceButton.className =
       "jp-KuusiRenderViewSwitcher-button jp-KuusiMarkdownViewSwitcher-button";
-    sourceButton.textContent =
-      options.kind === "notebook" ? trans.__("Notebook") : trans.__("Markdown");
-    sourceButton.title = sourceButton.textContent;
+    sourceButton.textContent = trans.__("Editor");
+    sourceButton.title =
+      options.kind === "notebook"
+        ? trans.__("Open the notebook editor")
+        : trans.__("Open the Markdown source editor");
     this._sourceButton = sourceButton;
     sourceButton.addEventListener("click", () => {
       const path = getWorkspacePath();
@@ -242,21 +204,7 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
       this._group.appendChild(button);
     });
 
-    this._syncSplitButton();
     this.syncActiveView(getActiveViewId());
-  }
-
-  /** Reflect whether this document is split, and hide the toggle when single-document mode can't split. */
-  private _syncSplitButton(): void {
-    const trans = getKuusiBundle();
-    this._splitButton.hidden = isSingleDocumentMode(this._app);
-    const path = this._getPath?.() ?? "";
-    const open = path ? splitState.isOpen(path) : false;
-    this._splitButton.classList.toggle("is-active", open);
-    this._splitButton.setAttribute("aria-pressed", open ? "true" : "false");
-    this._splitButton.title = open
-      ? trans.__("Close the second pane")
-      : trans.__("Split editor and view");
   }
 
   syncActiveView(viewId: KuusiRenderViewId | null): void {
@@ -280,7 +228,6 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
       this._sourceButton.setAttribute("aria-pressed", active ? "true" : "false");
     }
 
-    this._syncSplitButton();
     requestAnimationFrame(() => this._positionThumb(activeKey));
   }
 

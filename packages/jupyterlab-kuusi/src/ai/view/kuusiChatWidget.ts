@@ -11,7 +11,7 @@
 // stacking a new line per event.
 
 import { Widget } from "@lumino/widgets";
-import { MessageLoop } from "@lumino/messaging";
+import { Message, MessageLoop } from "@lumino/messaging";
 import { ServerConnection } from "@jupyterlab/services";
 import { URLExt } from "@jupyterlab/coreutils";
 import type { IRenderMimeRegistry } from "@jupyterlab/rendermime";
@@ -19,16 +19,17 @@ import type { IRenderMimeRegistry } from "@jupyterlab/rendermime";
 import { AiSessionClient, type AiEvent } from "../core/aiSessionClient";
 import { StreamingBlocks } from "../core/streamingBlocks";
 import { parseAIBlocks, type Block } from "../core/parseAIBlocks";
-import { formatUsage, type UsageCost } from "../core/formatUsage";
 import { ActiveDocTracker } from "./blockInsert";
 import { getAiDefaults } from "../aiDefaults";
-import { backendLabel, isKnownBackend } from "../aiBackends";
+import { AI_BACKENDS, backendIcon, backendLabel, isKnownBackend } from "../aiBackends";
 
 const MARKDOWN_MIME = "text/markdown";
 
 // The MIME the JupyterLab file browser puts on a Lumino drag: an array of the
 // dragged items' paths. (Private in @jupyterlab/filebrowser, so inlined here.)
 const CONTENTS_MIME = "application/x-jupyter-icontents";
+/** Notebook cell drag (from `@jupyterlab/notebook`); also carries `text/plain`. */
+const JUPYTER_CELL_MIME = "application/vnd.jupyter.cells";
 
 /** Minimal shape of a Lumino drag event — we only read the mime data and set the
  * drop action, so we avoid a hard dependency on @lumino/dragdrop's types. */
@@ -38,14 +39,120 @@ interface LuminoDragEvent extends Event {
   proposedAction: string;
 }
 
+/** A snippet dropped onto the input (cell / selection). Preview shows at most
+ * three lines; the full `body` is what gets sent with the prompt. */
+type PromptAttachment = {
+  id: string;
+  /** Workspace path for auto-@; empty when the source document is unknown. */
+  path: string;
+  body: string;
+  kind: "cell" | "selection" | "text";
+};
+
+const PREVIEW_LINES = 3;
+
+const previewAttachmentBody = (body: string): string => {
+  const lines = body.replace(/\r\n/g, "\n").split("\n");
+  if (lines.length <= PREVIEW_LINES) {
+    return lines.join("\n");
+  }
+  return `${lines.slice(0, PREVIEW_LINES).join("\n")}\n…`;
+};
+
 /** Spinner frames and cadence of the status line under the transcript. */
 const SPIN_FRAMES = ["·", "✢", "✳", "∗", "✻", "✽"];
 const SPIN_MS = 140;
+
+/** Toolbar connect control: idle → Connect, connecting → Connecting…, connected → Connected. */
+type AgentConnectionState = "idle" | "connecting" | "connected";
+
+/** Give up on Connecting… if the server never answers (missing route / hung ACP). */
+const CONNECT_TIMEOUT_MS = 20000;
 
 /** How far from the bottom still counts as "following the stream" (px). */
 const FOLLOW_SLACK = 60;
 
 const INSERT_TITLE = "Insert this block into the active document";
+const COPY_TITLE = "Copy this block as Markdown";
+const SOURCE_TITLE = "Show Markdown source";
+const SOURCE_TITLE_ON = "Show rendered Markdown";
+
+/** Remember whether the session drawer above the input is expanded. */
+const DRAWER_EXPANDED_KEY = "kuusi-ai-drawer-expanded";
+/** Which drawer sections are collapsed (body hidden). */
+const DRAWER_COLLAPSED_KEY = "kuusi-ai-drawer-collapsed";
+
+type DrawerSectionId = "session" | "skills" | "apps" | "activity";
+
+/** Config ids shown on the Ready bar (right of status). */
+const DRAWER_META_IDS = ["mode", "model", "effort"] as const;
+
+const DEFAULT_DRAWER_COLLAPSED: Record<DrawerSectionId, boolean> = {
+  session: false,
+  skills: false,
+  apps: false,
+  activity: false,
+};
+
+const DRAWER_SECTION_LABEL: Record<DrawerSectionId, string> = {
+  session: "Session",
+  skills: "Skills",
+  apps: "Apps",
+  activity: "Activity",
+};
+
+/** Normalize an ACP command name to `/skill` form for the button + insert. */
+const skillSlashName = (raw: string): string => {
+  const name = raw.trim();
+  if (!name) {
+    return "";
+  }
+  return name.startsWith("/") ? name : `/${name}`;
+};
+
+const readDrawerExpanded = (): boolean => {
+  try {
+    return window.localStorage.getItem(DRAWER_EXPANDED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+const writeDrawerExpanded = (expanded: boolean): void => {
+  try {
+    window.localStorage.setItem(DRAWER_EXPANDED_KEY, expanded ? "1" : "0");
+  } catch {
+    // private mode / blocked storage — ignore
+  }
+};
+
+const readDrawerCollapsed = (): Record<DrawerSectionId, boolean> => {
+  try {
+    const raw = window.localStorage.getItem(DRAWER_COLLAPSED_KEY);
+    if (!raw) {
+      return { ...DEFAULT_DRAWER_COLLAPSED };
+    }
+    const parsed = JSON.parse(raw) as Partial<Record<DrawerSectionId, boolean>>;
+    return {
+      session: parsed.session === true,
+      skills: parsed.skills === true,
+      apps: parsed.apps === true,
+      activity: parsed.activity === true,
+    };
+  } catch {
+    return { ...DEFAULT_DRAWER_COLLAPSED };
+  }
+};
+
+const writeDrawerCollapsed = (
+  collapsed: Record<DrawerSectionId, boolean>,
+): void => {
+  try {
+    window.localStorage.setItem(DRAWER_COLLAPSED_KEY, JSON.stringify(collapsed));
+  } catch {
+    // private mode / blocked storage — ignore
+  }
+};
 
 /** A block already on screen. `raw` is the current source (the [+] payload) and
  * `seq` discards async renders that a newer delta has superseded. */
@@ -54,6 +161,9 @@ interface RenderedBlock {
   wrap: HTMLElement;
   body: HTMLElement;
   seq: number;
+  /** When true, `body` shows the Markdown source instead of the rendered HTML. */
+  showingSource: boolean;
+  sourceBtn: HTMLButtonElement;
 }
 
 /** A run of assistant prose. One per uninterrupted stretch of `text` events, so
@@ -99,12 +209,47 @@ const TOOL_STATUS: Record<string, string> = {
 const COPY_SKIP = new Set(["BUTTON", "SUMMARY"]);
 const COPY_SKIP_CLASS = [
   "jp-KuusiAi-insert",
+  "jp-KuusiAi-blockBtn",
+  "jp-KuusiAi-blockActions",
   "jp-KuusiAi-activityHead",
   "jp-KuusiAi-tool",
   "jp-KuusiAi-toolDetail",
   "jp-KuusiAi-note",
+  "jp-KuusiAi-time",
   "jp-InternalAnchorLink", // the "¶" heading anchor rendermime adds
 ];
+
+/** Format a message timestamp for the chat transcript (date + time).
+ * Accepts Unix seconds (`.agent` / Python `time.time()`) or milliseconds. */
+const formatAiTimestamp = (raw: number): string => {
+  if (!Number.isFinite(raw)) {
+    return "";
+  }
+  const ms = raw > 1e12 ? raw : raw * 1000;
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const readMessageTimestamp = (m: Record<string, unknown>): number | undefined => {
+  const t = m.timestamp;
+  if (typeof t === "number" && Number.isFinite(t)) {
+    return t;
+  }
+  if (typeof t === "string" && t.trim()) {
+    const n = Number(t);
+    return Number.isFinite(n) ? n : undefined;
+  }
+  return undefined;
+};
 
 const codeLang = (code: Element): string => {
   const cls = code.getAttribute("class") ?? "";
@@ -265,13 +410,58 @@ export class KuusiChatWidget extends Widget {
   private _agentId: string = getAiDefaults().agent;
   private _defaultsApplied = false;
   private readonly _log: HTMLElement;
+  private readonly _searchBar: HTMLElement;
+  private readonly _searchInput: HTMLInputElement;
+  private readonly _searchMeta: HTMLElement;
+  private _searchOpen = false;
+  private _searchHits: HTMLElement[] = [];
+  private _searchIndex = -1;
+  private _searchRefreshTimer: number | null = null;
+  private readonly _drawer: HTMLElement;
+  private readonly _drawerToggle: HTMLButtonElement;
+  private readonly _drawerBody: HTMLElement;
   private readonly _statusEl: HTMLElement;
-  private readonly _usageEl: HTMLElement;
+  private readonly _drawerMetaEl: HTMLElement;
   private readonly _controlsEl: HTMLElement;
+  private readonly _activityListEl: HTMLElement;
+  private _sessionEmptyEl!: HTMLElement;
+  private _drawerCollapsed: Record<DrawerSectionId, boolean> =
+    readDrawerCollapsed();
+  private readonly _drawerSections = new Map<
+    DrawerSectionId,
+    {
+      el: HTMLElement;
+      body: HTMLElement;
+      title: HTMLElement;
+      caret: HTMLElement;
+      head: HTMLButtonElement;
+    }
+  >();
+  private _skillsBody!: HTMLElement;
+  private _skillsEmptyEl!: HTMLElement;
+  private _skillsListEl!: HTMLElement;
   private readonly _selects = new Map<string, HTMLSelectElement>();
   private readonly _input: HTMLTextAreaElement;
   private _sendBtn!: HTMLButtonElement;
   private _inputBar!: HTMLElement;
+  private _attachmentsEl!: HTMLElement;
+  private _attachments: PromptAttachment[] = [];
+  private _drawerExpanded = false;
+  private readonly _activityLines: string[] = [];
+  /** After opening a `.agent`, keep pinning the log to the bottom until history
+   * Markdown finishes rendering (and once more when the tab becomes visible). */
+  private _scrollBottomPending = false;
+  /** Start ACP only after history (or a short fallback) so open is not blank. */
+  private _pendingAutostart = false;
+  private _autostartTimer: number | null = null;
+  /** Sticky boxed notice above the input when the selected agent is missing. */
+  private _agentBanner!: HTMLElement;
+  private readonly _openAgentGuide?: (agentId?: string) => void;
+  // Backend switcher: a logo button at the left of the input bar with a pop-up
+  // (upward) menu of the available agents.
+  private _backendBtn!: HTMLButtonElement;
+  private _backendMenu!: HTMLElement;
+  private _onDocPointer: ((ev: PointerEvent) => void) | null = null;
   // Workspace files for @-mention autocomplete + drag-drop reference validation.
   private _workspaceFiles: string[] = [];
   private _atMenu: HTMLElement | null = null;
@@ -286,7 +476,13 @@ export class KuusiChatWidget extends Widget {
   private _part: TextPart | null = null;
   private _activity: ActivityGroup | null = null;
   private _turnActivities: ActivityGroup[] = [];
+  /** One timestamp per assistant turn (thinking / tools / prose share it). */
+  private _assistantStampShown = false;
   private _client: AiSessionClient | null = null;
+  private _connectionState: AgentConnectionState = "idle";
+  private _connectBtn: HTMLButtonElement | null = null;
+  private _connectTimer: number | null = null;
+  private _emptyEl: HTMLElement | null = null;
   private _busy = false;
   private _busyStart = 0;
   private _spinFrame = 0;
@@ -303,13 +499,16 @@ export class KuusiChatWidget extends Widget {
     rendermime: IRenderMimeRegistry;
     title?: string;
     agentPath?: string;
+    /** Opens the in-app “Add an agent” guide (install Claude / Cursor / Gemini / Codex). */
+    openAgentGuide?: (agentId?: string) => void;
   }) {
     super();
     this._docTracker = options.docTracker;
     this._rendermime = options.rendermime;
     this._agentPath = options.agentPath;
+    this._openAgentGuide = options.openAgentGuide;
     this.addClass("jp-KuusiAi");
-    this.title.label = options.title ?? "Kuusi AI";
+    this.title.label = options.title ?? "Kuusi AI Agent";
     this.title.closable = true;
 
     this._log = document.createElement("div");
@@ -317,24 +516,164 @@ export class KuusiChatWidget extends Widget {
     // Copying a selection in the transcript yields the Markdown source of the
     // blocks it touches, not the rendered text.
     this._log.addEventListener("copy", (ev) => this._onCopy(ev));
+    this._emptyEl = document.createElement("div");
+    this._emptyEl.className = "jp-KuusiAi-empty";
+    this._emptyEl.innerHTML =
+      `<div class="jp-KuusiAi-emptyTitle">Kuusi AI Agent</div>` +
+      `<div class="jp-KuusiAi-emptyBody">Ask Claude, Cursor, Gemini, or Codex about this workspace. ` +
+      `Replies arrive as Markdown blocks you can insert into the open document.</div>` +
+      `<div class="jp-KuusiAi-emptyLoading" hidden>Loading conversation…</div>`;
+    this._log.appendChild(this._emptyEl);
+
+    // Find bar (toggled from the document toolbar Search button).
+    this._searchBar = document.createElement("div");
+    this._searchBar.className = "jp-KuusiAi-searchBar";
+    this._searchBar.hidden = true;
+    this._searchBar.setAttribute("role", "search");
+    this._searchInput = document.createElement("input");
+    this._searchInput.type = "search";
+    this._searchInput.className = "jp-KuusiAi-searchInput";
+    this._searchInput.placeholder = "Search conversation…";
+    this._searchInput.setAttribute("aria-label", "Search conversation history");
+    this._searchInput.autocomplete = "off";
+    this._searchInput.spellcheck = false;
+    this._searchInput.addEventListener("input", () => this._applySearch());
+    this._searchInput.addEventListener("keydown", (ev) => this._onSearchKey(ev));
+    this._searchMeta = document.createElement("span");
+    this._searchMeta.className = "jp-KuusiAi-searchMeta";
+    this._searchMeta.textContent = "";
+    const prevBtn = document.createElement("button");
+    prevBtn.type = "button";
+    prevBtn.className = "jp-KuusiAi-searchNav";
+    prevBtn.textContent = "‹";
+    prevBtn.title = "Previous match";
+    prevBtn.setAttribute("aria-label", "Previous match");
+    prevBtn.addEventListener("click", () => this._stepSearch(-1));
+    const nextBtn = document.createElement("button");
+    nextBtn.type = "button";
+    nextBtn.className = "jp-KuusiAi-searchNav";
+    nextBtn.textContent = "›";
+    nextBtn.title = "Next match";
+    nextBtn.setAttribute("aria-label", "Next match");
+    nextBtn.addEventListener("click", () => this._stepSearch(1));
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "jp-KuusiAi-searchClose";
+    closeBtn.textContent = "×";
+    closeBtn.title = "Close search";
+    closeBtn.setAttribute("aria-label", "Close search");
+    closeBtn.addEventListener("click", () => this.toggleSearch(false));
+    this._searchBar.append(
+      this._searchInput,
+      prevBtn,
+      nextBtn,
+      this._searchMeta,
+      closeBtn,
+    );
 
     this._statusEl = document.createElement("div");
     this._statusEl.className = "jp-KuusiAi-status";
+    this._statusEl.textContent = "Ready";
 
-    this._usageEl = document.createElement("div");
-    this._usageEl.className = "jp-KuusiAi-usage";
+    this._drawerMetaEl = document.createElement("div");
+    this._drawerMetaEl.className = "jp-KuusiAi-drawerMeta";
+    this._drawerMetaEl.hidden = true;
+    this._drawerMetaEl.setAttribute("aria-hidden", "true");
 
     this._controlsEl = document.createElement("div");
     this._controlsEl.className = "jp-KuusiAi-controls";
 
+    this._activityListEl = document.createElement("div");
+    this._activityListEl.className = "jp-KuusiAi-drawerActivity";
+
+    this._drawer = document.createElement("div");
+    this._drawer.className = "jp-KuusiAi-drawer";
+    this._drawerToggle = document.createElement("button");
+    this._drawerToggle.type = "button";
+    this._drawerToggle.className = "jp-KuusiAi-drawerSummary";
+    this._drawerToggle.setAttribute("aria-expanded", "false");
+    const caret = document.createElement("span");
+    caret.className = "jp-KuusiAi-drawerCaret";
+    caret.setAttribute("aria-hidden", "true");
+    caret.textContent = "▸";
+    this._drawerToggle.append(this._statusEl, this._drawerMetaEl, caret);
+    this._drawerToggle.addEventListener("click", () => {
+      this._setDrawerExpanded(!this._drawerExpanded);
+    });
+
+    this._drawerBody = document.createElement("div");
+    this._drawerBody.className = "jp-KuusiAi-drawerBody";
+    this._drawerBody.hidden = true;
+
+    const sessionSection = this._makeDrawerSection(
+      "session",
+      "Mode and model for this chat",
+    );
+    sessionSection.body.append(this._controlsEl);
+    this._sessionEmptyEl = document.createElement("p");
+    this._sessionEmptyEl.className = "jp-KuusiAi-drawerPlaceholder";
+    this._sessionEmptyEl.textContent =
+      "Connect an agent to see mode and model options.";
+    sessionSection.body.append(this._sessionEmptyEl);
+
+    const skillsSection = this._makeDrawerSection(
+      "skills",
+      "Slash skills reported by the connected agent — click to insert into the input",
+    );
+    this._skillsBody = skillsSection.body;
+    this._skillsEmptyEl = document.createElement("p");
+    this._skillsEmptyEl.className = "jp-KuusiAi-drawerPlaceholder";
+    this._skillsEmptyEl.textContent = "Not reported by this agent yet.";
+    this._skillsListEl = document.createElement("div");
+    this._skillsListEl.className = "jp-KuusiAi-skillList";
+    this._skillsListEl.hidden = true;
+    this._skillsBody.append(this._skillsEmptyEl, this._skillsListEl);
+    this._updateSkillsSectionTitle();
+
+    const appsSection = this._makeDrawerSection(
+      "apps",
+      "MCP tools and connected apps",
+    );
+    const appsPh = document.createElement("p");
+    appsPh.className = "jp-KuusiAi-drawerPlaceholder";
+    appsPh.textContent = "MCP / app connections will appear here.";
+    appsSection.body.append(appsPh);
+
+    const activitySection = this._makeDrawerSection(
+      "activity",
+      "Tool calls in this session",
+    );
+    activitySection.body.append(this._activityListEl);
+    this._renderActivityList();
+
+    this._drawerBody.append(
+      sessionSection.el,
+      skillsSection.el,
+      appsSection.el,
+      activitySection.el,
+    );
+    this._drawer.append(this._drawerToggle, this._drawerBody);
+    this._setDrawerExpanded(readDrawerExpanded());
+
     const bar = document.createElement("div");
     bar.className = "jp-KuusiAi-inputBar";
     this._inputBar = bar;
-    // Drag a file from the file browser onto the input to reference it (Lumino
-    // drag-drop, not native dnd — the file browser uses Lumino's Drag).
+    // Drag a file / notebook cell (Lumino) or a text selection (native) onto the
+    // input to attach it. File-browser drops become @paths; cell/selection drops
+    // become attachment chips (preview ≤3 lines, full text sent on Send).
     bar.addEventListener("lm-dragenter", (ev) => this._onDragOver(ev));
     bar.addEventListener("lm-dragover", (ev) => this._onDragOver(ev));
+    bar.addEventListener("lm-dragleave", (ev) => this._onDragLeave(ev));
     bar.addEventListener("lm-drop", (ev) => this._onDrop(ev));
+    bar.addEventListener("dragenter", (ev) => this._onNativeDragOver(ev));
+    bar.addEventListener("dragover", (ev) => this._onNativeDragOver(ev));
+    bar.addEventListener("dragleave", (ev) => this._onNativeDragLeave(ev));
+    bar.addEventListener("drop", (ev) => this._onNativeDrop(ev));
+
+    this._attachmentsEl = document.createElement("div");
+    this._attachmentsEl.className = "jp-KuusiAi-attachments";
+    this._attachmentsEl.hidden = true;
+
     this._input = document.createElement("textarea");
     this._input.className = "jp-KuusiAi-input";
     this._input.rows = 2;
@@ -360,15 +699,291 @@ export class KuusiChatWidget extends Widget {
     this._sendBtn.className = "jp-KuusiAi-send";
     this._sendBtn.textContent = "Send";
     this._sendBtn.addEventListener("click", () => this._onSendButton());
-    bar.append(this._input, this._sendBtn);
+
+    // Backend switcher (left of the input): a logo button that opens an upward
+    // menu of the available agents.
+    this._backendBtn = document.createElement("button");
+    this._backendBtn.type = "button";
+    this._backendBtn.className = "jp-KuusiAi-backendBtn";
+    this._backendBtn.setAttribute("aria-haspopup", "menu");
+    this._backendBtn.setAttribute("aria-expanded", "false");
+    this._backendBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (this._backendMenu.hidden) {
+        this._openBackendMenu();
+      } else {
+        this._closeBackendMenu();
+      }
+    });
+    this._backendMenu = document.createElement("div");
+    this._backendMenu.className = "jp-KuusiAi-backendMenu";
+    this._backendMenu.setAttribute("role", "menu");
+    this._backendMenu.hidden = true;
+    this._renderBackendButton();
+
+    const row = document.createElement("div");
+    row.className = "jp-KuusiAi-inputRow";
+    row.append(this._backendBtn, this._input, this._sendBtn);
+    bar.append(this._attachmentsEl, row, this._backendMenu);
+
+    this._agentBanner = document.createElement("div");
+    this._agentBanner.className = "jp-KuusiAi-agentBanner";
+    this._agentBanner.hidden = true;
+    this._agentBanner.setAttribute("role", "status");
 
     this.node.append(
+      this._searchBar,
       this._log,
-      this._statusEl,
-      this._usageEl,
-      this._controlsEl,
+      this._drawer,
+      this._agentBanner,
       bar,
     );
+
+    // ⌘/Ctrl+F opens conversation search when this chat has focus.
+    this.node.addEventListener("keydown", (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "f") {
+        ev.preventDefault();
+        this.toggleSearch(true);
+      }
+    });
+  }
+
+  /** Show or hide the conversation find bar (toolbar Search / Esc / ⌘F). */
+  toggleSearch(force?: boolean): void {
+    const open = force ?? !this._searchOpen;
+    this._searchOpen = open;
+    this._searchBar.hidden = !open;
+    if (!open) {
+      if (this._searchRefreshTimer !== null) {
+        window.clearTimeout(this._searchRefreshTimer);
+        this._searchRefreshTimer = null;
+      }
+      this._searchInput.value = "";
+      this._clearSearchHighlights();
+      this._searchMeta.textContent = "";
+      return;
+    }
+    this._searchInput.focus();
+    this._searchInput.select();
+    this._applySearch();
+  }
+
+  private _sectionLabel(id: DrawerSectionId): string {
+    if (id === "skills") {
+      return `${backendLabel(this._agentId)} Skills`;
+    }
+    return DRAWER_SECTION_LABEL[id];
+  }
+
+  private _updateSkillsSectionTitle(): void {
+    const entry = this._drawerSections.get("skills");
+    if (!entry) {
+      return;
+    }
+    const label = this._sectionLabel("skills");
+    entry.title.textContent = label;
+    entry.head.setAttribute(
+      "aria-label",
+      this._drawerCollapsed.skills
+        ? `Expand ${label}`
+        : `Collapse ${label}`,
+    );
+  }
+
+  private _makeDrawerSection(
+    id: DrawerSectionId,
+    hint: string,
+  ): { el: HTMLElement; body: HTMLElement } {
+    const el = document.createElement("section");
+    el.className = "jp-KuusiAi-drawerSection";
+    el.dataset.section = id;
+
+    const head = document.createElement("button");
+    head.type = "button";
+    head.className = "jp-KuusiAi-drawerSectionHead";
+    head.title = hint;
+
+    const title = document.createElement("span");
+    title.className = "jp-KuusiAi-drawerSectionTitle";
+    const label = this._sectionLabel(id);
+    title.textContent = label;
+
+    const caret = document.createElement("span");
+    caret.className = "jp-KuusiAi-drawerSectionCaret";
+    caret.setAttribute("aria-hidden", "true");
+
+    head.append(title, caret);
+    head.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this._setDrawerSectionCollapsed(id, !this._drawerCollapsed[id]);
+    });
+
+    const body = document.createElement("div");
+    body.className = "jp-KuusiAi-drawerSectionBody";
+    el.append(head, body);
+    this._drawerSections.set(id, { el, body, title, caret, head });
+    this._applyDrawerSectionCollapsed(id);
+    return { el, body };
+  }
+
+  private _setDrawerSectionCollapsed(
+    id: DrawerSectionId,
+    collapsed: boolean,
+  ): void {
+    this._drawerCollapsed = { ...this._drawerCollapsed, [id]: collapsed };
+    writeDrawerCollapsed(this._drawerCollapsed);
+    this._applyDrawerSectionCollapsed(id);
+  }
+
+  private _applyDrawerSectionCollapsed(id: DrawerSectionId): void {
+    const entry = this._drawerSections.get(id);
+    if (!entry) {
+      return;
+    }
+    const collapsed = this._drawerCollapsed[id] === true;
+    entry.el.classList.toggle("is-collapsed", collapsed);
+    entry.body.hidden = collapsed;
+    entry.caret.textContent = collapsed ? "▸" : "▾";
+    entry.head.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    const label = this._sectionLabel(id);
+    entry.head.setAttribute(
+      "aria-label",
+      collapsed ? `Expand ${label}` : `Collapse ${label}`,
+    );
+  }
+
+  /** Mode / model / effort on the Ready bar (right of status). */
+  private _updateDrawerMeta(): void {
+    const parts: string[] = [];
+    for (const id of DRAWER_META_IDS) {
+      const select = this._selects.get(id);
+      if (!select || !select.value) {
+        continue;
+      }
+      const opt = select.selectedOptions[0];
+      const label = (opt?.textContent || select.value).trim();
+      if (label) {
+        parts.push(label);
+      }
+    }
+    if (parts.length === 0) {
+      this._drawerMetaEl.hidden = true;
+      this._drawerMetaEl.textContent = "";
+      this._drawerMetaEl.removeAttribute("title");
+      return;
+    }
+    this._drawerMetaEl.hidden = false;
+    this._drawerMetaEl.textContent = parts.join(" · ");
+    this._drawerMetaEl.title = parts.join(" · ");
+  }
+
+  private _renderSkills(raw: unknown): void {
+    const items: Array<{ name: string; description: string }> = [];
+    if (Array.isArray(raw)) {
+      for (const entry of raw) {
+        if (typeof entry === "string") {
+          const name = skillSlashName(entry);
+          if (name) {
+            items.push({ name, description: "" });
+          }
+          continue;
+        }
+        if (!entry || typeof entry !== "object") {
+          continue;
+        }
+        const rec = entry as Record<string, unknown>;
+        const name = skillSlashName(String(rec.name ?? ""));
+        if (!name) {
+          continue;
+        }
+        items.push({
+          name,
+          description: String(rec.description ?? "").trim(),
+        });
+      }
+    }
+
+    this._skillsListEl.replaceChildren();
+    if (items.length === 0) {
+      this._skillsEmptyEl.hidden = false;
+      this._skillsEmptyEl.textContent = "Not reported by this agent yet.";
+      this._skillsListEl.hidden = true;
+      return;
+    }
+
+    this._skillsEmptyEl.hidden = true;
+    this._skillsListEl.hidden = false;
+    for (const item of items) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "jp-KuusiAi-skillRow";
+      const tip = item.description
+        ? `${item.name} — ${item.description}`
+        : `Insert ${item.name} into the input`;
+      btn.title = tip;
+      btn.setAttribute("aria-label", tip);
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "jp-KuusiAi-skillName";
+      nameEl.textContent = item.name;
+
+      const descEl = document.createElement("span");
+      descEl.className = "jp-KuusiAi-skillDesc";
+      descEl.textContent = item.description || "—";
+
+      btn.append(nameEl, descEl);
+      btn.addEventListener("click", () => {
+        this._insertAtCursor(`${item.name} `);
+        this._input.focus();
+        this._onInput();
+      });
+      this._skillsListEl.append(btn);
+    }
+  }
+
+  private _setDrawerExpanded(expanded: boolean): void {
+    this._drawerExpanded = expanded;
+    this._drawer.classList.toggle("is-expanded", expanded);
+    this._drawerBody.hidden = !expanded;
+    this._drawerToggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+    const caret = this._drawerToggle.querySelector(".jp-KuusiAi-drawerCaret");
+    if (caret) {
+      caret.textContent = expanded ? "▾" : "▸";
+    }
+    writeDrawerExpanded(expanded);
+  }
+
+  private _renderActivityList(): void {
+    this._activityListEl.replaceChildren();
+    if (this._activityLines.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "jp-KuusiAi-drawerPlaceholder";
+      empty.textContent = "No tool activity in this session yet.";
+      this._activityListEl.append(empty);
+      return;
+    }
+    const list = document.createElement("ul");
+    list.className = "jp-KuusiAi-drawerActivityList";
+    // Newest first — easier to scan what just happened.
+    for (let i = this._activityLines.length - 1; i >= 0; i -= 1) {
+      const li = document.createElement("li");
+      li.textContent = this._activityLines[i];
+      list.append(li);
+    }
+    this._activityListEl.append(list);
+  }
+
+  private _pushActivity(line: string): void {
+    const text = line.trim();
+    if (!text) {
+      return;
+    }
+    this._activityLines.push(text);
+    if (this._activityLines.length > 40) {
+      this._activityLines.shift();
+    }
+    this._renderActivityList();
   }
 
   /** Save the conversation to its .agent file (called from the document toolbar). */
@@ -376,12 +991,67 @@ export class KuusiChatWidget extends Widget {
     this._ensureClient().save();
   }
 
-  /** The ACP backend id this chat is currently on (for the toolbar picker). */
+  /** The ACP backend id this chat is currently on. */
   get backend(): string {
     return this._agentId;
   }
 
-  /** Switch this chat to a different ACP backend (from the toolbar picker).
+  /** Paint the switcher button with the current agent's mark. */
+  private _renderBackendButton(): void {
+    this._backendBtn.innerHTML =
+      `${backendIcon(this._agentId)}<span class="jp-KuusiAi-backendCaret" aria-hidden="true">▴</span>`;
+    this._backendBtn.title = `Agent: ${backendLabel(this._agentId)} — click to switch`;
+    this._backendBtn.setAttribute("aria-label", `AI agent: ${backendLabel(this._agentId)}`);
+  }
+
+  /** Open the upward pop-up menu of available agents. */
+  private _openBackendMenu(): void {
+    this._backendMenu.replaceChildren();
+    for (const b of AI_BACKENDS) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "jp-KuusiAi-backendItem";
+      item.setAttribute("role", "menuitemradio");
+      const active = b.id === this._agentId;
+      item.setAttribute("aria-checked", active ? "true" : "false");
+      item.classList.toggle("is-active", active);
+      const icon = document.createElement("span");
+      icon.className = "jp-KuusiAi-backendItemIcon";
+      icon.innerHTML = b.icon;
+      const label = document.createElement("span");
+      label.className = "jp-KuusiAi-backendItemLabel";
+      label.textContent = b.label;
+      item.append(icon, label);
+      item.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        this._closeBackendMenu();
+        this.switchBackend(b.id);
+      });
+      this._backendMenu.append(item);
+    }
+    this._backendMenu.hidden = false;
+    this._backendBtn.setAttribute("aria-expanded", "true");
+    // Close on any pointer down outside the menu/button (capture phase so it runs
+    // before the target's own handlers).
+    this._onDocPointer = (ev: PointerEvent) => {
+      const t = ev.target as Node;
+      if (!this._backendMenu.contains(t) && !this._backendBtn.contains(t)) {
+        this._closeBackendMenu();
+      }
+    };
+    document.addEventListener("pointerdown", this._onDocPointer, true);
+  }
+
+  private _closeBackendMenu(): void {
+    this._backendMenu.hidden = true;
+    this._backendBtn.setAttribute("aria-expanded", "false");
+    if (this._onDocPointer) {
+      document.removeEventListener("pointerdown", this._onDocPointer, true);
+      this._onDocPointer = null;
+    }
+  }
+
+  /** Switch this chat to a different ACP backend (from the input-bar picker).
    * Cross-agent session resume is meaningless, so this starts a fresh session:
    * the current client is torn down and the transcript / controls are cleared. */
   switchBackend(id: string): void {
@@ -392,38 +1062,308 @@ export class KuusiChatWidget extends Widget {
       window.clearTimeout(this._autosaveTimer);
       this._autosaveTimer = null;
     }
+    if (this._autostartTimer !== null) {
+      window.clearTimeout(this._autostartTimer);
+      this._autostartTimer = null;
+    }
+    this._pendingAutostart = false;
     this._client?.close();
     this._client = null;
     this._setBusy(false);
     // Reset per-session UI and parse state so nothing from the old agent leaks in.
     this._log.replaceChildren();
+    if (this._emptyEl) {
+      this._log.appendChild(this._emptyEl);
+      this._emptyEl.hidden = false;
+    }
     this._controlsEl.replaceChildren();
     this._selects.clear();
-    this._usageEl.replaceChildren();
+    this._sessionEmptyEl.hidden = false;
+    this._activityLines.length = 0;
+    this._renderActivityList();
+    this._renderSkills([]);
     this._tools.clear();
     this._part = null;
     this._activity = null;
     this._turnActivities = [];
+    this._assistantStampShown = false;
     this._dirty = false;
     this._defaultsApplied = false;
     this._agentId = id;
+    this._renderBackendButton();
+    this._updateSkillsSectionTitle();
+    this._updateDrawerMeta();
+    this._setAgentBanner(null);
+    this._setConnectionState("idle");
     this._note(`Switched to ${backendLabel(id)} — new conversation.`, "↻");
     this._ensureClient();
+  }
+
+  private _onSearchKey(ev: KeyboardEvent): void {
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      this.toggleSearch(false);
+      return;
+    }
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      this._stepSearch(ev.shiftKey ? -1 : 1);
+    }
+  }
+
+  /** Re-run find after the transcript DOM changes (debounced for streaming). */
+  private _scheduleSearchRefresh(): void {
+    if (!this._searchOpen || !this._searchInput.value.trim()) {
+      return;
+    }
+    if (this._searchRefreshTimer !== null) {
+      window.clearTimeout(this._searchRefreshTimer);
+    }
+    this._searchRefreshTimer = window.setTimeout(() => {
+      this._searchRefreshTimer = null;
+      this._applySearch();
+    }, 180);
+  }
+
+  private _clearSearchHighlights(): void {
+    this._log.classList.remove("is-searching");
+    this._log
+      .querySelectorAll(".is-search-match")
+      .forEach((el) => el.classList.remove("is-search-match"));
+    this._log.querySelectorAll("mark.jp-KuusiAi-searchHit").forEach((mark) => {
+      const parent = mark.parentNode;
+      if (!parent) {
+        return;
+      }
+      while (mark.firstChild) {
+        parent.insertBefore(mark.firstChild, mark);
+      }
+      mark.remove();
+      if (parent instanceof HTMLElement) {
+        parent.normalize();
+      }
+    });
+    this._searchHits = [];
+    this._searchIndex = -1;
+  }
+
+  /** Wrap case-insensitive matches in `root`'s text nodes; return the marks. */
+  private _highlightQuery(root: HTMLElement, query: string): HTMLElement[] {
+    const q = query.toLowerCase();
+    if (!q) {
+      return [];
+    }
+    const texts: Text[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      const text = node as Text;
+      const value = text.nodeValue;
+      if (!value || !value.toLowerCase().includes(q)) {
+        continue;
+      }
+      const parent = text.parentElement;
+      if (
+        !parent ||
+        parent.closest(
+          "button, .jp-KuusiAi-insert, .jp-KuusiAi-searchHit, script, style",
+        )
+      ) {
+        continue;
+      }
+      texts.push(text);
+    }
+
+    const hits: HTMLElement[] = [];
+    for (const text of texts) {
+      const value = text.nodeValue ?? "";
+      const lower = value.toLowerCase();
+      const frag = document.createDocumentFragment();
+      let start = 0;
+      let idx = lower.indexOf(q, start);
+      while (idx !== -1) {
+        if (idx > start) {
+          frag.append(value.slice(start, idx));
+        }
+        const mark = document.createElement("mark");
+        mark.className = "jp-KuusiAi-searchHit";
+        mark.textContent = value.slice(idx, idx + query.length);
+        frag.append(mark);
+        hits.push(mark);
+        start = idx + q.length;
+        idx = lower.indexOf(q, start);
+      }
+      if (start < value.length) {
+        frag.append(value.slice(start));
+      }
+      text.parentNode?.replaceChild(frag, text);
+    }
+    return hits;
+  }
+
+  private _applySearch(): void {
+    this._clearSearchHighlights();
+    if (!this._searchOpen) {
+      this._searchMeta.textContent = "";
+      return;
+    }
+    const query = this._searchInput.value.trim();
+    if (!query) {
+      this._searchMeta.textContent = "";
+      return;
+    }
+
+    this._log.classList.add("is-searching");
+    const scopes = this._log.querySelectorAll<HTMLElement>(
+      ".jp-KuusiAi-user, .jp-KuusiAi-assistant, .jp-KuusiAi-activity",
+    );
+    const hits: HTMLElement[] = [];
+    scopes.forEach((scope) => {
+      const found = this._highlightQuery(scope, query);
+      if (found.length > 0) {
+        scope.classList.add("is-search-match");
+        hits.push(...found);
+      }
+    });
+    this._searchHits = hits;
+    this._searchIndex = hits.length > 0 ? 0 : -1;
+    this._revealSearchHit();
+  }
+
+  private _stepSearch(delta: number): void {
+    if (this._searchHits.length === 0) {
+      return;
+    }
+    const n = this._searchHits.length;
+    this._searchIndex = (this._searchIndex + delta + n) % n;
+    this._revealSearchHit();
+  }
+
+  private _revealSearchHit(): void {
+    const total = this._searchHits.length;
+    this._searchHits.forEach((hit, i) => {
+      hit.classList.toggle("is-current", i === this._searchIndex);
+    });
+    if (total === 0) {
+      this._searchMeta.textContent = "No matches";
+      return;
+    }
+    this._searchMeta.textContent = `${this._searchIndex + 1} / ${total}`;
+    const current = this._searchHits[this._searchIndex];
+    current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  /** Toolbar item: Connect / Connecting… / Connected. Owned by this chat. */
+  createConnectToolbarItem(): Widget {
+    const wrap = new Widget();
+    wrap.addClass("jp-Toolbar-item");
+    wrap.addClass("jp-KuusiAi-connect");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "jp-KuusiAi-connectBtn";
+    btn.addEventListener("click", () => this._onConnectClick());
+    wrap.node.appendChild(btn);
+    this._connectBtn = btn;
+    this._syncConnectButton();
+    return wrap;
+  }
+
+  private _setConnectionState(state: AgentConnectionState): void {
+    if (this._connectionState === state) {
+      return;
+    }
+    this._connectionState = state;
+    if (this._connectTimer !== null) {
+      window.clearTimeout(this._connectTimer);
+      this._connectTimer = null;
+    }
+    if (state === "connecting") {
+      this._connectTimer = window.setTimeout(() => {
+        if (this._connectionState !== "connecting") {
+          return;
+        }
+        this._setConnectionState("idle");
+        this._note(
+          "Still connecting — the AI server route may be unavailable, or the agent is hung. " +
+            "Check Guide, then click Connect to retry.",
+          "✗",
+          true,
+        );
+      }, CONNECT_TIMEOUT_MS);
+    }
+    this._syncConnectButton();
+  }
+
+  private _syncConnectButton(): void {
+    const btn = this._connectBtn;
+    if (!btn) {
+      return;
+    }
+    const state = this._connectionState;
+    btn.classList.toggle("jp-mod-connected", state === "connected");
+    btn.classList.toggle("jp-mod-connecting", state === "connecting");
+    btn.disabled = state === "connecting";
+    if (state === "connected") {
+      btn.textContent = "Connected";
+      btn.title = "Disconnect the agent (keeps this chat open)";
+    } else if (state === "connecting") {
+      btn.textContent = "Connecting…";
+      btn.title = "Starting the agent…";
+    } else {
+      btn.textContent = "Connect";
+      btn.title = "Connect the selected agent";
+    }
+  }
+
+  private _onConnectClick(): void {
+    if (this._connectionState === "connecting") {
+      return;
+    }
+    if (this._connectionState === "connected") {
+      // Stay Connected until the server confirms stop (agent_status.stopped).
+      this._ensureClient().stopAgent();
+      return;
+    }
+    this._setConnectionState("connecting");
+    this._ensureClient().startAgent();
   }
 
   protected onAfterAttach(): void {
     // Pick up the current Enter-to-send setting each time the chat opens.
     this._updatePlaceholder();
-    // Connect on open so a saved .agent's history replays immediately (the agent
-    // itself still spawns lazily on the first prompt).
+    // Connect on open so history can stream in; ACP autostart waits for history
+    // (or a short fallback) so a slow unpack does not leave a blank chat.
+    this._setLoadingConversation(true);
     this._ensureClient();
+  }
+
+  protected onAfterShow(msg: Message): void {
+    super.onAfterShow(msg);
+    // History may have arrived while this tab was hidden (zero layout height);
+    // pin to the bottom once the panel is actually shown.
+    if (this._scrollBottomPending) {
+      this._scrollToBottomSoon();
+    }
   }
 
   dispose(): void {
     this._setBusy(false);
+    this._closeBackendMenu();
     if (this._autosaveTimer !== null) {
       window.clearTimeout(this._autosaveTimer);
       this._autosaveTimer = null;
+    }
+    if (this._connectTimer !== null) {
+      window.clearTimeout(this._connectTimer);
+      this._connectTimer = null;
+    }
+    if (this._searchRefreshTimer !== null) {
+      window.clearTimeout(this._searchRefreshTimer);
+      this._searchRefreshTimer = null;
+    }
+    if (this._autostartTimer !== null) {
+      window.clearTimeout(this._autostartTimer);
+      this._autostartTimer = null;
     }
     this._client?.close();
     this._client = null;
@@ -437,7 +1377,7 @@ export class KuusiChatWidget extends Widget {
     if (this._autosaveTimer !== null) {
       window.clearTimeout(this._autosaveTimer);
     }
-    const seconds = getAiDefaults().autosaveInterval;
+    const seconds = getAiDefaults().aiAutosaveInterval;
     this._autosaveTimer = window.setTimeout(() => {
       if (this._dirty && this._client) {
         this._dirty = false;
@@ -456,7 +1396,7 @@ export class KuusiChatWidget extends Widget {
         : getAiDefaults().sendMode === "modEnter"
           ? `${mod}+Enter to send`
           : "click Send to send";
-    this._input.placeholder = `Ask Claude…  (${send}, @ to reference a file)`;
+    this._input.placeholder = `Ask Claude…  (${send}, @ file, or drop a cell / selection)`;
   }
 
   private _modKeyLabel(): string {
@@ -549,21 +1489,26 @@ export class KuusiChatWidget extends Widget {
   }
 
   private _send(): void {
-    const text = this._input.value.trim();
+    const typed = this._input.value.trim();
+    const attached = this._formatAttachmentsForPrompt();
+    const text = [attached, typed].filter(Boolean).join("\n\n");
     if (!text) {
       return;
     }
     this._closeAtMenu();
     const refs = this._collectRefs(text);
     this._input.value = "";
+    this._clearAttachments();
     // Start a fresh turn: previous activities stay on screen (already finalized),
     // but a new turn gets its own group list and tool-row map.
     this._part = null;
     this._activity = null;
     this._turnActivities = [];
+    this._assistantStampShown = false;
     // Tool-call ids are unique per session, but dropping last turn's rows keeps a
     // stray late event from rewriting a line far up the transcript.
     this._tools.clear();
+    this._appendStamp("user");
     this._appendUser(text);
     this._dirty = true; // new user message to persist
     this._setBusy(true);
@@ -593,38 +1538,184 @@ export class KuusiChatWidget extends Widget {
     return refs;
   }
 
-  // --- drag-drop from the file browser ----------------------------------- //
+  // --- drag-drop (file browser / notebook cells / text selection) -------- //
+  private _luminoDroppable(e: LuminoDragEvent): boolean {
+    return (
+      !!e.mimeData &&
+      (e.mimeData.hasData(CONTENTS_MIME) ||
+        e.mimeData.hasData(JUPYTER_CELL_MIME) ||
+        e.mimeData.hasData("text/plain"))
+    );
+  }
+
   private _onDragOver(ev: Event): void {
     const e = ev as LuminoDragEvent;
-    if (!e.mimeData || !e.mimeData.hasData(CONTENTS_MIME)) {
+    if (!this._luminoDroppable(e)) {
       return;
     }
     ev.preventDefault();
     ev.stopPropagation();
-    // Accept the drop; we only read the paths, we never move the files.
+    // Must echo a *supported* action. The file browser only advertises `move`;
+    // rewriting that to `copy` makes Lumino treat the drop as `none`. We still
+    // only read paths / text — we never ask the browser to relocate files.
     e.dropAction = e.proposedAction;
     this._inputBar.classList.add("jp-mod-dropTarget");
+  }
+
+  private _onDragLeave(ev: Event): void {
+    const e = ev as LuminoDragEvent;
+    if (!this._luminoDroppable(e)) {
+      return;
+    }
+    this._inputBar.classList.remove("jp-mod-dropTarget");
   }
 
   private _onDrop(ev: Event): void {
     const e = ev as LuminoDragEvent;
     this._inputBar.classList.remove("jp-mod-dropTarget");
-    if (!e.mimeData || !e.mimeData.hasData(CONTENTS_MIME)) {
+    if (!this._luminoDroppable(e)) {
       return;
     }
     ev.preventDefault();
     ev.stopPropagation();
-    const raw = e.mimeData.getData(CONTENTS_MIME);
-    const paths = Array.isArray(raw) ? raw.map(String) : [String(raw)];
-    const tokens = paths
-      .map((p) => p.replace(/^\/+/, ""))
-      .filter((p) => p)
-      .map((p) => `@${p}`);
-    if (tokens.length > 0) {
-      this._closeAtMenu();
-      this._insertAtCursor(`${tokens.join(" ")} `);
-      this._input.focus();
+
+    // File browser: insert @path tokens into the textarea (existing behaviour).
+    if (e.mimeData.hasData(CONTENTS_MIME)) {
+      const raw = e.mimeData.getData(CONTENTS_MIME);
+      const paths = Array.isArray(raw) ? raw.map(String) : [String(raw)];
+      const tokens = paths
+        .map((p) => p.replace(/^\/+/, ""))
+        .filter((p) => p)
+        .map((p) => `@${p}`);
+      if (tokens.length > 0) {
+        this._closeAtMenu();
+        this._insertAtCursor(`${tokens.join(" ")} `);
+        this._input.focus();
+      }
+      return;
     }
+
+    // Notebook cell (or any Lumino drag that carries plain text): attach the
+    // snippet and auto-@ the active document.
+    const body = String(e.mimeData.getData("text/plain") ?? "");
+    if (!body.trim()) {
+      return;
+    }
+    const kind = e.mimeData.hasData(JUPYTER_CELL_MIME) ? "cell" : "text";
+    this._addAttachment({
+      body,
+      path: this._docTracker.activePath()?.replace(/^\/+/, "") ?? "",
+      kind,
+    });
+    this._input.focus();
+  }
+
+  private _onNativeDragOver(ev: DragEvent): void {
+    const types = ev.dataTransfer?.types;
+    if (!types || !Array.from(types).includes("text/plain")) {
+      return;
+    }
+    ev.preventDefault();
+    if (ev.dataTransfer) {
+      ev.dataTransfer.dropEffect = "copy";
+    }
+    this._inputBar.classList.add("jp-mod-dropTarget");
+  }
+
+  private _onNativeDragLeave(ev: DragEvent): void {
+    if (ev.currentTarget instanceof Node && ev.relatedTarget instanceof Node) {
+      if (ev.currentTarget.contains(ev.relatedTarget)) {
+        return;
+      }
+    }
+    this._inputBar.classList.remove("jp-mod-dropTarget");
+  }
+
+  private _onNativeDrop(ev: DragEvent): void {
+    this._inputBar.classList.remove("jp-mod-dropTarget");
+    const body = ev.dataTransfer?.getData("text/plain") ?? "";
+    if (!body.trim()) {
+      return;
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
+    this._addAttachment({
+      body,
+      path: this._docTracker.activePath()?.replace(/^\/+/, "") ?? "",
+      kind: "selection",
+    });
+    this._input.focus();
+  }
+
+  private _addAttachment(
+    partial: Omit<PromptAttachment, "id">,
+  ): void {
+    this._attachments.push({
+      id: `att-${Date.now()}-${this._attachments.length}`,
+      ...partial,
+    });
+    this._renderAttachments();
+  }
+
+  private _clearAttachments(): void {
+    this._attachments = [];
+    this._renderAttachments();
+  }
+
+  private _removeAttachment(id: string): void {
+    this._attachments = this._attachments.filter((a) => a.id !== id);
+    this._renderAttachments();
+  }
+
+  private _renderAttachments(): void {
+    this._attachmentsEl.replaceChildren();
+    this._attachmentsEl.hidden = this._attachments.length === 0;
+    for (const att of this._attachments) {
+      const chip = document.createElement("div");
+      chip.className = "jp-KuusiAi-attachment";
+      chip.dataset.kind = att.kind;
+
+      const head = document.createElement("div");
+      head.className = "jp-KuusiAi-attachmentHead";
+      const label = document.createElement("span");
+      label.className = "jp-KuusiAi-attachmentLabel";
+      if (att.path) {
+        label.textContent = `@${att.path}`;
+      } else if (att.kind === "cell") {
+        label.textContent = "Notebook cell";
+      } else {
+        label.textContent = "Selection";
+      }
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "jp-KuusiAi-attachmentRemove";
+      remove.textContent = "×";
+      remove.title = "Remove attachment";
+      remove.setAttribute("aria-label", "Remove attachment");
+      remove.addEventListener("click", () => this._removeAttachment(att.id));
+      head.append(label, remove);
+
+      const preview = document.createElement("pre");
+      preview.className = "jp-KuusiAi-attachmentPreview";
+      preview.textContent = previewAttachmentBody(att.body);
+
+      chip.append(head, preview);
+      this._attachmentsEl.append(chip);
+    }
+  }
+
+  /** Expand attachments into the prompt text: auto-@ path + fenced full body. */
+  private _formatAttachmentsForPrompt(): string {
+    return this._attachments
+      .map((att) => {
+        const parts: string[] = [];
+        if (att.path) {
+          parts.push(`@${att.path}`);
+        }
+        parts.push("```", att.body.replace(/\n$/, ""), "```");
+        return parts.join("\n");
+      })
+      .join("\n\n");
   }
 
   // --- @-mention autocomplete -------------------------------------------- //
@@ -743,11 +1834,46 @@ export class KuusiChatWidget extends Widget {
       }
       this._client = new AiSessionClient(url, (e) => this._onEvent(e));
       this._client.connect();
+      // Defer ACP spawn until history has arrived (or fallback below). Starting
+      // the agent first made opens wait on load_session while the log stayed empty.
+      this._pendingAutostart = true;
+      if (this._autostartTimer !== null) {
+        window.clearTimeout(this._autostartTimer);
+      }
+      this._autostartTimer = window.setTimeout(() => {
+        this._autostartTimer = null;
+        this._maybeAutostartAgent();
+      }, 500);
       // Prime the file list for @-mention autocomplete and drag-drop validation.
       this._client.listWorkspace();
       this._scheduleAutosave();
     }
     return this._client;
+  }
+
+  /** Spawn the ACP agent once — after history if possible, else after the timer. */
+  private _maybeAutostartAgent(): void {
+    if (!this._pendingAutostart || !this._client) {
+      return;
+    }
+    this._pendingAutostart = false;
+    if (this._autostartTimer !== null) {
+      window.clearTimeout(this._autostartTimer);
+      this._autostartTimer = null;
+    }
+    if (this._connectionState === "idle") {
+      this._setConnectionState("connecting");
+    }
+    this._client.startAgent();
+  }
+
+  private _setLoadingConversation(loading: boolean): void {
+    const el = this._emptyEl?.querySelector(
+      ".jp-KuusiAi-emptyLoading",
+    ) as HTMLElement | null;
+    if (el) {
+      el.hidden = !loading;
+    }
   }
 
   // --- events ------------------------------------------------------------ //
@@ -760,14 +1886,21 @@ export class KuusiChatWidget extends Widget {
         this._appendThought(String(event.text ?? ""));
         break;
       case "usage":
-        this._setUsage(event);
+        // Context / token / cost numbers are noisy and rarely actionable here;
+        // keep the event for the protocol but do not show it in the drawer.
         break;
       case "config":
         this._renderControls(event.config_options);
         this._applyDefaultMode();
         break;
+      case "commands":
+        this._renderSkills(event.commands);
+        break;
       case "history":
+        this._setLoadingConversation(false);
         this._renderHistory(event.messages);
+        // Start ACP after the transcript is on screen (not before unpack finishes).
+        this._maybeAutostartAgent();
         break;
       case "saved":
         if (!event.silent) {
@@ -783,6 +1916,7 @@ export class KuusiChatWidget extends Widget {
         const select = this._selects.get("mode");
         if (select && typeof event.current_mode_id === "string") {
           select.value = event.current_mode_id;
+          this._updateDrawerMeta();
         }
         break;
       }
@@ -802,7 +1936,45 @@ export class KuusiChatWidget extends Widget {
         this._setBusy(false);
         this._note(String(event.message ?? "error"), "✗", true);
         break;
-      // "session" needs no DOM change
+      case "agent_status":
+        this._setLoadingConversation(false);
+        if (event.available === true) {
+          this._setAgentBanner(null);
+          this._setConnectionState("connected");
+        } else if (event.stopped === true) {
+          // Intentional disconnect or server-side soft failure — Connect, no PATH banner.
+          this._setAgentBanner(null);
+          this._setBusy(false);
+          this._controlsEl.replaceChildren();
+          this._selects.clear();
+          this._sessionEmptyEl.hidden = false;
+          this._defaultsApplied = false;
+          this._updateDrawerMeta();
+          this._setConnectionState("idle");
+          if (typeof event.message === "string" && event.message.trim()) {
+            this._note(event.message, "✗", true);
+          }
+        } else {
+          this._setAgentBanner(String(event.binary ?? this._agentId));
+          this._setConnectionState("idle");
+        }
+        break;
+      case "socket_closed":
+      case "socket_error":
+        if (this._connectionState === "connecting" || this._connectionState === "connected") {
+          this._setConnectionState("idle");
+          this._setBusy(false);
+          if (event.type === "socket_closed" && event.was_open !== true) {
+            this._note(
+              "Could not reach the Kuusi AI server route (/kuusi-ai/session). " +
+                "The server needs Python 3.10+ with agent-client-protocol installed — then restart JupyterLab.",
+              "✗",
+              true,
+            );
+          }
+        }
+        break;
+      // "session" / "socket_open" need no DOM change
       default:
         break;
     }
@@ -810,7 +1982,14 @@ export class KuusiChatWidget extends Widget {
   }
 
   // --- transcript -------------------------------------------------------- //
+  private _hideEmpty(): void {
+    if (this._emptyEl) {
+      this._emptyEl.hidden = true;
+    }
+  }
+
   private _appendUser(text: string): void {
+    this._hideEmpty();
     const el = document.createElement("div");
     el.className = "jp-KuusiAi-msg jp-KuusiAi-user";
     el.textContent = text;
@@ -818,12 +1997,39 @@ export class KuusiChatWidget extends Widget {
     this._scroll(true);
   }
 
+  /** Small gray date+time above a user message or the start of an AI reply.
+   * Visibility is toggled by Kuusi AI settings (`aiShowTimestamps`). */
+  private _appendStamp(
+    kind: "user" | "assistant",
+    at?: number,
+  ): void {
+    const seconds = at ?? Date.now() / 1000;
+    const text = formatAiTimestamp(seconds);
+    if (!text) {
+      return;
+    }
+    this._hideEmpty();
+    const el = document.createElement("div");
+    el.className = `jp-KuusiAi-time jp-KuusiAi-time-${kind}`;
+    el.textContent = text;
+    this._log.append(el);
+  }
+
+  private _maybeStampAssistant(at?: number): void {
+    if (this._assistantStampShown) {
+      return;
+    }
+    this._assistantStampShown = true;
+    this._appendStamp("assistant", at);
+  }
+
   // --- activity group (thinking + tool calls) ---------------------------- //
   /** The open activity group for this run of activities, creating one if needed. */
-  private _ensureActivity(): ActivityGroup {
+  private _ensureActivity(at?: number): ActivityGroup {
     if (this._activity) {
       return this._activity;
     }
+    this._maybeStampAssistant(at);
     const el = document.createElement("details");
     el.className = "jp-KuusiAi-activity";
     el.open = true;
@@ -905,7 +2111,8 @@ export class KuusiChatWidget extends Widget {
     this._renderTextPart(part);
   }
 
-  private _newTextPart(): TextPart {
+  private _newTextPart(at?: number): TextPart {
+    this._maybeStampAssistant(at);
     const el = document.createElement("div");
     el.className = "jp-KuusiAi-msg jp-KuusiAi-assistant";
     this._log.append(el);
@@ -937,32 +2144,113 @@ export class KuusiChatWidget extends Widget {
     }
   }
 
-  private _appendBlock(host: HTMLElement, block: Block): RenderedBlock {
+  private _makeBlockBtn(
+    kind: "insert" | "copy" | "source",
+    glyph: string,
+    title: string,
+  ): HTMLButtonElement {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `jp-KuusiAi-blockBtn jp-KuusiAi-${kind}`;
+    btn.textContent = glyph;
+    btn.title = title;
+    btn.setAttribute("aria-label", title);
+    return btn;
+  }
+
+  private _appendBlock(
+    host: HTMLElement,
+    block: Block,
+    paintWaiters?: Promise<void>[],
+  ): RenderedBlock {
     const wrap = document.createElement("div");
     wrap.className = `jp-KuusiAi-block jp-KuusiAi-block-${block.type}`;
 
-    const insert = document.createElement("button");
-    insert.className = "jp-KuusiAi-insert";
-    insert.textContent = "+";
-    insert.title = INSERT_TITLE;
+    const actions = document.createElement("div");
+    actions.className = "jp-KuusiAi-blockActions";
+    const insert = this._makeBlockBtn("insert", "+", INSERT_TITLE);
+    const copy = this._makeBlockBtn("copy", "⧉", COPY_TITLE);
+    const source = this._makeBlockBtn("source", "‹›", SOURCE_TITLE);
+    source.setAttribute("aria-pressed", "false");
+    actions.append(insert, copy, source);
 
     const body = document.createElement("div");
     body.className = "jp-KuusiAi-blockBody";
 
-    wrap.append(insert, body);
+    wrap.append(actions, body);
     host.append(wrap);
 
-    const rendered: RenderedBlock = { raw: block.raw, wrap, body, seq: 0 };
+    const rendered: RenderedBlock = {
+      raw: block.raw,
+      wrap,
+      body,
+      seq: 0,
+      showingSource: false,
+      sourceBtn: source,
+    };
     // Read `rendered.raw` at click time: a streaming block's source keeps growing.
-    insert.addEventListener("click", () => this._insertBlock(rendered.raw, insert));
-    this._paintBlock(rendered, block.raw);
+    insert.addEventListener("click", () => this._insertBlock(rendered, insert));
+    copy.addEventListener("click", () => void this._copyBlock(rendered, copy));
+    source.addEventListener("click", () => this._toggleBlockSource(rendered));
+    const painted = this._paintBlock(rendered, block.raw);
+    paintWaiters?.push(painted);
     return rendered;
   }
 
-  private _paintBlock(rendered: RenderedBlock, markdown: string): void {
+  private _paintBlock(rendered: RenderedBlock, markdown: string): Promise<void> {
     const seq = rendered.seq + 1;
     rendered.seq = seq;
-    void this._renderBlockBody(rendered, markdown, seq);
+    if (rendered.showingSource) {
+      this._showBlockSource(rendered);
+      return Promise.resolve();
+    }
+    return this._renderBlockBody(rendered, markdown, seq);
+  }
+
+  private _showBlockSource(rendered: RenderedBlock): void {
+    const pre = document.createElement("pre");
+    pre.className = "jp-KuusiAi-blockSource";
+    pre.textContent = rendered.raw;
+    rendered.body.replaceChildren(pre);
+    rendered.sourceBtn.classList.add("is-active");
+    rendered.sourceBtn.setAttribute("aria-pressed", "true");
+    rendered.sourceBtn.title = SOURCE_TITLE_ON;
+    rendered.sourceBtn.setAttribute("aria-label", SOURCE_TITLE_ON);
+    this._scheduleSearchRefresh();
+  }
+
+  private _toggleBlockSource(rendered: RenderedBlock): void {
+    rendered.showingSource = !rendered.showingSource;
+    if (rendered.showingSource) {
+      this._showBlockSource(rendered);
+      return;
+    }
+    rendered.sourceBtn.classList.remove("is-active");
+    rendered.sourceBtn.setAttribute("aria-pressed", "false");
+    rendered.sourceBtn.title = SOURCE_TITLE;
+    rendered.sourceBtn.setAttribute("aria-label", SOURCE_TITLE);
+    this._paintBlock(rendered, rendered.raw);
+  }
+
+  private async _copyBlock(
+    rendered: RenderedBlock,
+    button: HTMLButtonElement,
+  ): Promise<void> {
+    const text = rendered.raw;
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "✓";
+      window.setTimeout(() => {
+        button.textContent = "⧉";
+      }, 800);
+    } catch {
+      button.textContent = "!";
+      button.title = "Could not copy — check clipboard permission";
+      window.setTimeout(() => {
+        button.textContent = "⧉";
+        button.title = COPY_TITLE;
+      }, 1500);
+    }
   }
 
   /** Render a block's Markdown (incl. $…$ / $$…$$ math) via JupyterLab's
@@ -972,26 +2260,39 @@ export class KuusiChatWidget extends Widget {
     markdown: string,
     seq: number,
   ): Promise<void> {
+    if (rendered.showingSource) {
+      if (rendered.seq === seq) {
+        this._showBlockSource(rendered);
+      }
+      return;
+    }
     try {
       const renderer = this._rendermime.createRenderer(MARKDOWN_MIME);
       const model = this._rendermime.createModel({ data: { [MARKDOWN_MIME]: markdown } });
       await renderer.renderModel(model);
-      if (rendered.seq !== seq) {
+      if (rendered.seq !== seq || rendered.showingSource) {
         renderer.dispose(); // a newer delta already repainted this block
+        if (rendered.showingSource && rendered.seq === seq) {
+          this._showBlockSource(rendered);
+        }
         return;
       }
       // The renderer widget is never attached, so trigger math typesetting manually.
       MessageLoop.sendMessage(renderer, Widget.Msg.AfterAttach);
       rendered.body.replaceChildren(renderer.node);
+      this._scheduleSearchRefresh();
     } catch {
-      if (rendered.seq === seq) {
+      if (rendered.seq === seq && !rendered.showingSource) {
         rendered.body.textContent = markdown; // never break the chat on a render error
       }
     }
   }
 
-  private _insertBlock(raw: string, button: HTMLButtonElement): void {
-    const target = this._docTracker.insert(raw);
+  private _insertBlock(
+    rendered: RenderedBlock,
+    button: HTMLButtonElement,
+  ): void {
+    const target = this._docTracker.insert(rendered.raw);
     if (target) {
       button.textContent = "✓";
       window.setTimeout(() => {
@@ -1062,10 +2363,14 @@ export class KuusiChatWidget extends Widget {
     // Only `start` is required to carry a title: a later `progress` without one
     // must not blank out the name already on screen.
     const title = typeof event.title === "string" ? event.title.trim() : "";
+    const isNew = !row.title.textContent;
     if (title) {
       row.title.textContent = title;
     } else if (!row.title.textContent) {
       row.title.textContent = "tool";
+    }
+    if (isNew) {
+      this._pushActivity(row.title.textContent || "tool");
     }
     row.el.dataset.status = status;
 
@@ -1145,23 +2450,29 @@ export class KuusiChatWidget extends Widget {
 
   private _renderHistory(raw: unknown): void {
     const messages = Array.isArray(raw) ? (raw as Array<Record<string, unknown>>) : [];
+    const paintWaiters: Promise<void>[] = [];
+    this._scrollBottomPending = true;
     for (const m of messages) {
       const role = String(m.role ?? "");
       const content = (m.content ?? {}) as Record<string, unknown>;
       const text = String(content.text ?? "");
       const thinking = String(content.thinking ?? "");
+      const at = readMessageTimestamp(m);
       if (!text && !thinking) {
         continue;
       }
       if (role === "user") {
+        this._assistantStampShown = false;
+        this._appendStamp("user", at);
         this._appendUser(text);
         continue;
       }
       if (role !== "assistant") {
         continue;
       }
+      this._assistantStampShown = false;
       if (thinking.trim()) {
-        const group = this._ensureActivity();
+        const group = this._ensureActivity(at);
         const tb = document.createElement("div");
         tb.className = "jp-KuusiAi-thought";
         tb.textContent = thinking;
@@ -1171,14 +2482,24 @@ export class KuusiChatWidget extends Widget {
         this._activity = null;
       }
       if (text) {
-        const part = this._newTextPart();
+        const part = this._newTextPart(at);
         this._part = null;
         for (const block of parseAIBlocks(text)) {
-          part.blocks.push(this._appendBlock(part.el, block));
+          part.blocks.push(this._appendBlock(part.el, block, paintWaiters));
         }
       }
     }
-    this._scroll(true);
+    // Scroll now (stub heights) and again after Markdown/MathJax finishes —
+    // otherwise a long .agent opens stuck near the top.
+    this._scrollToBottomSoon();
+    void Promise.all(paintWaiters).then(() => {
+      this._scrollToBottomSoon();
+      // If the tab is still hidden, keep the flag so onAfterShow can pin once.
+      if (this.isVisible) {
+        this._scrollBottomPending = false;
+      }
+    });
+    this._scheduleSearchRefresh();
   }
 
   private _renderControls(raw: unknown): void {
@@ -1212,12 +2533,15 @@ export class KuusiChatWidget extends Widget {
       }
       select.addEventListener("change", () => {
         this._client?.setConfigOption(id, select.value);
+        this._updateDrawerMeta();
       });
 
       wrap.append(select);
       this._controlsEl.append(wrap);
       this._selects.set(id, select);
     }
+    this._sessionEmptyEl.hidden = this._selects.size > 0;
+    this._updateDrawerMeta();
   }
 
   /** Set the mode select to the user's default once, on the first config event. */
@@ -1238,16 +2562,8 @@ export class KuusiChatWidget extends Widget {
     if (known && select.value !== mode) {
       select.value = mode;
       this._client?.setConfigOption("mode", mode);
+      this._updateDrawerMeta();
     }
-  }
-
-  private _setUsage(event: AiEvent): void {
-    const used = typeof event.used === "number" ? event.used : undefined;
-    const size = typeof event.size === "number" ? event.size : undefined;
-    const cost = (event.cost ?? undefined) as UsageCost | undefined;
-    const text = formatUsage(used, size, cost);
-    this._usageEl.textContent = text;
-    this.title.caption = text;
   }
 
   // --- status line ------------------------------------------------------- //
@@ -1266,7 +2582,7 @@ export class KuusiChatWidget extends Widget {
       this._timer = null;
     }
     if (!on) {
-      this._statusEl.textContent = "";
+      this._statusEl.textContent = "Ready";
       return;
     }
     this._busyStart = Date.now();
@@ -1279,15 +2595,60 @@ export class KuusiChatWidget extends Widget {
     const glyph = SPIN_FRAMES[this._spinFrame % SPIN_FRAMES.length];
     this._spinFrame += 1;
     const seconds = Math.floor((Date.now() - this._busyStart) / 1000);
-    this._statusEl.textContent = `${glyph} Working… (${seconds}s · esc to stop)`;
+    this._statusEl.textContent = `${glyph} Working… (${seconds}s)`;
   }
 
   private _note(text: string, mark = "·", isError = false): void {
+    this._hideEmpty();
     const el = document.createElement("div");
     el.className = isError ? "jp-KuusiAi-note jp-mod-error" : "jp-KuusiAi-note";
     el.dataset.mark = mark;
     el.textContent = text;
     this._log.append(el);
+  }
+
+  /** Show or hide the boxed “agent missing” notice above the input bar.
+   * Pass `null` / empty to hide; otherwise `binary` is the executable name. */
+  private _setAgentBanner(binary: string | null): void {
+    if (!binary) {
+      this._agentBanner.hidden = true;
+      this._agentBanner.replaceChildren();
+      return;
+    }
+    const label = backendLabel(this._agentId);
+    const text = document.createElement("span");
+    text.className = "jp-KuusiAi-agentBanner-text";
+    text.textContent =
+      `${label} (${binary}) was not found on PATH. ` +
+      `Install it, ensure it is on PATH, and sign in — or switch agent.`;
+    const actions = document.createElement("span");
+    actions.className = "jp-KuusiAi-agentBanner-actions";
+
+    const switchBtn = document.createElement("button");
+    switchBtn.type = "button";
+    switchBtn.className = "jp-KuusiAi-agentBanner-switch";
+    switchBtn.textContent = "Switch agent";
+    switchBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      this._openBackendMenu();
+    });
+    actions.appendChild(switchBtn);
+
+    if (this._openAgentGuide) {
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "jp-KuusiAi-agentBanner-switch";
+      addBtn.textContent = "Add agent";
+      addBtn.title = "How to install Claude, Cursor, Gemini, or Codex for Kuusi AI";
+      addBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        this._openAgentGuide?.(this._agentId);
+      });
+      actions.appendChild(addBtn);
+    }
+
+    this._agentBanner.replaceChildren(text, actions);
+    this._agentBanner.hidden = false;
   }
 
   /** Follow the stream only while the user is already at the bottom. */
@@ -1297,5 +2658,14 @@ export class KuusiChatWidget extends Widget {
     if (force || distance < FOLLOW_SLACK) {
       log.scrollTop = log.scrollHeight;
     }
+  }
+
+  /** Force-scroll after layout ticks (DOM height often settles one frame late). */
+  private _scrollToBottomSoon(): void {
+    this._scroll(true);
+    requestAnimationFrame(() => {
+      this._scroll(true);
+      requestAnimationFrame(() => this._scroll(true));
+    });
   }
 }

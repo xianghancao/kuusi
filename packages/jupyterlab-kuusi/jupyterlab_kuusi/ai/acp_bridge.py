@@ -15,6 +15,8 @@ Event shapes (all JSON-serializable, ready for a websocket):
                                     "tool_call_id": str, "title": str, "kind": str, "status": str}
     {"type": "usage",              "session_id": str, "used": int, "size": int, "cost": float|None}
     {"type": "mode",               "session_id": str, "current_mode_id": str}
+    {"type": "commands",           "session_id": str,
+                                    "commands": [{"name": str, "description"?: str}]}
     {"type": "permission_request", "session_id": str, "tool_call_id": str, "title": str,
                                     "options": [{"option_id","name","kind"}]}
     {"type": "done",               "session_id": str, "stop_reason": str|None}
@@ -23,6 +25,8 @@ Event shapes (all JSON-serializable, ready for a websocket):
 from __future__ import annotations
 
 import os
+import shutil
+import sys
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any, Awaitable, Callable, Optional
@@ -119,8 +123,18 @@ class AcpEventClient(Client):
             self._emit({"type": "mode", "session_id": session_id,
                         "current_mode_id": update.current_mode_id})
         elif isinstance(update, AvailableCommandsUpdate):
-            self._emit({"type": "commands", "session_id": session_id,
-                        "commands": [getattr(c, "name", None) for c in (update.available_commands or [])]})
+            # Slash skills / commands: name + description for the drawer list.
+            cmds: list[dict] = []
+            for c in (update.available_commands or []):
+                name = getattr(c, "name", None)
+                if not name:
+                    continue
+                entry: dict = {"name": str(name)}
+                desc = getattr(c, "description", None)
+                if desc:
+                    entry["description"] = str(desc)
+                cmds.append(entry)
+            self._emit({"type": "commands", "session_id": session_id, "commands": cmds})
         elif isinstance(update, ConfigOptionUpdate):
             self._emit({"type": "config", "session_id": session_id,
                         "config_options": _config_to_dicts(update.config_options)})
@@ -148,10 +162,40 @@ class AcpEventClient(Client):
         raise NotImplementedError("fs read not served; context flows via MCP")
 
 
+def _agent_env() -> dict[str, str]:
+    """Env for the ACP subprocess.
+
+    `claude-agent-acp` is a Node shebang script (`#!/usr/bin/env node`). JupyterLab
+    Desktop often starts with a conda env PATH that has no `node`, which makes the
+    agent exit immediately ("Connection closed"). Prefer the current PATH, then
+    append bins that are likely to hold Node / Claude.
+    """
+    env = dict(os.environ)
+    path_parts = [p for p in env.get("PATH", "").split(os.pathsep) if p]
+    extras: list[str] = []
+    # This Python's bin (…/envs/py311/bin) and its parent install's bin (…/anaconda3/bin).
+    for candidate in (
+        os.path.join(sys.prefix, "bin"),
+        os.path.join(sys.base_prefix, "bin"),
+        "/opt/homebrew/bin",
+        "/usr/local/bin",
+    ):
+        if candidate and os.path.isdir(candidate) and candidate not in path_parts and candidate not in extras:
+            extras.append(candidate)
+    if extras:
+        env["PATH"] = os.pathsep.join([*path_parts, *extras])
+    # Point the adapter at a known Claude CLI when present (avoids optional-deps lookup).
+    if not env.get("CLAUDE_CODE_EXECUTABLE"):
+        claude = shutil.which("claude", path=env.get("PATH"))
+        if claude:
+            env["CLAUDE_CODE_EXECUTABLE"] = claude
+    return env
+
+
 @asynccontextmanager
 async def _default_spawn(client: Client, executable: list[str], cwd: str):
     async with spawn_agent_process(
-        client, executable[0], *executable[1:], cwd=cwd, env=dict(os.environ),
+        client, executable[0], *executable[1:], cwd=cwd, env=_agent_env(),
     ) as (conn, process):
         yield conn, process
 

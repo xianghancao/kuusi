@@ -73,17 +73,21 @@ type PageSection =
   | "measure"
   | "padding"
   | "background"
-  | "view"
-  | "status"
   | "cover"
   | "contents"
   | "chapters"
   | "margins"
   | "watermark"
-  | "export";
-type FurnitureSection = "header" | "footer" | "numbers";
+  | "export"
+  | "header"
+  | "footer"
+  | "numbers";
+
+type DeskSection = "pane" | "status";
 
 let lastPageSection: PageSection = "layout";
+
+let lastDeskSection: DeskSection = "pane";
 
 /** Article-only controls that live in the shared Elements menu panels. */
 const articleElementExtras = (
@@ -514,6 +518,15 @@ export const createArticleThemeToolbar = (
     connect: (listener) => manager.changed.connect(listener),
   });
 
+/** Desk: pane color behind the paper, and status readout. */
+const ARTICLE_DESK_KEYS = [
+  "viewBackground",
+  "viewBackgroundColor",
+  "showTextCount",
+  "showPageCount",
+  "showFileSize",
+] as const satisfies ReadonlyArray<keyof ArticleSettings>;
+
 const ARTICLE_PAGE_KEYS = [
   "pageLayout",
   "paperSize",
@@ -524,8 +537,6 @@ const ARTICLE_PAGE_KEYS = [
   "padding",
   "background",
   "backgroundPattern",
-  "viewBackground",
-  "viewBackgroundColor",
   "paperBorderColor",
   "paperBorderWidth",
   "paperShadow",
@@ -554,9 +565,6 @@ const ARTICLE_PAGE_KEYS = [
   "columnRuleStyle",
   "columnRuleWidth",
   "columnRuleColor",
-] as const satisfies ReadonlyArray<keyof ArticleSettings>;
-
-const ARTICLE_FURNITURE_KEYS = [
   "pageHeaderText",
   "pageHeaderAlign",
   "pageHeaderRule",
@@ -575,55 +583,111 @@ const ARTICLE_FURNITURE_KEYS = [
   "pageFurnitureColor",
 ] as const satisfies ReadonlyArray<keyof ArticleSettings>;
 
-let lastFurnitureSection: FurnitureSection = "header";
-
-/** Page header, footer and page numbers: their own menu, beside Page. */
-export const createArticleFurnitureToolbar = (
+/** Desk capsule: pane behind the paper + status readout. */
+export const createArticleDeskToolbar = (
   root: HTMLElement,
   manager: ArticleSettingsManager,
   t: KuusiTranslator,
 ): HTMLElement => {
-  const reset = createKeyedReset<ArticleSettings>({
-    keys: ARTICLE_FURNITURE_KEYS,
+  const deskReset = createKeyedReset<ArticleSettings>({
+    keys: ARTICLE_DESK_KEYS,
     getSettings: () => manager.settings,
     baseline: () => DEFAULT_ARTICLE_SETTINGS,
     update: (partial) => manager.update(partial),
   });
 
   return createCapsuleDropdown(root, {
-    isCustomized: reset.isCustomized,
+    isCustomized: deskReset.isCustomized,
     connectSync: (listener) => manager.changed.connect(listener),
     footer: (menu, rebuild) => {
       appendMenuFooterAction(menu, {
         label: t.resetPageSettings(),
         title: t.resetPageSettingsTitle(),
-        disabled: !reset.isCustomized(),
+        disabled: !deskReset.isCustomized(),
         onClick: () => {
-          reset.reset();
+          deskReset.reset();
           rebuild();
         },
       });
     },
-    toolbarClass: "jp-KuusiArticle-furniture-toolbar",
-    dropdownClass: "jp-KuusiArticleFurnitureDropdown",
-    triggerClass: "jp-KuusiArticleFurnitureDropdown-trigger",
-    ariaLabel: t.headerFooter(),
-    triggerLabel: t.headerFooter(),
+    toolbarClass: "jp-KuusiArticle-desk-toolbar",
+    dropdownClass: "jp-KuusiArticleDeskDropdown",
+    triggerClass: "jp-KuusiArticleDeskDropdown-trigger",
+    ariaLabel: t.deskTitle(),
+    triggerLabel: t.desk(),
     menuClassName: CAPSULE_MENU_SECONDARY,
     fillMenu: (menu, rebuild) => {
-      mountSecondaryMenu<FurnitureSection>(menu, {
-        ariaLabel: t.headerFooter(),
+      mountSecondaryMenu<DeskSection>(menu, {
+        ariaLabel: t.deskTitle(),
         sections: [
-          { id: "header", label: t.pageHeader() },
-          { id: "footer", label: t.pageFooter() },
-          { id: "numbers", label: t.pageNumbers() },
+          { id: "pane", label: t.deskPane() },
+          { id: "status", label: t.backgroundStatusSection() },
         ],
-        getActive: () => lastFurnitureSection,
+        getActive: () => lastDeskSection,
         setActive: (id) => {
-          lastFurnitureSection = id;
+          lastDeskSection = id;
         },
         fillSection: (id, panel) => {
-          fillFurnitureSection(id, panel, manager, t, rebuild);
+          if (id === "pane") {
+            const settings = manager.settings;
+            renderPanelWidgets(panel, [
+              {
+                kind: "choice",
+                sectionLabel: t.color(),
+                value: settings.viewBackgroundColor
+                  ? ""
+                  : settings.viewBackground,
+                options: getViewBackgrounds(t).map(
+                  ({ value, label, title }) => ({
+                    value,
+                    label,
+                    title,
+                    preview: () => createViewBackgroundPreview(value),
+                  }),
+                ),
+                onChange: (value) => {
+                  void manager.update({
+                    viewBackground: value as ArticleBackground,
+                    viewBackgroundColor: "",
+                  });
+                  rebuild();
+                },
+              },
+              {
+                kind: "color",
+                sectionLabel: t.backgroundCustomColor(),
+                value: settings.viewBackgroundColor,
+                swatches: BACKGROUND_COLOR_SWATCHES,
+                onChange: (color) => {
+                  void manager.update({ viewBackgroundColor: color });
+                  rebuild();
+                },
+              },
+            ]);
+            return;
+          }
+
+          renderPanelWidgets(
+            panel,
+            buildStatusPanelWidgets(
+              t,
+              {
+                getShowTextCount: () => manager.settings.showTextCount,
+                onShowTextCountChange: (show) => {
+                  void manager.update({ showTextCount: show });
+                },
+                getShowPageCount: () => manager.settings.showPageCount,
+                onShowPageCountChange: (show) => {
+                  void manager.update({ showPageCount: show });
+                },
+                getShowFileSize: () => manager.settings.showFileSize,
+                onShowFileSizeChange: (show) => {
+                  void manager.update({ showFileSize: show });
+                },
+              },
+              rebuild,
+            ),
+          );
         },
       });
     },
@@ -679,7 +743,6 @@ export const createArticlePageToolbar = (
           { id: "padding", label: t.padding(), group: t.surface() },
           { id: "watermark", label: t.watermarkSection(), group: t.surface() },
           { id: "background", label: t.background(), group: t.surface() },
-          { id: "view", label: t.viewBackground(), group: t.surface() },
           { id: "cover", label: t.coverPage(), group: t.groupStructure() },
           {
             id: "contents",
@@ -692,11 +755,9 @@ export const createArticlePageToolbar = (
             group: t.groupStructure(),
           },
           { id: "export", label: t.exportSection(), group: t.groupDisplay() },
-          {
-            id: "status",
-            label: t.backgroundStatusSection(),
-            group: t.groupDisplay(),
-          },
+          { id: "header", label: t.pageHeader(), group: t.headerFooter() },
+          { id: "footer", label: t.pageFooter(), group: t.headerFooter() },
+          { id: "numbers", label: t.pageNumbers(), group: t.headerFooter() },
         ],
         getActive: () => lastPageSection,
         setActive: (id) => {
@@ -714,6 +775,11 @@ export const createArticlePageToolbar = (
 
           if (id === "cover" || id === "contents" || id === "chapters") {
             fillStructureSection(id, panel, manager, t, rebuild);
+            return;
+          }
+
+          if (id === "header" || id === "footer" || id === "numbers") {
+            fillPageChromeSection(id, panel, manager, t, rebuild);
             return;
           }
 
@@ -1012,69 +1078,6 @@ export const createArticlePageToolbar = (
                 },
               },
             ]);
-            return;
-          }
-
-          if (id === "view") {
-            renderPanelWidgets(panel, [
-              {
-                kind: "choice",
-                sectionLabel: t.color(),
-                value: settings.viewBackgroundColor
-                  ? ""
-                  : settings.viewBackground,
-                options: getViewBackgrounds(t).map(
-                  ({ value, label, title }) => ({
-                    value,
-                    label,
-                    title,
-                    preview: () => createViewBackgroundPreview(value),
-                  }),
-                ),
-                onChange: (value) => {
-                  void manager.update({
-                    viewBackground: value as ArticleBackground,
-                    viewBackgroundColor: "",
-                  });
-                  rebuild();
-                },
-              },
-              {
-                kind: "color",
-                sectionLabel: t.backgroundCustomColor(),
-                value: settings.viewBackgroundColor,
-                swatches: BACKGROUND_COLOR_SWATCHES,
-                onChange: (color) => {
-                  void manager.update({ viewBackgroundColor: color });
-                  rebuild();
-                },
-              },
-            ]);
-            return;
-          }
-
-          if (id === "status") {
-            renderPanelWidgets(
-              panel,
-              buildStatusPanelWidgets(
-                t,
-                {
-                  getShowTextCount: () => manager.settings.showTextCount,
-                  onShowTextCountChange: (show) => {
-                    void manager.update({ showTextCount: show });
-                  },
-                  getShowPageCount: () => manager.settings.showPageCount,
-                  onShowPageCountChange: (show) => {
-                    void manager.update({ showPageCount: show });
-                  },
-                  getShowFileSize: () => manager.settings.showFileSize,
-                  onShowFileSizeChange: (show) => {
-                    void manager.update({ showFileSize: show });
-                  },
-                },
-                rebuild,
-              ),
-            );
           }
         },
       });
@@ -1649,8 +1652,8 @@ const appendPagedOnlyHint = (panel: HTMLElement, t: KuusiTranslator): void => {
   panel.appendChild(hint);
 };
 
-const fillFurnitureSection = (
-  id: FurnitureSection,
+const fillPageChromeSection = (
+  id: "header" | "footer" | "numbers",
   panel: HTMLElement,
   manager: ArticleSettingsManager,
   t: KuusiTranslator,

@@ -33,6 +33,10 @@ from .chat_session import ChatSession
 AI_AGENTS = {
     "claude": ["claude-agent-acp"],
     "cursor": ["cursor-agent", "acp"],
+    # Gemini CLI speaks ACP natively (`gemini --acp`).
+    "gemini": ["gemini", "--acp"],
+    # OpenAI Codex via the ACP adapter package (`npm i -g @agentclientprotocol/codex-acp`).
+    "codex": ["codex-acp"],
 }
 DEFAULT_AGENT = "claude"
 

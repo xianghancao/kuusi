@@ -78,6 +78,8 @@ export type MindMapUserSettings = {
   showUpdatedTimestamp: boolean;
   /** Show node count beside zoom. */
   showNodeCount: boolean;
+  /** Show 1-based cell index on each notebook mind-map card. */
+  showCellNumbers: boolean;
   /** Show character / word count beside zoom. */
   showTextCount: boolean;
   /** Show page count beside zoom (usually unused for mind maps). */
@@ -152,6 +154,7 @@ export const DEFAULT_MIND_MAP_USER_SETTINGS: MindMapUserSettings = {
   backgroundColor: DEFAULT_MIND_MAP_BACKGROUND_COLOR,
   showUpdatedTimestamp: true,
   showNodeCount: true,
+  showCellNumbers: true,
   showTextCount: false,
   showPageCount: false,
   showFileSize: false,
@@ -466,6 +469,10 @@ export const normalizeMindMapUserSettings = (
       typeof raw.showNodeCount === "boolean"
         ? raw.showNodeCount
         : defaults.showNodeCount,
+    showCellNumbers:
+      typeof raw.showCellNumbers === "boolean"
+        ? raw.showCellNumbers
+        : defaults.showCellNumbers,
     showTextCount:
       typeof raw.showTextCount === "boolean"
         ? raw.showTextCount
@@ -873,6 +880,11 @@ export class MindMapSettingsManager {
       "showNodeCount",
       next.showNodeCount !== previous.showNodeCount,
       next.showNodeCount,
+    );
+    enqueue(
+      "showCellNumbers",
+      next.showCellNumbers !== previous.showCellNumbers,
+      next.showCellNumbers,
     );
     enqueue(
       "showTextCount",

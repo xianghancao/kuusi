@@ -7,7 +7,6 @@ import {
 } from "../capsuleDropdown";
 import { presetMatches } from "../themeRestore";
 import { APPEARANCE_COLOR_SWATCHES } from "../colorPicker";
-import { appendDropdownSection } from "../formatToolbar";
 import { renderPanelWidgets } from "../panelWidgets";
 import { mountSecondaryMenu } from "../secondaryMenu";
 import { buildStatusPanelWidgets } from "../statusDisplay";
@@ -20,6 +19,9 @@ import {
   SLIDES_FOOTER_RULE_RANGE,
   SLIDES_CHROME_OPACITY_RANGE,
   SLIDES_PROGRESS_HEIGHT_RANGE,
+  SLIDES_PADDING_RANGE,
+  matchingSlidesPaddingPreset,
+  slidesPaddingAxes,
   slidesThemeChrome,
   type SlidesSettings,
   type SlidesContentAlign,
@@ -34,26 +36,30 @@ import {
 import type { MarkdownSlideSplitMode } from "./splitMarkdownSlides";
 import type { MindMapFont } from "../fontToolbar";
 import { buildFontWidgets, getTextAlignOptions } from "../typographyMenus";
-import type { TextAlign } from "../typographySettings";
+import {
+  IMAGE_BORDER_RANGE,
+  IMAGE_RADIUS_RANGE,
+  type ImageBorderStyle,
+  type TextAlign,
+} from "../typographySettings";
 
 type PageSection =
   | "ratio"
   | "split"
   | "align"
   | "padding"
-  | "chrome"
-  | "status";
-
-type FurnitureSection =
+  | "look"
   | "header"
   | "headerStyle"
   | "footer"
   | "footerStyle"
   | "progress";
 
-let lastFurnitureSection: FurnitureSection = "header";
+type DeskSection = "status" | "controls" | "notes";
 
 let lastPageSection: PageSection = "ratio";
+
+let lastDeskSection: DeskSection = "status";
 
 /** Slides settings as seen by the shared Text / Paragraph / Headings / Code menus. */
 export const createSlidesTypographyModel = (
@@ -288,16 +294,64 @@ export const createSlidesThemeToolbar = (
     },
   });
 
-/** Page: ratio · split · vertical align · padding. */
+/** Desk: status readout, presentation controls, and speaker notes chrome. */
+const SLIDES_DESK_KEYS = [
+  "showTextCount",
+  "showPageCount",
+  "showFileSize",
+  "showNavButtons",
+  "noteFont",
+  "noteFontSize",
+  "noteColor",
+  "noteBackground",
+  "noteBorderStyle",
+  "noteBorderWidth",
+  "noteBorderColor",
+  "noteShadow",
+  "noteOpacity",
+  "noteRadius",
+] as const satisfies ReadonlyArray<keyof SlidesSettings>;
+
+const getNoteBorderStyleOptions = (
+  t: KuusiTranslator,
+): Array<{ value: ImageBorderStyle; label: string; title: string }> => [
+  {
+    value: "none",
+    label: t.imageBorderNone(),
+    title: t.imageBorderNoneTitle(),
+  },
+  {
+    value: "solid",
+    label: t.imageBorderSolid(),
+    title: t.imageBorderSolidTitle(),
+  },
+  {
+    value: "dashed",
+    label: t.imageBorderDashed(),
+    title: t.imageBorderDashedTitle(),
+  },
+  {
+    value: "dotted",
+    label: t.imageBorderDotted(),
+    title: t.imageBorderDottedTitle(),
+  },
+  {
+    value: "double",
+    label: t.imageBorderDouble(),
+    title: t.imageBorderDoubleTitle(),
+  },
+];
+
+/** Page: stage layout + look + header / footer / progress. */
 const SLIDES_PAGE_KEYS = [
   "ratio",
   "splitMode",
   "contentAlign",
   "padding",
+  "paddingX",
+  "paddingY",
   "stageShadow",
-] as const satisfies ReadonlyArray<keyof SlidesSettings>;
-
-const SLIDES_FURNITURE_KEYS = [
+  "stageRadius",
   "showHeader",
   "headerSource",
   "headerCustomText",
@@ -326,58 +380,202 @@ const SLIDES_FURNITURE_KEYS = [
   "progressShadow",
 ] as const satisfies ReadonlyArray<keyof SlidesSettings>;
 
-/** Header, footer and progress bar: their own menu, beside Page. */
-export const createSlidesHeaderFooterToolbar = (
+/** Desk capsule: status + nav / notes controls around the stage. */
+export const createSlidesDeskToolbar = (
   root: HTMLElement,
   manager: SlidesSettingsManager,
   t: KuusiTranslator,
 ): HTMLElement => {
-  const reset = createKeyedReset<SlidesSettings>({
-    keys: SLIDES_FURNITURE_KEYS,
+  const deskReset = createKeyedReset<SlidesSettings>({
+    keys: SLIDES_DESK_KEYS,
     getSettings: () => manager.settings,
-    baseline: (settings) => ({
-      ...DEFAULT_SLIDES_SETTINGS,
-      ...slidesThemeChrome(settings.theme),
-    }),
+    baseline: () => ({ ...DEFAULT_SLIDES_SETTINGS }),
     update: (partial) => manager.update(partial),
   });
 
   return createCapsuleDropdown(root, {
-    isCustomized: reset.isCustomized,
+    isCustomized: deskReset.isCustomized,
     connectSync: (listener) => manager.changed.connect(listener),
     footer: (menu, rebuild) => {
       appendMenuFooterAction(menu, {
         label: t.resetPageSettings(),
         title: t.resetPageSettingsTitle(),
-        disabled: !reset.isCustomized(),
+        disabled: !deskReset.isCustomized(),
         onClick: () => {
-          reset.reset();
+          deskReset.reset();
           rebuild();
         },
       });
     },
-    toolbarClass: "jp-KuusiSlides-furniture-toolbar",
-    dropdownClass: "jp-KuusiSlidesFurnitureDropdown",
-    triggerClass: "jp-KuusiSlidesFurnitureDropdown-trigger",
-    ariaLabel: t.headerFooter(),
-    triggerLabel: t.headerFooter(),
+    toolbarClass: "jp-KuusiSlides-desk-toolbar",
+    dropdownClass: "jp-KuusiSlidesDeskDropdown",
+    triggerClass: "jp-KuusiSlidesDeskDropdown-trigger",
+    ariaLabel: t.deskTitle(),
+    triggerLabel: t.desk(),
     menuClassName: CAPSULE_MENU_SECONDARY,
     fillMenu: (menu, rebuild) => {
-      mountSecondaryMenu<FurnitureSection>(menu, {
-        ariaLabel: t.headerFooter(),
+      mountSecondaryMenu<DeskSection>(menu, {
+        ariaLabel: t.deskTitle(),
         sections: [
-          { id: "header", label: t.pageHeader() },
-          { id: "headerStyle", label: t.slidesHeaderStyle() },
-          { id: "footer", label: t.pageFooter() },
-          { id: "footerStyle", label: t.slidesFooterStyle() },
-          { id: "progress", label: t.slidesProgress() },
+          { id: "status", label: t.backgroundStatusSection() },
+          { id: "controls", label: t.deskControls() },
+          { id: "notes", label: t.articleNote() },
         ],
-        getActive: () => lastFurnitureSection,
+        getActive: () => lastDeskSection,
         setActive: (id) => {
-          lastFurnitureSection = id;
+          lastDeskSection = id;
         },
         fillSection: (id, panel) => {
-          fillSlideChromeSection(id, panel, manager, t, rebuild);
+          if (id === "status") {
+            renderPanelWidgets(
+              panel,
+              buildStatusPanelWidgets(
+                t,
+                {
+                  getShowTextCount: () => manager.settings.showTextCount,
+                  onShowTextCountChange: (show) => {
+                    void manager.update({ showTextCount: show });
+                  },
+                  getShowPageCount: () => manager.settings.showPageCount,
+                  onShowPageCountChange: (show) => {
+                    void manager.update({ showPageCount: show });
+                  },
+                  getShowFileSize: () => manager.settings.showFileSize,
+                  onShowFileSizeChange: (show) => {
+                    void manager.update({ showFileSize: show });
+                  },
+                },
+                rebuild,
+              ),
+            );
+            return;
+          }
+
+          const settings = manager.settings;
+
+          if (id === "controls") {
+            renderPanelWidgets(panel, [
+              {
+                kind: "toggle",
+                label: t.slidesNavButtons(),
+                title: t.slidesNavButtonsTitle(),
+                value: settings.showNavButtons,
+                onChange: (showNavButtons: boolean) => {
+                  void manager.update({ showNavButtons });
+                  rebuild();
+                },
+              },
+            ]);
+            return;
+          }
+
+          // notes — speaker-notes strip typography and chrome
+          renderPanelWidgets(panel, [
+            ...buildFontWidgets(
+              (settings.noteFont || settings.font) as MindMapFont,
+              (noteFont) => {
+                void manager.update({ noteFont });
+                rebuild();
+              },
+              t,
+            ),
+            {
+              kind: "slider",
+              label: t.fontSizeSection(),
+              value: settings.noteFontSize,
+              min: SLIDES_CHROME_FONT_SIZE_RANGE.min,
+              max: SLIDES_CHROME_FONT_SIZE_RANGE.max,
+              step: SLIDES_CHROME_FONT_SIZE_RANGE.step,
+              formatValue: (value: number) => `${value}px`,
+              onChange: (noteFontSize: number) => {
+                void manager.update({ noteFontSize });
+              },
+            },
+            {
+              kind: "color",
+              sectionLabel: t.noteColor(),
+              value: settings.noteColor,
+              swatches: APPEARANCE_COLOR_SWATCHES,
+              includeDefaultSwatch: true,
+              onChange: (noteColor) => void manager.update({ noteColor }),
+            },
+            {
+              kind: "color",
+              sectionLabel: t.noteBackground(),
+              value: settings.noteBackground,
+              swatches: APPEARANCE_COLOR_SWATCHES,
+              includeDefaultSwatch: true,
+              onChange: (noteBackground) =>
+                void manager.update({ noteBackground }),
+            },
+            {
+              kind: "choice",
+              sectionLabel: t.imageBorder(),
+              value: settings.noteBorderStyle,
+              options: getNoteBorderStyleOptions(t),
+              onChange: (value) => {
+                void manager.update({
+                  noteBorderStyle: value as ImageBorderStyle,
+                });
+                rebuild();
+              },
+            },
+            {
+              kind: "slider",
+              label: t.borderWidth(),
+              value: settings.noteBorderWidth,
+              min: IMAGE_BORDER_RANGE.min,
+              max: IMAGE_BORDER_RANGE.max,
+              step: IMAGE_BORDER_RANGE.step,
+              formatValue: (value: number) => `${value}px`,
+              onChange: (noteBorderWidth: number) => {
+                void manager.update({ noteBorderWidth });
+              },
+            },
+            {
+              kind: "color",
+              sectionLabel: t.imageBorderColor(),
+              value: settings.noteBorderColor,
+              swatches: APPEARANCE_COLOR_SWATCHES,
+              includeDefaultSwatch: true,
+              onChange: (noteBorderColor) =>
+                void manager.update({ noteBorderColor }),
+            },
+            {
+              kind: "toggle",
+              label: t.slidesShadow(),
+              title: t.slidesNoteShadowTitle(),
+              value: settings.noteShadow,
+              onChange: (noteShadow: boolean) => {
+                void manager.update({ noteShadow });
+                rebuild();
+              },
+            },
+            {
+              kind: "slider",
+              label: t.slidesChromeOpacity(),
+              value: settings.noteOpacity,
+              min: SLIDES_CHROME_OPACITY_RANGE.min,
+              max: SLIDES_CHROME_OPACITY_RANGE.max,
+              step: SLIDES_CHROME_OPACITY_RANGE.step,
+              formatValue: (value: number) => `${value}%`,
+              onChange: (noteOpacity: number) => {
+                void manager.update({ noteOpacity });
+              },
+            },
+            {
+              kind: "slider",
+              label: t.corner(),
+              value: settings.noteRadius,
+              min: IMAGE_RADIUS_RANGE.min,
+              max: IMAGE_RADIUS_RANGE.max,
+              step: IMAGE_RADIUS_RANGE.step,
+              formatValue: (value: number) => `${value}px`,
+              onChange: (noteRadius: number) => {
+                void manager.update({ noteRadius });
+              },
+            },
+          ]);
         },
       });
     },
@@ -418,7 +616,7 @@ export const createSlidesPageToolbar = (
     triggerClass: "jp-KuusiSlidesPageDropdown-trigger",
     ariaLabel: t.pageSetup(),
     triggerLabel: t.page(),
-    menuClassName: CAPSULE_MENU_SECONDARY,
+    menuClassName: `${CAPSULE_MENU_SECONDARY} jp-KuusiSecondaryMenu-host--tall`,
     fillMenu: (menu, rebuild) => {
       const settings = manager.settings;
       mountSecondaryMenu<PageSection>(menu, {
@@ -428,11 +626,23 @@ export const createSlidesPageToolbar = (
           { id: "split", label: t.slidesSplit(), group: t.layout() },
           { id: "align", label: t.slidesAlign(), group: t.layout() },
           { id: "padding", label: t.padding(), group: t.surface() },
-          { id: "chrome", label: t.slidesChrome(), group: t.surface() },
+          { id: "look", label: t.slidesLook(), group: t.surface() },
+          { id: "header", label: t.pageHeader(), group: t.headerFooter() },
           {
-            id: "status",
-            label: t.backgroundStatusSection(),
-            group: t.groupDisplay(),
+            id: "headerStyle",
+            label: t.slidesHeaderStyle(),
+            group: t.headerFooter(),
+          },
+          { id: "footer", label: t.pageFooter(), group: t.headerFooter() },
+          {
+            id: "footerStyle",
+            label: t.slidesFooterStyle(),
+            group: t.headerFooter(),
+          },
+          {
+            id: "progress",
+            label: t.slidesProgress(),
+            group: t.headerFooter(),
           },
         ],
         getActive: () => lastPageSection,
@@ -440,33 +650,15 @@ export const createSlidesPageToolbar = (
           lastPageSection = id;
         },
         fillSection: (id, panel) => {
-          if (id === "chrome") {
+          if (
+            id === "look" ||
+            id === "header" ||
+            id === "headerStyle" ||
+            id === "footer" ||
+            id === "footerStyle" ||
+            id === "progress"
+          ) {
             fillSlideChromeSection(id, panel, manager, t, rebuild);
-            return;
-          }
-
-          if (id === "status") {
-            renderPanelWidgets(
-              panel,
-              buildStatusPanelWidgets(
-                t,
-                {
-                  getShowTextCount: () => manager.settings.showTextCount,
-                  onShowTextCountChange: (show) => {
-                    void manager.update({ showTextCount: show });
-                  },
-                  getShowPageCount: () => manager.settings.showPageCount,
-                  onShowPageCountChange: (show) => {
-                    void manager.update({ showPageCount: show });
-                  },
-                  getShowFileSize: () => manager.settings.showFileSize,
-                  onShowFileSizeChange: (show) => {
-                    void manager.update({ showFileSize: show });
-                  },
-                },
-                rebuild,
-              ),
-            );
             return;
           }
 
@@ -519,14 +711,54 @@ export const createSlidesPageToolbar = (
             return;
           }
 
+          const paddingPreset =
+            matchingSlidesPaddingPreset(settings.paddingX, settings.paddingY) ??
+            "";
+
           renderPanelWidgets(panel, [
             {
               kind: "choice",
-              value: settings.padding,
+              value: paddingPreset,
               options: getPaddings(t),
               onChange: (value) => {
-                void manager.update({ padding: value as SlidesPadding });
+                void manager.update(slidesPaddingAxes(value as SlidesPadding));
                 rebuild();
+              },
+            },
+            {
+              kind: "slider",
+              label: t.nodePaddingY(),
+              value: settings.paddingY,
+              min: SLIDES_PADDING_RANGE.min,
+              max: SLIDES_PADDING_RANGE.max,
+              step: SLIDES_PADDING_RANGE.step,
+              formatValue: (value: number) => `${value}px`,
+              onChange: (paddingY: number) => {
+                const match = matchingSlidesPaddingPreset(
+                  manager.settings.paddingX,
+                  paddingY,
+                );
+                void manager.update(
+                  match ? slidesPaddingAxes(match) : { paddingY },
+                );
+              },
+            },
+            {
+              kind: "slider",
+              label: t.nodePaddingX(),
+              value: settings.paddingX,
+              min: SLIDES_PADDING_RANGE.min,
+              max: SLIDES_PADDING_RANGE.max,
+              step: SLIDES_PADDING_RANGE.step,
+              formatValue: (value: number) => `${value}px`,
+              onChange: (paddingX: number) => {
+                const match = matchingSlidesPaddingPreset(
+                  paddingX,
+                  manager.settings.paddingY,
+                );
+                void manager.update(
+                  match ? slidesPaddingAxes(match) : { paddingX },
+                );
               },
             },
           ]);
@@ -542,7 +774,7 @@ type SlideChromeSection =
   | "footer"
   | "footerStyle"
   | "progress"
-  | "chrome";
+  | "look";
 
 /** Header, footer, and presentation chrome toggles as separate secondary tabs. */
 const fillSlideChromeSection = (
@@ -911,19 +1143,7 @@ const fillSlideChromeSection = (
     return;
   }
 
-  appendDropdownSection(panel, t.slidesPresentationControls());
-  renderPanelWidgets(panel, [
-    toggle(
-      t.slidesNavButtons(),
-      t.slidesNavButtonsTitle(),
-      settings.showNavButtons,
-      (v) => {
-        void manager.update({ showNavButtons: v });
-      },
-    ),
-  ]);
-
-  appendDropdownSection(panel, t.slidesLook());
+  // look — stage shadow and corner radius (on the paper, not the desk).
   renderPanelWidgets(panel, [
     toggle(
       t.slidesShadow(),
@@ -933,5 +1153,17 @@ const fillSlideChromeSection = (
         void manager.update({ stageShadow: v });
       },
     ),
+    {
+      kind: "slider",
+      label: t.slidesStageRadius(),
+      value: settings.stageRadius,
+      min: 0,
+      max: 24,
+      step: 1,
+      formatValue: (v: number) => `${v}px`,
+      onChange: (stageRadius: number) => {
+        void manager.update({ stageRadius });
+      },
+    },
   ]);
 };

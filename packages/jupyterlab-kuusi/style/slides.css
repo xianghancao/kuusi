@@ -115,28 +115,24 @@
 
 /* Play keeps the same fixed slide box; camera fit uses transform scale
    (--kuusi-slides-play-scale) so fonts/layout never track the pane.
-   Multiply with render zoom when both are active. */
+   Play-scale alone fits the stage — do not also multiply edit-mode
+   --kuusi-render-zoom (pane auto-zoom), or the slide overscales and clips. */
 .jp-KuusiMarkdownSlidesDocument.is-kuusi-playing .jp-KuusiMarkdownSlides-stage,
 .jp-KuusiMarkdownSlidesViewer.is-kuusi-playing .jp-KuusiMarkdownSlides-stage {
   border-radius: 0;
   box-shadow: none;
-  transform: scale(
-    calc(var(--kuusi-render-zoom, 1) * var(--kuusi-slides-play-scale, 1))
-  );
+  transform: scale(var(--kuusi-slides-play-scale, 1));
   transform-origin: center center;
 }
 
+/* Play: same bottom-left chrome corner; fade until hover so it does not
+   compete with the slide. */
 .jp-KuusiMarkdownSlidesDocument.is-kuusi-playing
   .jp-KuusiMarkdownSlides-nav,
 .jp-KuusiMarkdownSlidesViewer.is-kuusi-playing
   .jp-KuusiMarkdownSlides-nav {
-  bottom: 12px;
-  left: 0;
   opacity: 0.35;
-  position: absolute;
-  right: 0;
   transition: opacity 160ms ease;
-  z-index: 10;
 }
 
 .jp-KuusiMarkdownSlidesDocument.is-kuusi-playing
@@ -162,7 +158,7 @@
   /* Canonical 16:9 slide — pane resize must not change content metrics. */
   aspect-ratio: auto;
   background: var(--kuusi-slides-page-bg, #fff);
-  border-radius: 10px;
+  border-radius: var(--kuusi-slides-stage-radius, 10px);
   box-shadow:
     0 2px 8px rgb(0 0 0 / 35%),
     0 16px 48px rgb(0 0 0 / 28%);
@@ -222,7 +218,7 @@
   letter-spacing: var(--kuusi-slides-letter-spacing, 0);
   line-height: var(--kuusi-slides-line-height, 1.45);
   margin: 0;
-  padding: var(--kuusi-slides-padding, 2rem);
+  padding: var(--kuusi-slides-padding-y, 32px) var(--kuusi-slides-padding-x, 32px);
   width: 100%;
 }
 
@@ -233,18 +229,6 @@
 .jp-KuusiMarkdownSlides[data-kuusi-slides-align="center"] .jp-KuusiMarkdownSlides-slide,
 .jp-KuusiMarkdownSlides[data-kuusi-slides-align="bottom"] .jp-KuusiMarkdownSlides-slide {
   flex: 0 1 auto;
-}
-
-.jp-KuusiMarkdownSlides[data-kuusi-slides-padding="compact"] {
-  --kuusi-slides-padding: 1.25rem;
-}
-
-.jp-KuusiMarkdownSlides[data-kuusi-slides-padding="normal"] {
-  --kuusi-slides-padding: 2rem;
-}
-
-.jp-KuusiMarkdownSlides[data-kuusi-slides-padding="loose"] {
-  --kuusi-slides-padding: 2.75rem;
 }
 
 /* The renderer node is itself .jp-RenderedHTMLCommon (fixed Lab content size);
@@ -329,33 +313,61 @@
 
 .jp-KuusiMarkdownSlides[data-kuusi-slides-image-wrap="left"]
   .jp-KuusiMarkdownSlides-slide
-  :is(figure, p:has(> img:only-child), p:has(> a:only-child > img), img:not(figure img)) {
+  :is(
+    figure,
+    p:has(> img:only-child),
+    p:has(> a:only-child > img),
+    p:has(> img):not(:has(> :not(img, a, br))),
+    img:not(figure img, p img)
+  ) {
   float: left;
   margin: 0.25em 1em 0.6em 0;
   width: fit-content;
-  max-width: min(100%, 46%);
+  max-width: min(100%, 48%);
 }
 
 .jp-KuusiMarkdownSlides[data-kuusi-slides-image-wrap="right"]
   .jp-KuusiMarkdownSlides-slide
-  :is(figure, p:has(> img:only-child), p:has(> a:only-child > img), img:not(figure img)) {
+  :is(
+    figure,
+    p:has(> img:only-child),
+    p:has(> a:only-child > img),
+    p:has(> img):not(:has(> :not(img, a, br))),
+    img:not(figure img, p img)
+  ) {
   float: right;
   margin: 0.25em 0 0.6em 1em;
   width: fit-content;
-  max-width: min(100%, 46%);
+  max-width: min(100%, 48%);
 }
 
 .jp-KuusiMarkdownSlides[data-kuusi-slides-image-wrap="left"]
   .jp-KuusiMarkdownSlides-slide
-  :is(figure, p:has(> img:only-child), p:has(> a:only-child > img))
+  :is(figure, p:has(> img))
   img,
 .jp-KuusiMarkdownSlides[data-kuusi-slides-image-wrap="right"]
   .jp-KuusiMarkdownSlides-slide
-  :is(figure, p:has(> img:only-child), p:has(> a:only-child > img))
+  :is(figure, p:has(> img))
   img {
   float: none;
   margin: 0;
   max-width: 100%;
+}
+
+/* Keep the float from collapsing the slide's bottom margin. */
+.jp-KuusiMarkdownSlides[data-kuusi-slides-image-wrap="left"]
+  .jp-KuusiMarkdownSlides-slide.jp-RenderedHTMLCommon::after,
+.jp-KuusiMarkdownSlides[data-kuusi-slides-image-wrap="right"]
+  .jp-KuusiMarkdownSlides-slide.jp-RenderedHTMLCommon::after,
+.jp-KuusiMarkdownSlides[data-kuusi-slides-image-wrap="left"]
+  .jp-KuusiMarkdownSlides-slide
+  > .jp-RenderedHTMLCommon::after,
+.jp-KuusiMarkdownSlides[data-kuusi-slides-image-wrap="right"]
+  .jp-KuusiMarkdownSlides-slide
+  > .jp-RenderedHTMLCommon::after {
+  clear: both;
+  content: "";
+  display: table;
 }
 
 .jp-KuusiMarkdownSlides-slide .MathJax,
@@ -433,11 +445,21 @@
 
 .jp-KuusiMarkdownSlides-nav {
   align-items: center;
+  bottom: 12px;
   display: flex;
-  flex: 0 0 auto;
   gap: 10px;
-  justify-content: center;
-  padding: 8px 0 0;
+  justify-content: flex-start;
+  left: 12px;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  position: absolute;
+  /* Match .jp-KuusiRenderChrome (zoom / overview / play) on the right. */
+  z-index: 40;
+}
+
+.jp-KuusiMarkdownSlides-nav > * {
+  pointer-events: auto;
 }
 
 .jp-KuusiMarkdownSlides[data-kuusi-slides-show-nav="0"][data-kuusi-slides-show-counter="0"]
@@ -488,6 +510,113 @@ button.jp-KuusiMarkdownSlides-navBtn:disabled {
   line-height: 1;
   min-width: 4.5em;
   text-align: center;
+}
+
+button.jp-KuusiMarkdownSlides-notesBtn {
+  font-size: 15px;
+  opacity: 0.5;
+  position: relative;
+}
+
+button.jp-KuusiMarkdownSlides-notesBtn.has-notes {
+  opacity: 1;
+}
+
+button.jp-KuusiMarkdownSlides-notesBtn.has-notes::after {
+  background: var(--kuusi-slides-accent, #8a9098);
+  border-radius: 999px;
+  content: "";
+  height: 6px;
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 6px;
+}
+
+button.jp-KuusiMarkdownSlides-notesBtn.is-active {
+  background: var(--kuusi-slides-nav-fg, #fff);
+  color: var(--kuusi-slides-desk, #525659);
+  opacity: 1;
+}
+
+.jp-KuusiMarkdownSlides-notes {
+  background: var(
+    --kuusi-slides-note-bg,
+    color-mix(in srgb, var(--kuusi-slides-nav-fg, #fff) 8%, transparent)
+  );
+  border-color: var(
+    --kuusi-slides-note-border-color,
+    var(--kuusi-slides-accent, #8a9098)
+  );
+  border-radius: var(--kuusi-slides-note-radius, 10px);
+  border-style: var(--kuusi-slides-note-border-style, none);
+  border-width: var(--kuusi-slides-note-border-width, 0);
+  box-shadow: var(--kuusi-slides-note-shadow, none);
+  box-sizing: border-box;
+  color: var(--kuusi-slides-note-fg, var(--kuusi-slides-nav-fg, #fff));
+  flex: 0 0 auto;
+  font-family: var(
+    --kuusi-slides-note-ff,
+    var(--kuusi-chrome-font-family, var(--jp-ui-font-family))
+  );
+  font-size: var(--kuusi-slides-note-fs, 14px);
+  /* Fixed four-line strip so opening/changing notes does not resize the stage. */
+  height: calc(4 * 1.45em + 20px);
+  line-height: 1.45;
+  /* Bottom clearance for the floating zoom / overview / play chrome
+     (32px control + 12px inset) so notes are not covered on the right. */
+  margin: 10px auto 56px;
+  max-width: min(100%, 860px);
+  opacity: var(--kuusi-slides-note-opacity, 1);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 16px;
+}
+
+.jp-KuusiMarkdownSlides-notes[hidden] {
+  display: none;
+}
+
+/* notesBody is itself .jp-RenderedHTMLCommon (Lab fixes content color/size);
+   inherit the strip's note typography so Desk → Note controls take effect. */
+.jp-KuusiMarkdownSlides-notesBody.jp-RenderedHTMLCommon {
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  padding-right: 0;
+}
+
+.jp-KuusiMarkdownSlides-notesBody.is-empty {
+  font-style: italic;
+  opacity: 0.65;
+}
+
+.jp-KuusiMarkdownSlides-notesBody :is(p, ul, ol, pre, blockquote) {
+  margin-bottom: 0.35em;
+  margin-top: 0;
+}
+
+.jp-KuusiMarkdownSlides-notesBody :first-child {
+  margin-top: 0;
+}
+
+.jp-KuusiMarkdownSlides-notesBody :last-child {
+  margin-bottom: 0;
+}
+
+/* Play keeps the stage full-size: float the notes panel instead of
+   stealing flex height from it, same as the nav bar does. */
+.jp-KuusiMarkdownSlidesDocument.is-kuusi-playing .jp-KuusiMarkdownSlides-notes,
+.jp-KuusiMarkdownSlidesViewer.is-kuusi-playing .jp-KuusiMarkdownSlides-notes {
+  bottom: 56px;
+  left: 24px;
+  margin: 0;
+  max-width: none;
+  position: absolute;
+  right: 24px;
+  z-index: 10;
 }
 
 .jp-KuusiMarkdownSlides[data-kuusi-slides-theme="classic"] {
@@ -561,36 +690,58 @@ button.jp-KuusiMarkdownSlides-navBtn:disabled {
   --kuusi-slides-header-bar: #8a4b1f;
 }
 
+/* Metropolis-inspired: dark slate body, white stage, thin progress.
+   Structure teal approximates mtheme's progress / title separator. */
 .jp-KuusiMarkdownSlides[data-kuusi-slides-theme="metropolis"] {
   --kuusi-slides-desk: #1a1d23;
   --kuusi-slides-page-bg: #ffffff;
-  --kuusi-slides-page-fg: #233044;
+  --kuusi-slides-page-fg: #23373b;
   --kuusi-slides-nav-fg: #dce3ee;
-  --kuusi-slides-link: #0f6cbd;
-  --kuusi-slides-code-bg: #eef2f7;
-  --kuusi-slides-accent: #0f6cbd;
-  --kuusi-slides-table-border: rgb(35 48 68 / 14%);
-  --kuusi-slides-block-bg: #e8f1fb;
+  --kuusi-slides-link: #2a7a7b;
+  --kuusi-slides-code-bg: #f0f2f4;
+  --kuusi-slides-accent: #2a7a7b;
+  --kuusi-slides-table-border: rgb(35 55 59 / 14%);
+  --kuusi-slides-block-bg: #e8f2f2;
   --kuusi-slides-alert-bg: #fde8e6;
   --kuusi-slides-example-bg: #e6f5ec;
   --kuusi-slides-footer-fg: #5a6b7d;
-  --kuusi-slides-header-bar: #0f6cbd;
+  --kuusi-slides-header-bar: #23373b;
+  --kuusi-slides-header-bg: #ffffff;
+  --kuusi-slides-header-fg: #23373b;
+  --kuusi-slides-progress-bg: #2a7a7b;
+  --kuusi-slides-progress-h: 2px;
 }
 
+/* Madrid / Beamer default structure blue (beamer@blendedblue ≈ rgb 0.2 0.2 0.7). */
 .jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] {
+  --kuusi-slides-structure: #3333b3;
   --kuusi-slides-desk: #2c3138;
-  --kuusi-slides-page-bg: #f7f8fa;
-  --kuusi-slides-page-fg: #1d2430;
+  --kuusi-slides-page-bg: #ffffff;
+  --kuusi-slides-page-fg: #000000;
   --kuusi-slides-nav-fg: #e6e9ee;
-  --kuusi-slides-link: #1f4e79;
-  --kuusi-slides-code-bg: #e7ebf0;
-  --kuusi-slides-accent: #1f4e79;
-  --kuusi-slides-table-border: rgb(29 36 48 / 14%);
-  --kuusi-slides-block-bg: #e4edf7;
-  --kuusi-slides-alert-bg: #f8e5e2;
-  --kuusi-slides-example-bg: #e5f2e8;
-  --kuusi-slides-footer-fg: #5c6573;
-  --kuusi-slides-header-bar: #1f4e79;
+  --kuusi-slides-link: #3333b3;
+  --kuusi-slides-code-bg: #ebebf5;
+  --kuusi-slides-accent: #3333b3;
+  --kuusi-slides-table-border: rgb(51 51 179 / 16%);
+  --kuusi-slides-block-bg: #e8e8f6;
+  --kuusi-slides-alert-bg: #fde8e6;
+  --kuusi-slides-example-bg: #e6f5ec;
+  --kuusi-slides-footer-fg: #ffffff;
+  --kuusi-slides-header-bar: #3333b3;
+  --kuusi-slides-header-bg: #3333b3;
+  --kuusi-slides-header-fg: #ffffff;
+  /* Whale palette: tertiary / secondary / primary mixes with black. */
+  --kuusi-slides-footer-author-bg: color-mix(
+    in srgb,
+    var(--kuusi-slides-structure) 50%,
+    #000
+  );
+  --kuusi-slides-footer-title-bg: color-mix(
+    in srgb,
+    var(--kuusi-slides-structure) 75%,
+    #000
+  );
+  --kuusi-slides-footer-page-bg: var(--kuusi-slides-structure);
 }
 
 .jp-KuusiMarkdownSlides[data-kuusi-slides-theme="berlin"] {
@@ -641,13 +792,33 @@ button.jp-KuusiMarkdownSlides-navBtn:disabled {
   --kuusi-slides-header-bar: #c2410c;
 }
 
-/* Beamer-like header accent for structured themes. */
-.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="metropolis"] .jp-KuusiMarkdownSlides-stage,
-.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiMarkdownSlides-stage,
+/* Beamer-like header accent for structured themes.
+   Madrid uses a real frametitle bar; Metropolis uses a thin title rule. */
 .jp-KuusiMarkdownSlides[data-kuusi-slides-theme="copenhagen"] .jp-KuusiMarkdownSlides-stage,
 .jp-KuusiMarkdownSlides[data-kuusi-slides-theme="singapore"] .jp-KuusiMarkdownSlides-stage {
   box-shadow:
     inset 0 4px 0 var(--kuusi-slides-header-bar, var(--kuusi-slides-accent)),
+    0 2px 8px rgb(0 0 0 / 35%),
+    0 16px 48px rgb(0 0 0 / 28%);
+}
+
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="metropolis"] .jp-KuusiMarkdownSlides-stage {
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 35%),
+    0 16px 48px rgb(0 0 0 / 28%);
+}
+
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="metropolis"]
+  .jp-KuusiSlides-stageHeader {
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--kuusi-slides-page-fg, #23373b) 22%, transparent);
+  font-weight: 500;
+  min-height: 28px;
+  padding: 8px 18px 6px;
+}
+
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiMarkdownSlides-stage {
+  box-shadow:
     0 2px 8px rgb(0 0 0 / 35%),
     0 16px 48px rgb(0 0 0 / 28%);
 }
@@ -664,7 +835,10 @@ button.jp-KuusiMarkdownSlides-navBtn:disabled {
 }
 
 .jp-KuusiMarkdownSlides[data-kuusi-slides-shadow="0"][data-kuusi-slides-theme="metropolis"] .jp-KuusiMarkdownSlides-stage,
-.jp-KuusiMarkdownSlides[data-kuusi-slides-shadow="0"][data-kuusi-slides-theme="madrid"] .jp-KuusiMarkdownSlides-stage,
+.jp-KuusiMarkdownSlides[data-kuusi-slides-shadow="0"][data-kuusi-slides-theme="madrid"] .jp-KuusiMarkdownSlides-stage {
+  box-shadow: none;
+}
+
 .jp-KuusiMarkdownSlides[data-kuusi-slides-shadow="0"][data-kuusi-slides-theme="copenhagen"] .jp-KuusiMarkdownSlides-stage,
 .jp-KuusiMarkdownSlides[data-kuusi-slides-shadow="0"][data-kuusi-slides-theme="singapore"] .jp-KuusiMarkdownSlides-stage {
   box-shadow: inset 0 4px 0 var(--kuusi-slides-header-bar, var(--kuusi-slides-accent));
@@ -828,11 +1002,15 @@ button.jp-KuusiMarkdownSlides-navBtn:disabled {
 }
 
 .jp-KuusiMarkdownSlides-stage.has-stage-header .jp-KuusiMarkdownSlides-slide {
-  padding-top: calc(var(--kuusi-slides-padding, 2rem) + var(--kuusi-slides-header-h, 32px) - 4px);
+  padding-top: calc(
+    var(--kuusi-slides-padding-y, 32px) + var(--kuusi-slides-header-h, 32px) - 4px
+  );
 }
 
 .jp-KuusiMarkdownSlides-stage.has-stage-footer .jp-KuusiMarkdownSlides-slide {
-  padding-bottom: calc(var(--kuusi-slides-padding, 2rem) + var(--kuusi-slides-footer-h, 34px));
+  padding-bottom: calc(
+    var(--kuusi-slides-padding-y, 32px) + var(--kuusi-slides-footer-h, 34px)
+  );
 }
 
 .jp-KuusiSlides-footer {
@@ -857,6 +1035,14 @@ button.jp-KuusiMarkdownSlides-navBtn:disabled {
   position: absolute;
   right: 0;
   z-index: 2;
+}
+
+.jp-KuusiSlides-footerAuthor {
+  display: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .jp-KuusiSlides-footerTitle {
@@ -903,6 +1089,55 @@ button.jp-KuusiMarkdownSlides-navBtn:disabled {
 .jp-KuusiSlides-footer[data-kuusi-slides-page-align="right"] .jp-KuusiSlides-footerPage {
   grid-column: 3;
   justify-self: end;
+}
+
+/* Madrid = Beamer infolines: author | title | page in three equal color boxes. */
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-footer {
+  /* Override the base `align-items: center` — mixed cell heights looked jagged. */
+  align-items: stretch;
+  border-top: none;
+  color: #fff;
+  display: grid;
+  gap: 0;
+  grid-template-columns: 1fr 1fr 1fr;
+  padding: 0;
+}
+
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-footerAuthor,
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-footerTitle,
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-footerPage {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  grid-column: auto;
+  justify-content: center;
+  justify-self: stretch;
+  min-height: 1.85em;
+  overflow: hidden;
+  padding: 0.45em 0.7em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-footerAuthor {
+  background: var(--kuusi-slides-footer-author-bg);
+}
+
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-footerTitle {
+  background: var(--kuusi-slides-footer-title-bg);
+}
+
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-footerPage {
+  background: var(--kuusi-slides-footer-page-bg);
+  font-variant-numeric: tabular-nums;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+/* Thin progress sits above the Madrid infoline, not on top of its bottom edge. */
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-progress {
+  bottom: var(--kuusi-slides-footer-h, 28px);
 }
 
 .jp-KuusiSlides-titlePage {
