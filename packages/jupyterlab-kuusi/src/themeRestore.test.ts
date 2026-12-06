@@ -16,7 +16,7 @@ describe("article theme chrome", () => {
     assert.equal(chrome.background, "sepia");
     assert.equal(chrome.viewBackground, "paper");
     assert.equal(chrome.measure, "narrow");
-    assert.equal(chrome.paragraphIndent, 28);
+    assert.equal(chrome.paragraphIndent, 0);
   });
 
   it("treats typography as part of restore matching", () => {

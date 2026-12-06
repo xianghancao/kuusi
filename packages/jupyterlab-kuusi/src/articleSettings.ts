@@ -60,6 +60,7 @@ import {
   DEFAULT_TABLE_TRANSPARENCY,
   TABLE_BORDER_RANGE,
   TABLE_TRANSPARENCY_RANGE,
+  TABLE_WIDTH_RANGE,
   applyTableAppearance,
   isTableAlign,
   isTableColumnWidth,
@@ -313,6 +314,7 @@ export type ArticleSettings = {
   tableHeaderRowAlign: TableAlign;
   tableHeaderColumnAlign: TableAlign;
   tableColumnWidth: TableColumnWidth;
+  tableWidth: number;
   listStyle: ListStyle;
   blockquoteWeight: RuleWeight;
   hrWeight: RuleWeight;
@@ -415,6 +417,7 @@ type ArticleUserOnlyKey =
   | "tableHeaderRowAlign"
   | "tableHeaderColumnAlign"
   | "tableColumnWidth"
+  | "tableWidth"
   | "codeBackground"
   | "blockquoteBackground"
   | "blockquoteColor"
@@ -573,6 +576,7 @@ export const DEFAULT_ARTICLE_SETTINGS: ArticleSettings = {
   tableHeaderRowAlign: DEFAULT_TABLE_APPEARANCE.tableHeaderRowAlign,
   tableHeaderColumnAlign: DEFAULT_TABLE_APPEARANCE.tableHeaderColumnAlign,
   tableColumnWidth: DEFAULT_TABLE_APPEARANCE.tableColumnWidth,
+  tableWidth: DEFAULT_TABLE_APPEARANCE.tableWidth,
   listStyle: DEFAULT_LIST_STYLE,
   blockquoteWeight: DEFAULT_BLOCKQUOTE_WEIGHT,
   hrWeight: DEFAULT_HR_WEIGHT,
@@ -784,7 +788,7 @@ export const ARTICLE_THEME_PRESETS: Record<
       h6: "xs",
     }),
   },
-  /** Narrow literary column: warm paper, serif body, first-line indent. */
+  /** Narrow literary column: warm paper, serif body. */
   essay: {
     measure: "narrow",
     padding: 2.5,
@@ -804,7 +808,7 @@ export const ARTICLE_THEME_PRESETS: Record<
     letterSpacing: 0.35,
     lineHeight: 1.85,
     paragraphSpacing: 18,
-    paragraphIndent: 28,
+    paragraphIndent: 0,
     paragraphAlign: "left",
     linkStyle: "underline",
     codeStyle: "plain",
@@ -937,7 +941,7 @@ export const ARTICLE_THEME_PRESETS: Record<
     letterSpacing: 0,
     lineHeight: 1.9,
     paragraphSpacing: 0,
-    paragraphIndent: 24,
+    paragraphIndent: 0,
     paragraphAlign: "justify",
     linkStyle: "underline",
     codeStyle: "muted",
@@ -1414,6 +1418,11 @@ export const normalizeArticleSettings = (value: unknown): ArticleSettings => {
     tableColumnWidth: isTableColumnWidth(raw.tableColumnWidth)
       ? raw.tableColumnWidth
       : defaults.tableColumnWidth,
+    tableWidth: normalizeInRange(
+      raw.tableWidth,
+      TABLE_WIDTH_RANGE,
+      defaults.tableWidth,
+    ),
     listStyle: isListStyle(raw.listStyle) ? raw.listStyle : defaults.listStyle,
     blockquoteWeight: isRuleWeight(raw.blockquoteWeight)
       ? raw.blockquoteWeight
@@ -1813,6 +1822,7 @@ export const applyArticleAppearance = (
     tableHeaderRowAlign: settings.tableHeaderRowAlign,
     tableHeaderColumnAlign: settings.tableHeaderColumnAlign,
     tableColumnWidth: settings.tableColumnWidth,
+    tableWidth: settings.tableWidth,
   });
   applyElementChromeAppearance(host, {
     listStyle: settings.listStyle,
@@ -2173,6 +2183,7 @@ export class ArticleSettingsManager {
         "tableHeaderRowAlign",
         "tableHeaderColumnAlign",
         "tableColumnWidth",
+        "tableWidth",
         "listStyle",
         "blockquoteWeight",
         "hrWeight",
