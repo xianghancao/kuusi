@@ -68,9 +68,9 @@ body[data-jp-theme-light="false"] .jp-KuusiAi-codexMark {
   z-index: 10;
   min-width: 150px;
   padding: 4px;
-  border: 1px solid var(--jp-border-color1);
+  border: 1px solid var(--kuusi-ai-menu-border-color, var(--jp-border-color1));
   border-radius: var(--kuusi-ai-radius-control, 8px);
-  background: var(--jp-layout-color1);
+  background: var(--kuusi-ai-menu-bg-color, var(--jp-layout-color1));
   box-shadow: var(--jp-elevation-z6, 0 4px 12px rgba(0, 0, 0, 0.25));
 }
 
@@ -83,7 +83,7 @@ body[data-jp-theme-light="false"] .jp-KuusiAi-codexMark {
   border: none;
   border-radius: var(--kuusi-ai-radius-chip, 6px);
   background: transparent;
-  color: var(--jp-ui-font-color1);
+  color: var(--kuusi-ai-menu-text-color, var(--jp-ui-font-color1));
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -256,10 +256,54 @@ mark.jp-KuusiAi-searchHit.is-current {
   opacity: 0.28;
 }
 
+/* Wraps the log so the "scroll to bottom" button can float over its
+ * bottom-right corner without scrolling away with the transcript underneath. */
+.jp-KuusiAi-logWrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .jp-KuusiAi-log {
   flex: 1 1 auto;
   overflow-y: auto;
   padding: 20px 24px 16px;
+}
+
+/* Same size as the per-block Copy / Insert buttons (.jp-KuusiAi-blockBtn:
+ * 20px square, 12px glyph) — and since both are plain px inside the same
+ * widget tree, both scale the same way under the browser's own zoom. */
+.jp-KuusiAi-scrollBottomBtn {
+  position: absolute;
+  right: 20px;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--jp-border-color2);
+  border-radius: 999px;
+  background: var(--jp-layout-color1);
+  color: var(--jp-ui-font-color1);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--jp-elevation-z4, 0 2px 8px rgba(0, 0, 0, 0.2));
+}
+
+.jp-KuusiAi-scrollBottomBtn:hover {
+  border-color: var(--jp-brand-color1);
+  color: var(--jp-brand-color1);
+}
+
+.jp-KuusiAi-scrollBottomBtn[hidden] {
+  display: none !important;
 }
 
 .jp-KuusiAi-empty {
@@ -372,6 +416,70 @@ mark.jp-KuusiAi-searchHit.is-current {
 
 :root[data-kuusi-ai-user-style="plain"] .jp-KuusiAi-user {
   padding-left: 0;
+}
+
+/* A ``` fenced block inside a sent message (a dropped notebook cell /
+ * selection, or hand-typed) — card look matching .jp-KuusiAi-attachment.
+ * Longer than 3 lines, it's a <details> collapsed to that preview; see
+ * .jp-KuusiAi-userCodeSummary below for the fold affordance. `.jp-KuusiAi-user`
+ * already carries the gutter padding for its own `>` marker, so this card
+ * (a normal child of it) needs no gutter indent of its own — unlike
+ * .jp-KuusiAi-activityHead, which marks its own un-padded line. */
+.jp-KuusiAi-userCode {
+  margin: 6px 0;
+  border: 1px solid var(--jp-border-color2);
+  border-radius: var(--kuusi-ai-radius-control, 8px);
+  background: var(--jp-layout-color0);
+  overflow: hidden;
+}
+
+.jp-KuusiAi-userCodeSummary {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  list-style: none;
+  cursor: pointer;
+  padding: 6px 8px;
+  background: var(--jp-layout-color2);
+}
+
+.jp-KuusiAi-userCodeSummary::-webkit-details-marker {
+  display: none;
+}
+
+/* Same fold-caret idiom as .jp-KuusiAi-activityHead, just a flex item here
+ * instead of absolutely positioned (no gutter to position it against). */
+.jp-KuusiAi-userCodeSummary::before {
+  content: "▸";
+  flex: 0 0 auto;
+  color: var(--kuusi-ai-dim);
+}
+
+.jp-KuusiAi-userCode[open] > .jp-KuusiAi-userCodeSummary::before {
+  content: "▾";
+}
+
+.jp-KuusiAi-userCodePreview,
+.jp-KuusiAi-userCodeBody {
+  margin: 0;
+  font-family: var(--kuusi-ai-mono, var(--jp-code-font-family));
+  font-size: var(--kuusi-ai-mono-size, var(--jp-ui-font-size0));
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.jp-KuusiAi-userCodePreview {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--kuusi-ai-dim);
+}
+
+.jp-KuusiAi-userCodeBody {
+  padding: 6px 8px;
+}
+
+.jp-KuusiAi-userCodeSummary + .jp-KuusiAi-userCodeBody {
+  border-top: 1px solid var(--jp-border-color3);
 }
 
 .jp-KuusiAi-assistant {
@@ -1278,9 +1386,16 @@ body[data-jp-theme-light="false"] .jp-KuusiAi-agentGuide-docs:hover {
   gap: 6px;
   margin: 0 12px 12px;
   padding: 6px 10px;
-  border: 1px solid var(--jp-border-color2);
+  border: 1px solid var(--kuusi-ai-input-border-color, var(--jp-border-color2));
   border-radius: var(--kuusi-ai-radius-shell, 12px);
-  background: var(--jp-layout-color1);
+  /* Opacity applies to the background only (via color-mix), so the border and
+     typed text stay fully readable even when the background is made see-through. */
+  background: color-mix(
+    in srgb,
+    var(--kuusi-ai-input-bg-color, var(--jp-layout-color1))
+      var(--kuusi-ai-input-bg-opacity, 100%),
+    transparent
+  );
   box-shadow: var(--jp-elevation-z1, 0 1px 2px rgba(0, 0, 0, 0.06));
 }
 
@@ -1368,6 +1483,193 @@ body[data-jp-theme-light="false"] .jp-KuusiAi-agentGuide-docs:hover {
   color: var(--jp-content-font-color2);
 }
 
+/* Queue card above the input: a collapsed "Queue (N)" summary — same card /
+ * summary / caret idiom as the "Ready" session drawer (.jp-KuusiAi-drawer) —
+ * that expands to the Hold switch + the queue list below. */
+.jp-KuusiAi-queueCard {
+  flex: 0 0 auto;
+  /* Now a sibling of the "Ready" session drawer (below it, same card idiom),
+   * not nested inside the input bar — so it needs its own outer margin. */
+  margin: 0 12px 8px;
+  border: 1px solid var(--jp-border-color3);
+  border-radius: var(--kuusi-ai-radius-shell, 12px);
+  background: var(--jp-layout-color1);
+  overflow: hidden;
+}
+
+.jp-KuusiAi-queueCardSummary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 10px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.jp-KuusiAi-queueCardSummary:hover {
+  background: var(--jp-layout-color2);
+}
+
+.jp-KuusiAi-queueCardLabel {
+  flex: 0 0 auto;
+  font-family: var(--kuusi-ai-mono);
+  font-size: var(--kuusi-ai-mono-size);
+  color: var(--kuusi-ai-dim);
+}
+
+.jp-KuusiAi-queueCardBadge {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--jp-brand-color1);
+  color: var(--jp-ui-inverse-font-color1, #fff);
+  font-family: var(--kuusi-ai-mono);
+  font-size: var(--jp-ui-font-size0);
+  line-height: 1.5;
+}
+
+.jp-KuusiAi-queueCardBadge[hidden] {
+  display: none !important;
+}
+
+.jp-KuusiAi-queueCardCaret {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--kuusi-ai-dim);
+  font-size: var(--jp-ui-font-size0);
+}
+
+.jp-KuusiAi-queueCardBody {
+  /* The Hold row stays fixed; only the list below it scrolls (next rule) —
+     so the cap is on the list's height, not the whole body. */
+  border-top: 1px solid var(--jp-border-color3);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jp-KuusiAi-queueCardBody[hidden] {
+  display: none !important;
+}
+
+/* Hold switch: first row of the card body. */
+.jp-KuusiAi-queueHold {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--jp-border-color3);
+}
+
+.jp-KuusiAi-queueHoldLabel {
+  color: var(--jp-ui-font-color2);
+  font-size: var(--jp-ui-font-size0);
+}
+
+/* Queue mode: messages waiting for the agent to finish, one line each.
+ * Capped to ~5 rows (5 × item height + 4 × gap); the rest scrolls. */
+.jp-KuusiAi-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.jp-KuusiAi-queue[hidden] {
+  display: none !important;
+}
+
+.jp-KuusiAi-queueItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--jp-border-color2);
+  border-radius: var(--kuusi-ai-radius-control, 8px);
+  background: var(--jp-layout-color0);
+  cursor: grab;
+}
+
+.jp-KuusiAi-queueItem:active {
+  cursor: grabbing;
+}
+
+/* "Make way" reorder animation — same technique as the Mind Map node drag:
+ * scoped to an active drag (`.is-reordering`, toggled in _onQueueDragStart)
+ * so the plain `transform` writes in `_previewQueueReorder()` animate for
+ * free, while the final snap after `_renderQueue()` rebuilds stays instant. */
+.jp-KuusiAi-queue.is-reordering .jp-KuusiAi-queueItem {
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.jp-KuusiAi-queueItem.is-drag-source {
+  opacity: 0.45;
+}
+
+.jp-KuusiAi-queueOrder {
+  flex: 0 0 auto;
+  min-width: 1.4em;
+  font-family: var(--kuusi-ai-mono, var(--jp-code-font-family));
+  font-size: var(--kuusi-ai-mono-size, var(--jp-ui-font-size0));
+  color: var(--jp-ui-font-color2);
+  text-align: right;
+}
+
+.jp-KuusiAi-queueLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--kuusi-ai-mono, var(--jp-code-font-family));
+  font-size: var(--kuusi-ai-mono-size, var(--jp-ui-font-size0));
+  color: var(--jp-content-font-color1);
+}
+
+.jp-KuusiAi-queueAge {
+  flex: 0 0 auto;
+  font-family: var(--kuusi-ai-mono, var(--jp-code-font-family));
+  font-size: var(--kuusi-ai-mono-size, var(--jp-ui-font-size0));
+  color: var(--kuusi-ai-dim);
+}
+
+.jp-KuusiAi-queueActions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.jp-KuusiAi-queueBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--jp-ui-font-color2);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.jp-KuusiAi-queueBtn:hover {
+  background: var(--jp-layout-color1);
+  color: var(--jp-ui-font-color1);
+}
+
 /* @-mention file picker, floating just above the input. */
 .jp-KuusiAi-atMenu {
   position: absolute;
@@ -1377,9 +1679,9 @@ body[data-jp-theme-light="false"] .jp-KuusiAi-agentGuide-docs:hover {
   max-height: 220px;
   overflow-y: auto;
   z-index: 5;
-  border: 1px solid var(--jp-border-color1);
+  border: 1px solid var(--kuusi-ai-menu-border-color, var(--jp-border-color1));
   border-radius: 6px;
-  background: var(--jp-layout-color1);
+  background: var(--kuusi-ai-menu-bg-color, var(--jp-layout-color1));
   box-shadow: var(--jp-elevation-z4, 0 2px 8px rgba(0, 0, 0, 0.2));
 }
 
@@ -1387,7 +1689,7 @@ body[data-jp-theme-light="false"] .jp-KuusiAi-agentGuide-docs:hover {
   padding: 5px 10px;
   font-family: var(--kuusi-ai-mono);
   font-size: var(--kuusi-ai-mono-size);
-  color: var(--jp-content-font-color1);
+  color: var(--kuusi-ai-menu-text-color, var(--jp-content-font-color1));
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -1445,6 +1747,13 @@ button.jp-KuusiAi-send.jp-mod-stop {
   background: transparent;
   color: var(--kuusi-ai-warn);
   border-color: var(--kuusi-ai-warn);
+}
+
+/* Hold is on: the same button parks instead of sending — reads "Queue". */
+button.jp-KuusiAi-send.jp-mod-queue {
+  background: transparent;
+  color: var(--jp-brand-color1);
+  border-color: var(--jp-brand-color1);
 }
 
 /* AI Agent document toolbar — quieter, aligned chips. */
@@ -1567,7 +1876,8 @@ button.jp-KuusiAi-send.jp-mod-stop {
 
 @media (prefers-reduced-motion: reduce) {
   .jp-KuusiAi-tool::before,
-  .jp-KuusiAi-blockBtn {
+  .jp-KuusiAi-blockBtn,
+  .jp-KuusiAi-queue.is-reordering .jp-KuusiAi-queueItem {
     animation: none;
     transition: none;
   }

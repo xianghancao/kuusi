@@ -97,9 +97,22 @@ export class AiSessionClient {
     this._send({ action: "config", config_id: configId, value });
   }
 
-  /** `silent` saves (autosave) suppress the "Saved." note in the UI. */
-  save(silent = false): void {
-    this._send({ action: "save", silent });
+  /** `silent` saves (autosave) suppress the "Saved." note in the UI. `queue`/
+   * `queueHold` are optional so a caller with nothing new to report can still
+   * just save the transcript — the server keeps whatever it already has. */
+  save(
+    silent = false,
+    queue?: Array<{ id: string; text: string; refs: string[]; queued_at: number }>,
+    queueHold?: boolean,
+  ): void {
+    const payload: Record<string, unknown> = { action: "save", silent };
+    if (queue !== undefined) {
+      payload.queue = queue;
+    }
+    if (queueHold !== undefined) {
+      payload.queue_hold = queueHold;
+    }
+    this._send(payload);
   }
 
   listWorkspace(): void {

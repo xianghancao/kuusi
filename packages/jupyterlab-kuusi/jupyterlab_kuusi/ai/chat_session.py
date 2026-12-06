@@ -17,13 +17,13 @@ from uuid import uuid4
 
 try:  # package import (runtime) / flat import (standalone tests)
     from .agent_bundle import (append_message, init_working_dir, load, new_manifest, pack,
-                               peek_conversation, read_conversation, read_manifest,
-                               set_session_id, unpack)
+                               peek_conversation, read_conversation, read_environment,
+                               read_manifest, set_environment, set_session_id, unpack)
     from .workspace_fs import list_files
 except ImportError:  # pragma: no cover
     from agent_bundle import (append_message, init_working_dir, load, new_manifest, pack,  # type: ignore[no-redef]
-                              peek_conversation, read_conversation, read_manifest,
-                              set_session_id, unpack)
+                              peek_conversation, read_conversation, read_environment,
+                              read_manifest, set_environment, set_session_id, unpack)
     from workspace_fs import list_files  # type: ignore[no-redef]
 
 # `agent-client-protocol` (import name `acp`) needs Python ≥ 3.10. Keep the
@@ -128,6 +128,17 @@ class ChatSession:
             resume_id = read_manifest(self._working_dir).get("agent_session_id")
             if resume_id:
                 self._resume_session_id = str(resume_id)
+
+            # Restore the Queue card (held/parked prompts) from a prior save.
+            # A `.agent` saved before this existed has no queue.json — the
+            # frontend's own empty-queue / Hold-off defaults then stand.
+            queue_state = read_environment(self._working_dir, "queue.json")
+            if queue_state:
+                self._send({
+                    "type": "queue",
+                    "items": queue_state.get("items", []),
+                    "hold": bool(queue_state.get("hold")),
+                })
 
             if not peeked:
                 messages = read_conversation(self._working_dir).get("messages", [])
@@ -280,6 +291,11 @@ class ChatSession:
                 await self._bridge.set_config_option(config_id, msg.get("value"))
         elif action == "save":
             if self._agent_path:
+                if "queue" in msg or "queue_hold" in msg:
+                    set_environment(self._working_dir, {"queue.json": {
+                        "items": msg.get("queue") or [],
+                        "hold": bool(msg.get("queue_hold")),
+                    }})
                 self._persist()
                 self._send({"type": "saved", "path": self._agent_path,
                             "silent": bool(msg.get("silent"))})

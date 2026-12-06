@@ -107,6 +107,18 @@ def set_environment(working_dir: str | os.PathLike, environment: dict[str, dict]
         (envd / name).write_text(_dump(obj), encoding="utf-8")
 
 
+def read_environment(working_dir: str | os.PathLike, name: str) -> dict | None:
+    """Read one environment/<name> JSON file (the `set_environment` counterpart),
+    or None if it was never written — e.g. a `.agent` saved before that key existed."""
+    p = Path(working_dir) / _ENV_DIR / name
+    if not p.exists():
+        return None
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def read_conversation(working_dir: str | os.PathLike) -> dict:
     wd = Path(working_dir)
     jsonl = wd / _CONV_JSONL
