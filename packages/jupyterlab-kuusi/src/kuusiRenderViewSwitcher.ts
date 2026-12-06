@@ -35,10 +35,12 @@ import {
   shouldUseKuusiForNotebook,
 } from "./defaultOpeners/defaultOpenersState";
 import {
+  isSingleDocumentMode,
   SHOW_KUUSI_EDITOR_COMMAND,
   switcherOrigin,
   SWITCH_KUUSI_RENDER_VIEW_COMMAND,
 } from "./kuusiCommands";
+import { getShowEditorInSwitcher } from "./kuusiSwitcherSettings";
 import {
   isRenderViewEnabled,
   onEnabledRenderViewsChanged,
@@ -155,26 +157,30 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
 
     // Leading "Editor" segment — back to the source pane. Named Editor (not
     // Notebook/Markdown): the file type is already obvious; this only means
-    // "leave the render view". Needed in single-document mode, which has no tabs.
-    const sourceButton = document.createElement("button");
-    sourceButton.type = "button";
-    sourceButton.className =
-      "jp-KuusiRenderViewSwitcher-button jp-KuusiMarkdownViewSwitcher-button";
-    sourceButton.textContent = trans.__("Editor");
-    sourceButton.title =
-      options.kind === "notebook"
-        ? trans.__("Open the notebook editor")
-        : trans.__("Open the Markdown source editor");
-    this._sourceButton = sourceButton;
-    sourceButton.addEventListener("click", () => {
-      const path = getWorkspacePath();
-      switcherOrigin.key = "editor";
+    // "leave the render view". The "Show Editor in the view switcher" setting
+    // can hide it, but never in single-document mode: that shell has no tab
+    // bar, so this is the only way back to the source.
+    if (getShowEditorInSwitcher() || isSingleDocumentMode(this._app)) {
+      const sourceButton = document.createElement("button");
+      sourceButton.type = "button";
+      sourceButton.className =
+        "jp-KuusiRenderViewSwitcher-button jp-KuusiMarkdownViewSwitcher-button";
+      sourceButton.textContent = trans.__("Editor");
+      sourceButton.title =
+        options.kind === "notebook"
+          ? trans.__("Open the notebook editor")
+          : trans.__("Open the Markdown source editor");
+      this._sourceButton = sourceButton;
+      sourceButton.addEventListener("click", () => {
+        const path = getWorkspacePath();
+        switcherOrigin.key = "editor";
 
-      if (path) {
-        void this._app.commands.execute(SHOW_KUUSI_EDITOR_COMMAND, { path });
-      }
-    });
-    this._group.appendChild(sourceButton);
+        if (path) {
+          void this._app.commands.execute(SHOW_KUUSI_EDITOR_COMMAND, { path });
+        }
+      });
+      this._group.appendChild(sourceButton);
+    }
 
     views.forEach((view) => {
       const localized = translateRenderViewSpec(view, trans);
