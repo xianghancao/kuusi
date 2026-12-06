@@ -55,6 +55,7 @@ The same wheel also **bundles** Article / Slides views, export, and Markdown pre
 ## Features
 
 - **Kuusi View** — editor plus a render pane for `.ipynb` and `.md`: **Article**, **Slides**, and **Mind Map** (full tier / source)
+- **AI Agent** (experimental, off by default: `enableAiChat`) — chat with Claude, Cursor, Gemini, or Codex via the Agent Client Protocol; a reply's Markdown blocks insert straight into the open document with one click, so the agent edits alongside you instead of staying stuck in a side chat panel
 - **Article** — reading page with Theme / Page / Header & footer / Text / Paragraph / Headings / Code / Image capsules; scroll or paged paper; export PDF and images
 - **Slides** — live deck from the same source (headings or `---`); overflow paginates; same typography and Image capsules
 - **Native Jupyter cells** on a pannable, zoomable mind-map canvas
