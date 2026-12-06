@@ -46,6 +46,7 @@ import {
 import { paginateSlideByFit } from "./slidesOverflow";
 import { fillSlideTokens, resolveSlideHeaderText } from "./slidesHeader";
 import {
+  chromeStartsOnSheet,
   formatPageNumberLabel,
   resolvePageNumberDisplay,
 } from "../pageNumberStart";
@@ -677,11 +678,12 @@ export class MarkdownSlidesViewer extends Widget {
     }
 
     return {
-      header:
-        isTitle || !settings.showHeader ? 0 : this._lastHeaderH,
-      footer:
-        isTitle || !settings.showFooter ? 0 : this._lastFooterH,
-      progress: settings.showProgress ? this._lastProgressH : 0,
+      // Header/footer can start on slide 1 (including title); reserve space
+      // when the chrome toggles are on. Progress stays off title layouts.
+      header: !settings.showHeader ? 0 : this._lastHeaderH,
+      footer: !settings.showFooter ? 0 : this._lastFooterH,
+      progress:
+        isTitle || !settings.showProgress ? 0 : this._lastProgressH,
     };
   }
 
@@ -701,6 +703,14 @@ export class MarkdownSlidesViewer extends Widget {
 
     const host = this._ensureMeasureHost();
     host.dataset.kuusiSlidesLayout = layout;
+    host.classList.toggle(
+      "jp-KuusiMarkdownSlides-slide--title",
+      layout === "title",
+    );
+    host.classList.toggle(
+      "jp-KuusiMarkdownSlides-slide--section",
+      layout === "section",
+    );
     host.style.width = `${width}px`;
     host.style.height = `${height}px`;
 
@@ -773,7 +783,10 @@ export class MarkdownSlidesViewer extends Widget {
     this._prevBtn.disabled = this._index <= 0;
     this._nextBtn.disabled = this._index >= this._slides.length - 1;
 
-    const showProgress = settings.showProgress && this._slides.length > 0;
+    const current = this._slides[this._index];
+    const isTitle = current?.layout === "title";
+    const showProgress =
+      settings.showProgress && this._slides.length > 0 && !isTitle;
     this._progress.hidden = !showProgress;
     if (showProgress) {
       const numbered = resolvePageNumberDisplay(
@@ -827,12 +840,42 @@ export class MarkdownSlidesViewer extends Widget {
       ),
       tokens,
     );
-    const footerText = settings.footerText.trim()
-      ? fillSlideTokens(settings.footerText, tokens)
-      : deckTitle;
+    const fillFooter = (template: string): string =>
+      template.trim() ? fillSlideTokens(template, tokens) : "";
 
+    let leftText = settings.showFooter
+      ? fillFooter(settings.footerLeftText)
+      : "";
+    let centerText = settings.showFooter
+      ? fillFooter(settings.footerCenterText)
+      : "";
+    let rightText = settings.showFooter
+      ? fillFooter(settings.footerRightText)
+      : "";
+
+    // Legacy empty footer: show the deck title on the left.
+    if (
+      settings.showFooter &&
+      !leftText &&
+      !centerText &&
+      !rightText &&
+      !settings.footerLeftText.trim() &&
+      !settings.footerCenterText.trim() &&
+      !settings.footerRightText.trim()
+    ) {
+      leftText = deckTitle;
+    }
+
+    const headerOnSheet = chromeStartsOnSheet(
+      this._index,
+      settings.headerStart,
+    );
+    const footerOnSheet = chromeStartsOnSheet(
+      this._index,
+      settings.footerStart,
+    );
     const showHeader =
-      settings.showHeader && !isTitle && Boolean(headerTitle);
+      settings.showHeader && headerOnSheet && Boolean(headerTitle);
     this._stageHeader.hidden = !showHeader;
     if (showHeader) {
       this._stageHeaderTitle.textContent = headerTitle;
@@ -842,6 +885,13 @@ export class MarkdownSlidesViewer extends Widget {
     }
     this._stage.classList.toggle("has-stage-header", showHeader);
 
+    // Footer templates only apply when the footer starts on this sheet.
+    if (!footerOnSheet || !settings.showFooter) {
+      leftText = "";
+      centerText = "";
+      rightText = "";
+    }
+
     const total = Math.max(1, this._slides.length);
     const pageLabel = formatPageNumberLabel(
       this._index,
@@ -849,37 +899,73 @@ export class MarkdownSlidesViewer extends Widget {
       settings.pageNumberStart,
       settings.pageNumberStyle,
     );
+    // Page numbers still stay off title layouts; footer text follows footerStart.
     const showPage =
-      settings.showPageNumber && deckAllows && !isTitle && Boolean(pageLabel);
+      settings.showPageNumber &&
+      deckAllows &&
+      footerOnSheet &&
+      !isTitle &&
+      Boolean(pageLabel);
+
+    // Page number occupies its align slot; append after any footer text there.
+    if (showPage && pageLabel) {
+      const merge = (existing: string): string =>
+        existing ? `${existing}  ${pageLabel}` : pageLabel;
+      if (settings.pageNumberAlign === "left") {
+        leftText = merge(leftText);
+      } else if (settings.pageNumberAlign === "center") {
+        centerText = merge(centerText);
+      } else {
+        rightText = merge(rightText);
+      }
+    }
+
+    const isMadrid = settings.theme === "madrid";
+    const authorText = (this._meta.author || "").trim();
+    // Madrid infolines keep Beamer fallbacks when a slot template is empty.
+    if (isMadrid && settings.showFooter && footerOnSheet) {
+      if (!leftText && !settings.footerLeftText.trim() && authorText) {
+        leftText = authorText;
+      }
+      if (!centerText && !settings.footerCenterText.trim() && deckTitle) {
+        centerText = deckTitle;
+      }
+    }
+
     const showFooter =
       deckAllows &&
-      !isTitle &&
-      ((settings.showFooter && Boolean(footerText)) || showPage);
+      footerOnSheet &&
+      ((settings.showFooter &&
+        Boolean(leftText || centerText || rightText)) ||
+        showPage);
 
     this._footer.hidden = !showFooter;
     this._stage.classList.toggle("has-stage-footer", showFooter);
     this._footer.dataset.kuusiSlidesPageAlign = settings.pageNumberAlign;
     if (!showFooter) {
+      // Clear + hide the three slots too, not just the parent — Madrid's CSS
+      // keeps the parent's `display: grid` regardless of `[hidden]` (the
+      // equal-thirds infoline bar is meant to always show), so a stale slot
+      // left over from a turn where it DID have content (e.g. the page
+      // number, before "Show page numbers" was switched off) would otherwise
+      // stay visible under Madrid even though the parent is "hidden".
+      this._footerAuthor.textContent = "";
+      this._footerAuthor.hidden = true;
+      this._footerTitle.textContent = "";
+      this._footerTitle.hidden = true;
+      this._footerPage.textContent = "";
+      this._footerPage.hidden = true;
       return;
     }
 
-    // Beamer Madrid infolines: author | short title | page. Keep all three
-    // cells visible (even when empty) so the equal-thirds layout holds.
-    const isMadrid = settings.theme === "madrid";
-    const authorText = (this._meta.author || "").trim();
-    this._footerAuthor.textContent =
-      settings.showFooter && authorText ? authorText : "";
-    this._footerAuthor.hidden = isMadrid
-      ? false
-      : !this._footerAuthor.textContent;
-    this._footerTitle.textContent = settings.showFooter ? footerText : "";
-    this._footerTitle.hidden = isMadrid
-      ? false
-      : !this._footerTitle.textContent;
-    this._footerPage.textContent = showPage && pageLabel ? pageLabel : "";
-    this._footerPage.hidden = isMadrid
-      ? false
-      : !this._footerPage.textContent;
+    // Three slots: left / center / right. Madrid keeps all cells visible so
+    // the equal-thirds infoline layout holds.
+    this._footerAuthor.textContent = leftText;
+    this._footerAuthor.hidden = isMadrid ? false : !leftText;
+    this._footerTitle.textContent = centerText;
+    this._footerTitle.hidden = isMadrid ? false : !centerText;
+    this._footerPage.textContent = rightText;
+    this._footerPage.hidden = isMadrid ? false : !rightText;
 
     // The body keeps clear of the footer by its real height (font size, rule
     // and padding all change it), not by a fixed guess.

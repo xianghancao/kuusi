@@ -222,6 +222,21 @@
   width: 100%;
 }
 
+/* Title page: independent four-side margins. Progress stays off; header /
+   footer follow the Starts on setting (often “Second page”). */
+.jp-KuusiMarkdownSlides-slide--title,
+.jp-KuusiMarkdownSlides-slide[data-kuusi-slides-layout="title"] {
+  padding: var(--kuusi-slides-title-padding-top, 32px)
+    var(--kuusi-slides-title-padding-right, 32px)
+    var(--kuusi-slides-title-padding-bottom, 32px)
+    var(--kuusi-slides-title-padding-left, 32px);
+}
+
+.jp-KuusiMarkdownSlides-stage[data-kuusi-slides-layout="title"]
+  .jp-KuusiSlides-progress {
+  display: none !important;
+}
+
 .jp-KuusiMarkdownSlides-slide :is(strong, b) {
   color: var(--kuusi-slides-strong-color, inherit);
 }
@@ -429,7 +444,11 @@
 
 .jp-KuusiMarkdownSlides-slide table {
   border-collapse: collapse;
-  width: 100%;
+  font-size: var(--kuusi-slides-table-font, 100%);
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 100%;
+  width: var(--kuusi-table-width, 100%);
 }
 
 /* Default grid only until Kuusi table appearance stamps a preset. */
@@ -1037,58 +1056,38 @@ button.jp-KuusiMarkdownSlides-notesBtn.is-active {
   z-index: 2;
 }
 
-.jp-KuusiSlides-footerAuthor {
-  display: none;
+.jp-KuusiSlides-footerAuthor,
+.jp-KuusiSlides-footerTitle,
+.jp-KuusiSlides-footerPage {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.jp-KuusiSlides-footerAuthor {
+  grid-column: 1;
+  justify-self: start;
+  text-align: left;
 }
 
 .jp-KuusiSlides-footerTitle {
-  grid-column: 1;
-  justify-self: start;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.jp-KuusiSlides-footerTitle[hidden] {
-  display: none;
+  grid-column: 2;
+  justify-self: center;
+  text-align: center;
 }
 
 .jp-KuusiSlides-footerPage {
   font-variant-numeric: tabular-nums;
   grid-column: 3;
   justify-self: end;
-  white-space: nowrap;
+  text-align: right;
 }
 
+.jp-KuusiSlides-footerAuthor[hidden],
+.jp-KuusiSlides-footerTitle[hidden],
 .jp-KuusiSlides-footerPage[hidden] {
   display: none;
-}
-
-/* Left: title + page share a leading row. */
-.jp-KuusiSlides-footer[data-kuusi-slides-page-align="left"] {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.jp-KuusiSlides-footer[data-kuusi-slides-page-align="left"] .jp-KuusiSlides-footerTitle,
-.jp-KuusiSlides-footer[data-kuusi-slides-page-align="left"] .jp-KuusiSlides-footerPage {
-  grid-column: auto;
-  justify-self: auto;
-}
-
-.jp-KuusiSlides-footer[data-kuusi-slides-page-align="center"] .jp-KuusiSlides-footerPage {
-  grid-column: 2;
-  justify-self: center;
-}
-
-.jp-KuusiSlides-footer[data-kuusi-slides-page-align="right"] .jp-KuusiSlides-footerPage {
-  grid-column: 3;
-  justify-self: end;
 }
 
 /* Madrid = Beamer infolines: author | title | page in three equal color boxes. */
@@ -1135,6 +1134,19 @@ button.jp-KuusiMarkdownSlides-notesBtn.is-active {
   text-align: right;
 }
 
+/* The `display` the four rules above set would otherwise outrank the base
+ * `[hidden] { display: none }` rules (two classes beat one class + one
+ * attribute) — so under Madrid, setting `.hidden = true` on the footer or any
+ * of its three slots had no visual effect at all; a stale page number (or any
+ * other slot) stayed on screen until something else overwrote it. These
+ * higher-specificity rules put `[hidden]` back in charge for Madrid too. */
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-footer[hidden],
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-footerAuthor[hidden],
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-footerTitle[hidden],
+.jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-footerPage[hidden] {
+  display: none;
+}
+
 /* Thin progress sits above the Madrid infoline, not on top of its bottom edge. */
 .jp-KuusiMarkdownSlides[data-kuusi-slides-theme="madrid"] .jp-KuusiSlides-progress {
   bottom: var(--kuusi-slides-footer-h, 28px);
@@ -1146,8 +1158,7 @@ button.jp-KuusiMarkdownSlides-notesBtn.is-active {
   flex-direction: column;
   gap: 0.75rem;
   justify-content: center;
-  min-height: 70%;
-  padding-top: 8%;
+  min-height: 100%;
 }
 
 .jp-KuusiSlides-titleHeading {
