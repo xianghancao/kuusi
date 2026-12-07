@@ -44,6 +44,7 @@
 
 .is-kuusi-view-fullscreen .jp-KuusiArticle-header,
 .is-kuusi-view-fullscreen .jp-KuusiBook-header,
+.is-kuusi-view-fullscreen .jp-KuusiCard-header,
 .is-kuusi-view-fullscreen .jp-KuusiNotebookMindMap-header,
 .is-kuusi-view-fullscreen .jp-KuusiSlides-header {
   display: none !important;

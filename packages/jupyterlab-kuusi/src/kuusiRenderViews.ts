@@ -3,11 +3,13 @@ import type { TranslationBundle } from "@jupyterlab/translation";
 import {
   FACTORY_EDITOR,
   FACTORY_KUUSI_MARKDOWN_BOOK,
+  FACTORY_KUUSI_MARKDOWN_CARD,
   FACTORY_KUUSI_MARKDOWN_MIND_MAP,
   FACTORY_KUUSI_MARKDOWN_SLIDES,
   FACTORY_KUUSI_NOTEBOOK,
   FACTORY_KUUSI_NOTEBOOK_ARTICLE,
   FACTORY_KUUSI_NOTEBOOK_BOOK,
+  FACTORY_KUUSI_NOTEBOOK_CARD,
   FACTORY_KUUSI_NOTEBOOK_SLIDES,
   FACTORY_MARKDOWN_PREVIEW,
   FACTORY_NOTEBOOK,
@@ -16,7 +18,7 @@ import { getRenderViewOrder, isRenderViewEnabled } from "./renderViewOrder";
 
 export type KuusiWorkspaceKind = "notebook" | "markdown";
 
-export type KuusiRenderViewId = "article" | "book" | "mindmap" | "slides";
+export type KuusiRenderViewId = "article" | "book" | "mindmap" | "slides" | "card";
 
 export type KuusiRenderViewSpec = {
   id: KuusiRenderViewId;
@@ -62,6 +64,12 @@ const NOTEBOOK_WORKSPACE: KuusiWorkspaceSpec = {
       label: "Slides",
       title: "Live notebook slides",
     },
+    {
+      id: "card",
+      factory: FACTORY_KUUSI_NOTEBOOK_CARD,
+      label: "Card",
+      title: "Notebook flashcards",
+    },
   ],
 };
 
@@ -93,6 +101,12 @@ const MARKDOWN_WORKSPACE: KuusiWorkspaceSpec = {
       factory: FACTORY_KUUSI_MARKDOWN_SLIDES,
       label: "Slides",
       title: "Live Markdown slides",
+    },
+    {
+      id: "card",
+      factory: FACTORY_KUUSI_MARKDOWN_CARD,
+      label: "Card",
+      title: "Markdown flashcards",
     },
   ],
 };
@@ -182,6 +196,15 @@ export const translateRenderViewSpec = (
           view.factory === FACTORY_KUUSI_MARKDOWN_SLIDES
             ? trans.__("Live Markdown slides")
             : trans.__("Live notebook slides"),
+      };
+    case "card":
+      return {
+        ...view,
+        label: trans.__("Card"),
+        title:
+          view.factory === FACTORY_KUUSI_MARKDOWN_CARD
+            ? trans.__("Markdown flashcards")
+            : trans.__("Notebook flashcards"),
       };
   }
 };

@@ -13,6 +13,7 @@ const VIEW_STAGES: Record<string, "beta" | "experimental" | undefined> = {
   article: "beta",
   book: "experimental",
   slides: "experimental",
+  card: "experimental",
 };
 
 const viewLabels = (): Record<string, string> => {
@@ -23,6 +24,7 @@ const viewLabels = (): Record<string, string> => {
     book: trans.__("Book"),
     mindmap: trans.__("Mind Map"),
     slides: trans.__("Slides"),
+    card: trans.__("Card"),
   };
 };
 

@@ -68,6 +68,7 @@ import {
   DEFAULT_TABLE_TRANSPARENCY,
   TABLE_BORDER_RANGE,
   TABLE_TRANSPARENCY_RANGE,
+  TABLE_WIDTH_RANGE,
   applyTableAppearance,
   isTableAlign,
   isTableColumnWidth,
@@ -269,6 +270,7 @@ export type SlidesSettings = {
   tableHeaderRowAlign: TableAlign;
   tableHeaderColumnAlign: TableAlign;
   tableColumnWidth: TableColumnWidth;
+  tableWidth: number;
   listStyle: ListStyle;
   blockquoteWeight: RuleWeight;
   hrWeight: RuleWeight;
@@ -697,6 +699,7 @@ export const DEFAULT_SLIDES_SETTINGS: SlidesSettings = {
   tableHeaderRowAlign: DEFAULT_TABLE_APPEARANCE.tableHeaderRowAlign,
   tableHeaderColumnAlign: DEFAULT_TABLE_APPEARANCE.tableHeaderColumnAlign,
   tableColumnWidth: DEFAULT_TABLE_APPEARANCE.tableColumnWidth,
+  tableWidth: DEFAULT_TABLE_APPEARANCE.tableWidth,
   listStyle: DEFAULT_LIST_STYLE,
   blockquoteWeight: DEFAULT_BLOCKQUOTE_WEIGHT,
   hrWeight: DEFAULT_HR_WEIGHT,
@@ -1003,6 +1006,11 @@ export const normalizeSlidesSettings = (value: unknown): SlidesSettings => {
     tableColumnWidth: isTableColumnWidth(raw.tableColumnWidth)
       ? raw.tableColumnWidth
       : defaults.tableColumnWidth,
+    tableWidth: normalizeInRange(
+      raw.tableWidth,
+      TABLE_WIDTH_RANGE,
+      defaults.tableWidth,
+    ),
     listStyle: isListStyle(raw.listStyle) ? raw.listStyle : defaults.listStyle,
     blockquoteWeight: isRuleWeight(raw.blockquoteWeight)
       ? raw.blockquoteWeight
@@ -1144,6 +1152,7 @@ export const applySlidesAppearance = (
     tableHeaderRowAlign: settings.tableHeaderRowAlign,
     tableHeaderColumnAlign: settings.tableHeaderColumnAlign,
     tableColumnWidth: settings.tableColumnWidth,
+    tableWidth: settings.tableWidth,
   });
   applyElementChromeAppearance(host, {
     listStyle: settings.listStyle,
@@ -1407,6 +1416,7 @@ export const slidesSettingsNeedOverflowReflow = (
     previous.codeFrameRadius !== next.codeFrameRadius ||
     previous.codeFrameBorder !== next.codeFrameBorder ||
     previous.codeFrameWidth !== next.codeFrameWidth ||
+    previous.tableWidth !== next.tableWidth ||
     previous.imageWidth !== next.imageWidth ||
     previous.imageAlign !== next.imageAlign ||
     previous.imageWrap !== next.imageWrap ||
@@ -1485,6 +1495,7 @@ const SLIDES_SETTING_KEYS: Array<keyof SlidesSettings> = [
   "tableHeaderRowAlign",
   "tableHeaderColumnAlign",
   "tableColumnWidth",
+  "tableWidth",
   "listStyle",
   "blockquoteWeight",
   "hrWeight",

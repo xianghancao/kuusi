@@ -670,6 +670,14 @@
       ],
       "default": "auto"
     },
+    "tableWidth": {
+      "title": "Mind Map table width",
+      "description": "Overall table width as a percent of the node content (40–100).",
+      "type": "number",
+      "minimum": 40,
+      "maximum": 100,
+      "default": 100
+    },
     "listStyle": {
       "type": "string",
       "enum": [

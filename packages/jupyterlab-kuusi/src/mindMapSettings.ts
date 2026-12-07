@@ -124,6 +124,7 @@ export const DEFAULT_MIND_MAP_USER_SETTINGS: MindMapUserSettings = {
   tableHeaderRowAlign: DEFAULT_TYPOGRAPHY_VALUES.tableHeaderRowAlign,
   tableHeaderColumnAlign: DEFAULT_TYPOGRAPHY_VALUES.tableHeaderColumnAlign,
   tableColumnWidth: DEFAULT_TYPOGRAPHY_VALUES.tableColumnWidth,
+  tableWidth: DEFAULT_TYPOGRAPHY_VALUES.tableWidth,
   listStyle: DEFAULT_TYPOGRAPHY_VALUES.listStyle,
   blockquoteWeight: DEFAULT_TYPOGRAPHY_VALUES.blockquoteWeight,
   hrWeight: DEFAULT_TYPOGRAPHY_VALUES.hrWeight,
@@ -517,6 +518,7 @@ const MIND_MAP_TYPOGRAPHY_KEYS: Array<keyof MindMapTypographyFields> = [
   "tableHeaderRowAlign",
   "tableHeaderColumnAlign",
   "tableColumnWidth",
+  "tableWidth",
   "listStyle",
   "blockquoteWeight",
   "hrWeight",
@@ -610,6 +612,7 @@ export const applyMindMapTypography = (
     tableHeaderRowAlign: settings.tableHeaderRowAlign,
     tableHeaderColumnAlign: settings.tableHeaderColumnAlign,
     tableColumnWidth: settings.tableColumnWidth,
+    tableWidth: settings.tableWidth,
   });
   applyElementChromeAppearance(scene, {
     listStyle: settings.listStyle,

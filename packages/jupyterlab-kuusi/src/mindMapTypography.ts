@@ -54,6 +54,7 @@ export const mindMapSettingsToTypography = (
   tableHeaderRowAlign: settings.tableHeaderRowAlign,
   tableHeaderColumnAlign: settings.tableHeaderColumnAlign,
   tableColumnWidth: settings.tableColumnWidth,
+  tableWidth: settings.tableWidth,
   listStyle: settings.listStyle,
   blockquoteWeight: settings.blockquoteWeight,
   hrWeight: settings.hrWeight,

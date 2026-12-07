@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-11-08\n"
-"PO-Revision-Date: 2026-11-08\n"
+"POT-Creation-Date: 2026-12-07\n"
+"PO-Revision-Date: 2026-12-07\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -23,6 +23,9 @@ msgid "Mind Map"
 msgstr ""
 
 msgid "Slides"
+msgstr ""
+
+msgid "Card"
 msgstr ""
 
 msgid "Views and order"
@@ -2317,6 +2320,75 @@ msgstr ""
 msgid "Next slide"
 msgstr ""
 
+msgid "Card reading controls"
+msgstr ""
+
+msgid "Deck"
+msgstr ""
+
+msgid "Card front"
+msgstr ""
+
+msgid "## heading"
+msgstr ""
+
+msgid "A level-2 heading starts a new card"
+msgstr ""
+
+msgid "### heading"
+msgstr ""
+
+msgid "A level-3 heading starts a new card"
+msgstr ""
+
+msgid "Order"
+msgstr ""
+
+msgid "Sequential"
+msgstr ""
+
+msgid "Show cards in document order"
+msgstr ""
+
+msgid "Shuffle"
+msgstr ""
+
+msgid "Show cards in random order (does not change the file)"
+msgstr ""
+
+msgid "Priority"
+msgstr ""
+
+msgid "Show cards you get wrong, or haven't seen in a while, more often"
+msgstr ""
+
+msgid "Flip"
+msgstr ""
+
+msgid "Correct"
+msgstr ""
+
+msgid "Incorrect"
+msgstr ""
+
+msgid "Previous card"
+msgstr ""
+
+msgid "Next card"
+msgstr ""
+
+msgid "No cards yet — add a heading at the chosen level to start one."
+msgstr ""
+
+msgid "(nothing under this heading yet)"
+msgstr ""
+
+msgid "No answers yet"
+msgstr ""
+
+msgid "Accuracy"
+msgstr ""
+
 msgid "Slide type"
 msgstr ""
 
@@ -2639,4 +2711,10 @@ msgid "Live Markdown slides"
 msgstr ""
 
 msgid "Live notebook slides"
+msgstr ""
+
+msgid "Markdown flashcards"
+msgstr ""
+
+msgid "Notebook flashcards"
 msgstr ""

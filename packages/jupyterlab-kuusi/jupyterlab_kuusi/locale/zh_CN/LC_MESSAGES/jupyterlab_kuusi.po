@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-11-08\n"
-"PO-Revision-Date: 2026-11-08\n"
+"POT-Creation-Date: 2026-12-07\n"
+"PO-Revision-Date: 2026-12-07\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -21,6 +21,9 @@ msgstr "思维导图"
 
 msgid "Slides"
 msgstr "幻灯片"
+
+msgid "Card"
+msgstr "卡片"
 
 msgid "Views and order"
 msgstr "视图与顺序"
@@ -2224,6 +2227,75 @@ msgstr "上一张"
 msgid "Next slide"
 msgstr "下一张"
 
+msgid "Card reading controls"
+msgstr "卡片阅读控件"
+
+msgid "Deck"
+msgstr "卡组"
+
+msgid "Card front"
+msgstr "卡片正面"
+
+msgid "## heading"
+msgstr "## 标题"
+
+msgid "A level-2 heading starts a new card"
+msgstr "二级标题开始一张新卡片"
+
+msgid "### heading"
+msgstr "### 标题"
+
+msgid "A level-3 heading starts a new card"
+msgstr "三级标题开始一张新卡片"
+
+msgid "Order"
+msgstr "顺序"
+
+msgid "Sequential"
+msgstr "顺序"
+
+msgid "Show cards in document order"
+msgstr "按文档顺序显示卡片"
+
+msgid "Shuffle"
+msgstr "随机顺序"
+
+msgid "Show cards in random order (does not change the file)"
+msgstr "随机顺序显示卡片（不会修改文件）"
+
+msgid "Priority"
+msgstr "优先级"
+
+msgid "Show cards you get wrong, or haven't seen in a while, more often"
+msgstr "更频繁地显示答错或很久没看到的卡片"
+
+msgid "Flip"
+msgstr "翻面"
+
+msgid "Correct"
+msgstr "正确"
+
+msgid "Incorrect"
+msgstr "错误"
+
+msgid "Previous card"
+msgstr "上一张卡片"
+
+msgid "Next card"
+msgstr "下一张卡片"
+
+msgid "No cards yet — add a heading at the chosen level to start one."
+msgstr "还没有卡片——在所选标题级别添加一个标题即可开始。"
+
+msgid "(nothing under this heading yet)"
+msgstr "（这个标题下还没有内容）"
+
+msgid "No answers yet"
+msgstr "还没有作答记录"
+
+msgid "Accuracy"
+msgstr "正确率"
+
 msgid "Slide type"
 msgstr "幻灯片类型"
 
@@ -2541,6 +2613,12 @@ msgstr "实时 Markdown 幻灯片"
 
 msgid "Live notebook slides"
 msgstr "实时笔记本幻灯片"
+
+msgid "Markdown flashcards"
+msgstr "Markdown 闪卡"
+
+msgid "Notebook flashcards"
+msgstr "Notebook 闪卡"
 
 msgid "Show the number of mind map nodes in the bottom-right corner"
 msgstr "在右下角显示思维导图节点数量"

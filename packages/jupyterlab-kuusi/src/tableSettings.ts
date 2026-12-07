@@ -30,6 +30,10 @@ export const TABLE_BORDER_RANGE = { min: 0.25, max: 3, step: 0.25 } as const;
 export const DEFAULT_TABLE_TRANSPARENCY = 100;
 export const TABLE_TRANSPARENCY_RANGE = { min: 0, max: 100, step: 5 } as const;
 
+/** Overall table width as percent of the text column / slide content. */
+export const DEFAULT_TABLE_WIDTH = 100;
+export const TABLE_WIDTH_RANGE = { min: 40, max: 100, step: 5 } as const;
+
 const TABLE_STYLE_SET = new Set<string>(TABLE_STYLES);
 
 export const isTableStyle = (value: unknown): value is TableStyle =>
@@ -71,6 +75,8 @@ export type TableAppearanceSettings = {
   tableHeaderRowAlign: TableAlign;
   tableHeaderColumnAlign: TableAlign;
   tableColumnWidth: TableColumnWidth;
+  /** Overall table width as percent of the content column (40–100). */
+  tableWidth: number;
 };
 
 export const DEFAULT_TABLE_APPEARANCE: TableAppearanceSettings = {
@@ -82,6 +88,7 @@ export const DEFAULT_TABLE_APPEARANCE: TableAppearanceSettings = {
   tableHeaderRowAlign: "auto",
   tableHeaderColumnAlign: "auto",
   tableColumnWidth: "auto",
+  tableWidth: DEFAULT_TABLE_WIDTH,
 };
 
 /** Stamp table palette onto a render host (shared data attrs for one CSS file). */
@@ -107,4 +114,5 @@ export const applyTableAppearance = (
     "--kuusi-table-border-width",
     `${settings.tableBorderWidth}pt`,
   );
+  host.style.setProperty("--kuusi-table-width", `${settings.tableWidth}%`);
 };

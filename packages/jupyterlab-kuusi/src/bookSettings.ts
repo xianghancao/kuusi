@@ -30,6 +30,7 @@ import {
 import {
   TABLE_BORDER_RANGE,
   TABLE_TRANSPARENCY_RANGE,
+  TABLE_WIDTH_RANGE,
   isTableAlign,
   isTableColumnWidth,
   isTableStyle,
@@ -264,6 +265,7 @@ export const DEFAULT_BOOK_SETTINGS: BookSettings = {
   tableHeaderRowAlign: "auto",
   tableHeaderColumnAlign: "auto",
   tableColumnWidth: "auto",
+  tableWidth: 100,
   listStyle: ARTICLE_THEME_PRESETS.essay.listStyle,
   blockquoteWeight: ARTICLE_THEME_PRESETS.essay.blockquoteWeight,
   hrWeight: ARTICLE_THEME_PRESETS.essay.hrWeight,
@@ -452,6 +454,11 @@ export const normalizeBookSettings = (raw: unknown): BookSettings => {
     tableColumnWidth: isTableColumnWidth(source.tableColumnWidth)
       ? source.tableColumnWidth
       : defaults.tableColumnWidth,
+    tableWidth: normalizeInRange(
+      source.tableWidth,
+      TABLE_WIDTH_RANGE,
+      defaults.tableWidth,
+    ),
     listStyle: isListStyle(source.listStyle)
       ? source.listStyle
       : defaults.listStyle,
@@ -570,6 +577,7 @@ export const bookSettingsToArticle = (
   tableHeaderRowAlign: settings.tableHeaderRowAlign,
   tableHeaderColumnAlign: settings.tableHeaderColumnAlign,
   tableColumnWidth: settings.tableColumnWidth,
+  tableWidth: settings.tableWidth,
   listStyle: settings.listStyle,
   blockquoteWeight: settings.blockquoteWeight,
   hrWeight: settings.hrWeight,

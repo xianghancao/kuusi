@@ -28,6 +28,7 @@ import {
   DEFAULT_TABLE_TRANSPARENCY,
   TABLE_BORDER_RANGE,
   TABLE_TRANSPARENCY_RANGE,
+  TABLE_WIDTH_RANGE,
   isTableAlign,
   isTableColumnWidth,
   isTableStyle,
@@ -114,6 +115,8 @@ export type TypographyValues = {
   tableHeaderRowAlign: TableAlign;
   tableHeaderColumnAlign: TableAlign;
   tableColumnWidth: TableColumnWidth;
+  /** Overall table width as percent of the content column (40–100). */
+  tableWidth: number;
   /** List spacing density. */
   listStyle: ListStyle;
   /** Blockquote rule weight. */
@@ -177,7 +180,7 @@ export const PARAGRAPH_INDENT_RANGE: NumberRange = {
 export const CODE_RADIUS_RANGE: NumberRange = { min: 0, max: 24, step: 1 };
 export const CODE_BORDER_RANGE: NumberRange = { min: 0, max: 8, step: 1 };
 export const CODE_WIDTH_RANGE: NumberRange = { min: 40, max: 100, step: 5 };
-export { TABLE_BORDER_RANGE, TABLE_TRANSPARENCY_RANGE };
+export { TABLE_BORDER_RANGE, TABLE_TRANSPARENCY_RANGE, TABLE_WIDTH_RANGE };
 export const IMAGE_BORDER_RANGE: NumberRange = { min: 0, max: 12, step: 1 };
 export const IMAGE_RADIUS_RANGE: NumberRange = { min: 0, max: 32, step: 1 };
 export const IMAGE_SCALE_RANGE: NumberRange = { min: 10, max: 100, step: 5 };
@@ -356,6 +359,7 @@ export const DEFAULT_TYPOGRAPHY_VALUES: TypographyValues = {
   tableHeaderRowAlign: DEFAULT_TABLE_APPEARANCE.tableHeaderRowAlign,
   tableHeaderColumnAlign: DEFAULT_TABLE_APPEARANCE.tableHeaderColumnAlign,
   tableColumnWidth: DEFAULT_TABLE_APPEARANCE.tableColumnWidth,
+  tableWidth: DEFAULT_TABLE_APPEARANCE.tableWidth,
   listStyle: DEFAULT_LIST_STYLE,
   blockquoteWeight: DEFAULT_BLOCKQUOTE_WEIGHT,
   hrWeight: DEFAULT_HR_WEIGHT,
@@ -478,6 +482,11 @@ export const normalizeTypographyValues = (
     tableColumnWidth: isTableColumnWidth(raw.tableColumnWidth)
       ? raw.tableColumnWidth
       : fallback.tableColumnWidth,
+    tableWidth: normalizeInRange(
+      raw.tableWidth,
+      TABLE_WIDTH_RANGE,
+      fallback.tableWidth,
+    ),
     listStyle: isListStyle(raw.listStyle) ? raw.listStyle : fallback.listStyle,
     blockquoteWeight: isRuleWeight(raw.blockquoteWeight)
       ? raw.blockquoteWeight

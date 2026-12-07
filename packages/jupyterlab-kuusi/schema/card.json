@@ -1,0 +1,520 @@
+{
+  "title": "Kuusi Card",
+  "description": "Flashcard (Card) view settings — which heading level is a card's front, the deck order (sequential, shuffle, or priority), and the shared Text / Paragraph / Elements typography for the back of each card.",
+  "jupyter.lab.internationalization": {
+    "domain": "jupyterlab_kuusi"
+  },
+  "jupyter.lab.setting-icon": "jupyterlab-kuusi:card",
+  "jupyter.lab.setting-icon-label": "Kuusi Card",
+  "type": "object",
+  "definitions": {
+    "headerStyle": {
+      "type": "object",
+      "properties": {
+        "font": {
+          "type": "string",
+          "enum": [
+            "notebook",
+            "system-ui",
+            "arial",
+            "helvetica",
+            "segoe-ui",
+            "verdana",
+            "tahoma",
+            "trebuchet",
+            "georgia",
+            "times",
+            "palatino",
+            "garamond",
+            "cambria",
+            "songti",
+            "heiti",
+            "kaiti",
+            "fangsong"
+          ]
+        },
+        "fontSize": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "xxs",
+                "xs",
+                "sm",
+                "md",
+                "lg",
+                "xl",
+                "xxl"
+              ]
+            },
+            {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 96
+            }
+          ],
+          "description": "A size step, or a custom size in CSS px."
+        },
+        "color": {
+          "type": "string",
+          "description": "CSS hex color, or empty to follow the page foreground."
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "frontHeadingLevel": {
+      "type": "number",
+      "enum": [2, 3],
+      "default": 2,
+      "title": "Card front heading level",
+      "description": "Which heading level (## or ###) starts a new card; its text is the front, the content under it is the back."
+    },
+    "order": {
+      "type": "string",
+      "enum": ["sequential", "shuffle", "priority"],
+      "default": "sequential",
+      "title": "Card order",
+      "description": "Sequential (document order), Shuffle (random order), or Priority (cards you get wrong, or haven't seen in a while, more often). Never changes the source file."
+    },
+    "imageScale": {
+      "title": "Card image scale",
+      "description": "Display size of images as a percentage of the size chosen by Card image width.",
+      "type": "number",
+      "minimum": 10,
+      "maximum": 100,
+      "default": 100
+    },
+    "font": {
+      "title": "Card body font",
+      "type": "string",
+      "enum": [
+        "notebook",
+        "system-ui",
+        "arial",
+        "helvetica",
+        "segoe-ui",
+        "verdana",
+        "tahoma",
+        "trebuchet",
+        "georgia",
+        "times",
+        "palatino",
+        "garamond",
+        "cambria",
+        "songti",
+        "heiti",
+        "kaiti",
+        "fangsong"
+      ],
+      "default": "arial"
+    },
+    "fontSize": {
+      "title": "Card body font size",
+      "description": "Body size in points. Older named sizes (xs, sm, ...) are still read.",
+      "type": [
+        "number",
+        "string"
+      ],
+      "minimum": 8,
+      "maximum": 37.5,
+      "default": 14
+    },
+    "color": {
+      "title": "Card body color",
+      "type": "string",
+      "default": ""
+    },
+    "strongColor": {
+      "title": "Card bold color",
+      "description": "Color for bold (**strong**) body text. Empty inherits the body color.",
+      "type": "string",
+      "default": ""
+    },
+    "letterSpacing": {
+      "title": "Card letter spacing",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3,
+      "default": 0
+    },
+    "lineHeight": {
+      "title": "Card leading",
+      "type": "number",
+      "minimum": 0.9,
+      "maximum": 2.4,
+      "default": 1.55
+    },
+    "paragraphSpacing": {
+      "title": "Card paragraph spacing",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 48,
+      "default": 10
+    },
+    "paragraphIndent": {
+      "title": "Card paragraph indent",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 72,
+      "default": 0
+    },
+    "paragraphAlign": {
+      "title": "Card paragraph alignment",
+      "type": "string",
+      "enum": [
+        "left",
+        "justify"
+      ],
+      "default": "left"
+    },
+    "linkStyle": {
+      "title": "Card link style",
+      "type": "string",
+      "enum": [
+        "default",
+        "underline",
+        "accent"
+      ],
+      "default": "default"
+    },
+    "headers": {
+      "title": "Card headers",
+      "description": "Styling for any sub-headings inside the back of a card.",
+      "type": "object",
+      "properties": {
+        "h1": {
+          "$ref": "#/definitions/headerStyle"
+        },
+        "h2": {
+          "$ref": "#/definitions/headerStyle"
+        },
+        "h3": {
+          "$ref": "#/definitions/headerStyle"
+        },
+        "h4": {
+          "$ref": "#/definitions/headerStyle"
+        },
+        "h5": {
+          "$ref": "#/definitions/headerStyle"
+        },
+        "h6": {
+          "$ref": "#/definitions/headerStyle"
+        }
+      },
+      "additionalProperties": false
+    },
+    "codeStyle": {
+      "title": "Card code style",
+      "type": "string",
+      "enum": [
+        "plain",
+        "muted",
+        "contrast"
+      ],
+      "default": "muted"
+    },
+    "codeTheme": {
+      "title": "Card code palette",
+      "description": "Language-inspired syntax colors (Notebook follows JupyterLab).",
+      "type": "string",
+      "enum": [
+        "notebook",
+        "python",
+        "javascript",
+        "r",
+        "julia",
+        "sql",
+        "rust",
+        "matlab",
+        "shell"
+      ],
+      "default": "notebook"
+    },
+    "codeFont": {
+      "title": "Card code font",
+      "type": "string",
+      "enum": [
+        "mono",
+        "menlo",
+        "consolas",
+        "monaco",
+        "source-code-pro",
+        "fira-code",
+        "jetbrains-mono",
+        "cascadia"
+      ],
+      "default": "mono"
+    },
+    "codeFontSize": {
+      "title": "Card code font size",
+      "default": "xs",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "xxs",
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "xxl"
+          ]
+        },
+        {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 54
+        }
+      ]
+    },
+    "codeFrame": {
+      "title": "Card code frame",
+      "type": "boolean",
+      "default": false
+    },
+    "codeFrameColor": {
+      "title": "Card code frame color",
+      "type": "string",
+      "default": ""
+    },
+    "codeBackground": {
+      "title": "Card code background color",
+      "type": "string",
+      "default": ""
+    },
+    "blockquoteBackground": {
+      "title": "Card quote background color",
+      "type": "string",
+      "default": ""
+    },
+    "blockquoteColor": {
+      "title": "Card quote text color",
+      "type": "string",
+      "default": ""
+    },
+    "blockquoteBarColor": {
+      "title": "Card quote bar color",
+      "type": "string",
+      "default": ""
+    },
+    "codeFrameRadius": {
+      "title": "Card code corner radius",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 24,
+      "default": 6
+    },
+    "codeFrameBorder": {
+      "title": "Card code frame stroke",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 8,
+      "default": 1
+    },
+    "codeFrameWidth": {
+      "title": "Card code block width",
+      "type": "number",
+      "minimum": 40,
+      "maximum": 100,
+      "default": 100
+    },
+    "tableStyle": {
+      "type": "string",
+      "enum": [
+        "plain",
+        "grid",
+        "lines",
+        "banded",
+        "booktabs",
+        "ruled"
+      ],
+      "default": "booktabs",
+      "title": "Table style",
+      "description": "Word- and LaTeX-inspired table presets (default Booktabs)."
+    },
+    "tableBorderWidth": {
+      "type": "number",
+      "minimum": 0.25,
+      "maximum": 3,
+      "default": 0.75,
+      "title": "Table border width",
+      "description": "Rule / grid stroke thickness in pt (0.25–3)."
+    },
+    "tableTransparency": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 100,
+      "title": "Table background transparency",
+      "description": "Transparency of table cell fills in percent: 100 lets the page show through, 0 keeps opaque rows."
+    },
+    "tableHeaderRowBold": {
+      "type": "boolean",
+      "default": true,
+      "title": "Bold table header row",
+      "description": "Make the first row (column headers) bold."
+    },
+    "tableHeaderColumnBold": {
+      "type": "boolean",
+      "default": false,
+      "title": "Bold table first column",
+      "description": "Make the first column (row headers) bold."
+    },
+    "tableHeaderRowAlign": {
+      "title": "Card table header row alignment",
+      "type": "string",
+      "enum": ["auto", "left", "center", "right"],
+      "default": "auto"
+    },
+    "tableHeaderColumnAlign": {
+      "title": "Card table header column alignment",
+      "type": "string",
+      "enum": ["auto", "left", "center", "right"],
+      "default": "auto"
+    },
+    "tableColumnWidth": {
+      "title": "Card table column width",
+      "type": "string",
+      "enum": [
+        "auto",
+        "equal"
+      ],
+      "default": "auto"
+    },
+    "tableWidth": {
+      "title": "Card table width",
+      "description": "Overall table width as a percent of the text column (40–100).",
+      "type": "number",
+      "minimum": 40,
+      "maximum": 100,
+      "default": 100
+    },
+    "listStyle": {
+      "type": "string",
+      "enum": [
+        "compact",
+        "normal",
+        "relaxed"
+      ],
+      "default": "normal",
+      "title": "List style",
+      "description": "Vertical density for unordered and ordered lists."
+    },
+    "blockquoteWeight": {
+      "type": "string",
+      "enum": [
+        "light",
+        "normal",
+        "strong"
+      ],
+      "default": "normal",
+      "title": "Blockquote weight",
+      "description": "Border and emphasis weight for blockquotes."
+    },
+    "hrWeight": {
+      "type": "string",
+      "enum": [
+        "light",
+        "normal",
+        "strong"
+      ],
+      "default": "normal",
+      "title": "Divider weight",
+      "description": "Stroke weight for horizontal rules."
+    },
+    "hrThickness": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 8,
+      "default": 0,
+      "title": "Divider thickness",
+      "description": "Thickness of horizontal rules in px; 0 follows the divider weight."
+    },
+    "hrStyle": {
+      "type": "string",
+      "enum": ["solid", "dashed", "dotted", "double"],
+      "default": "solid",
+      "title": "Divider line style",
+      "description": "Line style of horizontal rules."
+    },
+    "hrColor": {
+      "type": "string",
+      "default": "",
+      "title": "Divider color",
+      "description": "Color of horizontal rules, as a CSS color; empty keeps the divider weight's own."
+    },
+    "imageWidth": {
+      "title": "Card image width",
+      "type": "string",
+      "enum": [
+        "natural",
+        "wide",
+        "full"
+      ],
+      "default": "wide"
+    },
+    "imageAlign": {
+      "title": "Card image alignment",
+      "type": "string",
+      "enum": [
+        "left",
+        "center",
+        "right"
+      ],
+      "default": "center"
+    },
+    "imageWrap": {
+      "title": "Card image wrap",
+      "type": "string",
+      "enum": [
+        "none",
+        "left",
+        "right"
+      ],
+      "default": "none"
+    },
+    "imageBorderStyle": {
+      "title": "Card image border style",
+      "type": "string",
+      "enum": [
+        "none",
+        "solid",
+        "dashed",
+        "dotted",
+        "double"
+      ],
+      "default": "none"
+    },
+    "imageBorderWidth": {
+      "title": "Card image border width",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 12,
+      "default": 1
+    },
+    "imageBorderColor": {
+      "title": "Card image border color",
+      "type": "string",
+      "default": ""
+    },
+    "imageRadius": {
+      "title": "Card image corner radius",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 32,
+      "default": 0
+    }
+  },
+  "additionalProperties": false
+}

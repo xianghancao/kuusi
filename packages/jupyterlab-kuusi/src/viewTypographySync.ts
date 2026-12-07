@@ -1,7 +1,7 @@
 import type { HeadingId, TypographyValues } from "./typographySettings";
 import type { TypographyModel } from "./typographyMenus";
 
-export type KuusiViewId = "article" | "book" | "slides" | "mindmap";
+export type KuusiViewId = "article" | "book" | "slides" | "mindmap" | "card";
 
 const models = new Map<KuusiViewId, TypographyModel>();
 

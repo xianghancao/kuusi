@@ -5,6 +5,7 @@ import {
 import { refitAfterDockResize } from "./dockResizeRefit";
 import { createArticleTypographyModel } from "./articleMenus";
 import { createBookTypographyModel } from "./bookMenus";
+import { createCardTypographyModel } from "./cardMenus";
 import { createMindMapTypographyModel } from "./mindMapMenus";
 import { createSlidesTypographyModel } from "./markdownSlides/slidesMenus";
 import { registerViewTypography } from "./viewTypographySync";
@@ -56,6 +57,13 @@ import {
 } from "./bookCapsule";
 import { BookSettingsManager } from "./bookSettings";
 import bookSettingsPlugin from "./bookSettingsPlugin";
+import {
+  type CardDocumentWidget,
+  MarkdownCardWidgetFactory,
+  NotebookCardWidgetFactory,
+} from "./cardWidget";
+import { CardSettingsManager } from "./cardSettings";
+import cardSettingsPlugin from "./cardSettingsPlugin";
 import type { MarkdownDocument } from "@jupyterlab/markdownviewer";
 import { NotebookArticleWidgetFactory } from "./notebookArticleWidget";
 import { NotebookBookWidgetFactory } from "./notebookBookWidget";
@@ -89,11 +97,13 @@ import {
 import {
   FACTORY_EDITOR,
   FACTORY_KUUSI_MARKDOWN_BOOK,
+  FACTORY_KUUSI_MARKDOWN_CARD,
   FACTORY_KUUSI_MARKDOWN_MIND_MAP,
   FACTORY_KUUSI_MARKDOWN_SLIDES,
   FACTORY_KUUSI_NOTEBOOK,
   FACTORY_KUUSI_NOTEBOOK_ARTICLE,
   FACTORY_KUUSI_NOTEBOOK_BOOK,
+  FACTORY_KUUSI_NOTEBOOK_CARD,
   FACTORY_KUUSI_NOTEBOOK_SLIDES,
   FACTORY_MARKDOWN_PREVIEW,
 } from "./defaultOpeners/constants";
@@ -240,9 +250,11 @@ const plugin: JupyterFrontEndPlugin<void> = {
       FACTORY_KUUSI_NOTEBOOK_ARTICLE,
       FACTORY_KUUSI_NOTEBOOK_BOOK,
       FACTORY_KUUSI_NOTEBOOK_SLIDES,
+      FACTORY_KUUSI_NOTEBOOK_CARD,
       FACTORY_KUUSI_MARKDOWN_MIND_MAP,
       FACTORY_KUUSI_MARKDOWN_BOOK,
       FACTORY_KUUSI_MARKDOWN_SLIDES,
+      FACTORY_KUUSI_MARKDOWN_CARD,
       FACTORY_MARKDOWN_PREVIEW,
     ];
     registerKuusiRenderViewSwitcherToolbars(
@@ -465,6 +477,70 @@ const plugin: JupyterFrontEndPlugin<void> = {
     });
     markdownBookFactory.widgetCreated.connect((_, widget) => {
       bindBookWidget(widget, FACTORY_KUUSI_MARKDOWN_BOOK, "markdown");
+    });
+
+    const cardSettings = new CardSettingsManager(settingRegistry);
+    void cardSettings.ready();
+    registerViewTypography("card", createCardTypographyModel(cardSettings));
+
+    const markdownCardToolbarFactory = createToolbarFactory(
+      toolbarRegistry,
+      settingRegistry,
+      FACTORY_KUUSI_MARKDOWN_CARD,
+      PLUGIN_ID,
+      kuusiTranslator,
+    );
+    const markdownCardFactory = new MarkdownCardWidgetFactory(
+      {
+        name: FACTORY_KUUSI_MARKDOWN_CARD,
+        modelName: "text",
+        fileTypes: ["markdown"],
+        defaultFor: [],
+        readOnly: true,
+        label: "Kuusi Markdown Card",
+        toolbarFactory: markdownCardToolbarFactory,
+      },
+      rendermime,
+      contents,
+      cardSettings,
+    );
+    app.docRegistry.addWidgetFactory(markdownCardFactory);
+
+    const notebookCardToolbarFactory = createToolbarFactory(
+      toolbarRegistry,
+      settingRegistry,
+      FACTORY_KUUSI_NOTEBOOK_CARD,
+      PLUGIN_ID,
+      kuusiTranslator,
+    );
+    const notebookCardFactory = new NotebookCardWidgetFactory(
+      {
+        name: FACTORY_KUUSI_NOTEBOOK_CARD,
+        modelName: "notebook",
+        fileTypes: ["notebook"],
+        defaultFor: [],
+        readOnly: true,
+        label: "Kuusi Notebook Card",
+        toolbarFactory: notebookCardToolbarFactory,
+      },
+      rendermime,
+      contents,
+      cardSettings,
+    );
+    app.docRegistry.addWidgetFactory(notebookCardFactory);
+
+    const bindCardWidget = (
+      widget: CardDocumentWidget,
+      factoryName: string,
+    ): void => {
+      ensureKuusiRenderToolbarChrome(app, widget, factoryName);
+    };
+
+    notebookCardFactory.widgetCreated.connect((_, widget) => {
+      bindCardWidget(widget, FACTORY_KUUSI_NOTEBOOK_CARD);
+    });
+    markdownCardFactory.widgetCreated.connect((_, widget) => {
+      bindCardWidget(widget, FACTORY_KUUSI_MARKDOWN_CARD);
     });
 
     const markdownToolbarFactory = createToolbarFactory(
@@ -757,6 +833,7 @@ export default [
   articleSettingsPlugin,
   bookSettingsPlugin,
   slidesSettingsPlugin,
+  cardSettingsPlugin,
   defaultOpenersPlugin,
   markdownPreviewPlugin,
   launcherPlugin,

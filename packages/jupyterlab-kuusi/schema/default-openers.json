@@ -55,7 +55,7 @@
     },
     "enabledViews": {
       "title": "Enabled views",
-      "description": "Views shown in the view menu. Article, Book and Slides are off by default (still in testing); turn them on here.",
+      "description": "Views shown in the view menu. Article, Book, Slides and Card are off by default (still in testing); turn them on here.",
       "type": "array",
       "items": {
         "type": "string",
@@ -63,7 +63,8 @@
           "article",
           "book",
           "mindmap",
-          "slides"
+          "slides",
+          "card"
         ]
       },
       "default": [
@@ -213,7 +214,7 @@
     },
     "viewOrder": {
       "title": "View button order",
-      "description": "Left-to-right order of the Article / Book / Mind Map / Slides buttons in the view menu. The first one opens by default.",
+      "description": "Left-to-right order of the Article / Book / Mind Map / Slides / Card buttons in the view menu. The first one opens by default.",
       "type": "array",
       "items": {
         "type": "string",
@@ -221,14 +222,16 @@
           "article",
           "book",
           "mindmap",
-          "slides"
+          "slides",
+          "card"
         ]
       },
       "default": [
         "article",
         "book",
         "mindmap",
-        "slides"
+        "slides",
+        "card"
       ]
     }
   },

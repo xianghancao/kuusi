@@ -1,0 +1,310 @@
+/* Kuusi Card (flashcard) view — basic framework.
+ * Default look only; no shared Theme/Typography capsule integration yet
+ * (see cardSettings.ts). `.jp-RenderedHTMLCommon`/`.jp-RenderedMarkdown` on
+ * the stage/front/back already bring in JupyterLab's own markdown content
+ * styling (headings, lists, code, images …), same as Slides/Book/Article. */
+
+/* DocumentWidget uses Lumino BoxLayout (absolute children) for the native
+ * toolbar + content pane — same fix as Book (style/book.css): pin the native
+ * toolbar to a known height instead of whatever Lumino's own absolute fit
+ * gives it, push the content pane down by exactly that height, and only then
+ * overlay the transparent capsule header on top of the toolbar strip. Without
+ * this, the header and the toolbar (switcher pills) occupy the same static-
+ * flow slot and the toolbar — being positioned — paints over the header. */
+.jp-KuusiCardDocument {
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.jp-KuusiCardDocument > .jp-Toolbar {
+  align-items: center;
+  background: var(--jp-layout-color1);
+  border-bottom: 1px solid var(--jp-border-color2);
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  height: var(--jp-private-toolbar-height, 28px);
+  max-height: var(--jp-private-toolbar-height, 28px);
+  min-height: var(--jp-private-toolbar-height, 28px);
+  overflow: hidden;
+  position: relative;
+  z-index: 20;
+}
+
+.jp-KuusiCardDocument > .jp-Toolbar .jp-KuusiRenderViewSwitcher,
+.jp-KuusiCardDocument > .jp-Toolbar .jp-Toolbar-item {
+  align-self: center;
+  max-height: 100%;
+}
+
+/* MainAreaWidget's empty contentHeader BoxPanel can otherwise absorb the
+ * leftover height and squeeze the viewer to nothing (same as Book). */
+.jp-KuusiCardDocument > .lm-BoxPanel:not(:has(*)) {
+  display: none !important;
+  height: 0 !important;
+  max-height: 0 !important;
+  min-height: 0 !important;
+}
+
+.jp-KuusiCardDocument > .jp-KuusiCardViewer {
+  height: calc(100% - var(--jp-private-toolbar-height, 28px)) !important;
+  left: 0 !important;
+  min-height: 0;
+  overflow: hidden;
+  top: var(--jp-private-toolbar-height, 28px) !important;
+  width: 100% !important;
+  z-index: 0;
+}
+
+/* Transparent overlay just under the toolbar strip: brand logo + Deck
+ * capsule. Same position/height as Article and Book (same toolbar-pinning
+ * fix above): sits on the content pane, not the toolbar row, so the pill
+ * controls line up across views. `pointer-events: none` on the wrapper lets
+ * the switcher pills underneath stay clickable; only the capsule's own
+ * controls opt back in. */
+.jp-KuusiCard-header {
+  align-items: flex-start;
+  background: transparent;
+  color: var(--jp-ui-font-color2);
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  justify-content: space-between;
+  left: 0;
+  overflow: visible;
+  padding: 12px 14px;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: var(--jp-private-toolbar-height, 28px);
+  z-index: 40;
+}
+
+.jp-KuusiCard-header-left {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.jp-KuusiCard-header-left .jp-KuusiToolbarCluster {
+  pointer-events: auto;
+}
+
+.jp-KuusiCardViewer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 24px;
+  box-sizing: border-box;
+  gap: 16px;
+  background: var(--jp-layout-color0);
+  color: var(--jp-content-font-color1);
+}
+
+.jp-KuusiCard-deck {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 640px;
+}
+
+.jp-KuusiCard-stage {
+  position: relative;
+  width: 100%;
+  min-height: 220px;
+  padding: 28px 32px;
+  box-sizing: border-box;
+  border: 1px solid var(--jp-border-color2);
+  border-radius: 12px;
+  background: var(--jp-layout-color1);
+  box-shadow: var(--jp-elevation-z2, 0 2px 8px rgba(0, 0, 0, 0.1));
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.jp-KuusiCard-stage:hover {
+  border-color: var(--jp-brand-color1);
+}
+
+.jp-KuusiCard-stage:focus-visible {
+  outline: 2px solid var(--jp-brand-color1);
+  outline-offset: 2px;
+}
+
+.jp-KuusiCard-front {
+  font-size: 1.3em;
+  font-weight: 600;
+  text-align: center;
+}
+
+.jp-KuusiCard-back {
+  display: none;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--jp-border-color2);
+}
+
+.jp-KuusiCard-stage.is-flipped .jp-KuusiCard-back {
+  display: block;
+}
+
+/* The back face is the one surface that goes through the shared Text /
+ * Paragraph / Elements typography capsule (applyCardAppearance stamps
+ * `.jp-KuusiCard-back` as an Article "paper" — same CSS vars Article/Book
+ * consume). The front stays the fixed, prominent word display below. Code,
+ * tables, lists, blockquotes, dividers, links and images are already
+ * handled by the shared code.css / tables.css / elements.css / the image
+ * rules in article.css, which key off `.jp-KuusiArticle-paper` +
+ * `.jp-RenderedMarkdown` — both present here. Only the parts gated behind
+ * Article's own `.jp-KuusiMarkdownArticle` shell class need a Card-specific
+ * rule: the base color/font/line-height, paragraphs, and headings. */
+.jp-KuusiCard-back.jp-KuusiArticle-paper > .jp-RenderedMarkdown {
+  color: var(--kuusi-article-body-color, var(--kuusi-article-page-fg));
+  font-family: var(--kuusi-article-font-family, var(--jp-content-font-family));
+  font-size: var(--kuusi-article-font-size);
+  letter-spacing: var(--kuusi-article-letter-spacing, 0);
+  line-height: var(--kuusi-article-line-height);
+  text-align: var(--kuusi-article-paragraph-align, left);
+}
+
+.jp-KuusiCard-back.jp-KuusiArticle-paper > .jp-RenderedMarkdown > p {
+  margin-block: var(--kuusi-article-paragraph-spacing, 12pt);
+  text-align: var(--kuusi-article-paragraph-align, left);
+  text-indent: var(--kuusi-article-paragraph-indent, 0);
+}
+
+.jp-KuusiCard-back.jp-KuusiArticle-paper > .jp-RenderedMarkdown > p:first-child {
+  margin-block-start: 0;
+}
+
+.jp-KuusiCard-back.jp-KuusiArticle-paper > .jp-RenderedMarkdown h1 {
+  font-family: var(--kuusi-article-h1-font-family);
+  font-size: var(--kuusi-article-h1-font-size);
+  color: var(--kuusi-article-h1-color);
+  text-align: var(--kuusi-article-h1-align);
+}
+
+.jp-KuusiCard-back.jp-KuusiArticle-paper > .jp-RenderedMarkdown h2 {
+  font-family: var(--kuusi-article-h2-font-family);
+  font-size: var(--kuusi-article-h2-font-size);
+  color: var(--kuusi-article-h2-color);
+  text-align: var(--kuusi-article-h2-align);
+}
+
+.jp-KuusiCard-back.jp-KuusiArticle-paper > .jp-RenderedMarkdown h3 {
+  font-family: var(--kuusi-article-h3-font-family);
+  font-size: var(--kuusi-article-h3-font-size);
+  color: var(--kuusi-article-h3-color);
+  text-align: var(--kuusi-article-h3-align);
+}
+
+.jp-KuusiCard-back.jp-KuusiArticle-paper > .jp-RenderedMarkdown h4 {
+  font-family: var(--kuusi-article-h4-font-family);
+  font-size: var(--kuusi-article-h4-font-size);
+  color: var(--kuusi-article-h4-color);
+  text-align: var(--kuusi-article-h4-align);
+}
+
+.jp-KuusiCard-back.jp-KuusiArticle-paper > .jp-RenderedMarkdown h5 {
+  font-family: var(--kuusi-article-h5-font-family);
+  font-size: var(--kuusi-article-h5-font-size);
+  color: var(--kuusi-article-h5-color);
+  text-align: var(--kuusi-article-h5-align);
+}
+
+.jp-KuusiCard-back.jp-KuusiArticle-paper > .jp-RenderedMarkdown h6 {
+  font-family: var(--kuusi-article-h6-font-family);
+  font-size: var(--kuusi-article-h6-font-size);
+  color: var(--kuusi-article-h6-color);
+  text-align: var(--kuusi-article-h6-align);
+}
+
+.jp-KuusiCard-flipHint {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  font-size: var(--jp-ui-font-size0);
+  color: var(--jp-content-font-color3);
+}
+
+.jp-KuusiCard-stage.is-flipped .jp-KuusiCard-flipHint {
+  display: none;
+}
+
+.jp-KuusiCard-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.jp-KuusiCard-actionBtn {
+  flex: 1 1 0;
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: 1px solid var(--jp-border-color2);
+  background: var(--jp-layout-color1);
+  color: var(--jp-content-font-color1);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jp-KuusiCard-actionBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.jp-KuusiCard-actionBtn.jp-KuusiCard-right:not(:disabled) {
+  border-color: var(--jp-success-color1, #4caf50);
+  color: var(--jp-success-color1, #4caf50);
+}
+
+.jp-KuusiCard-actionBtn.jp-KuusiCard-wrong:not(:disabled) {
+  border-color: var(--jp-error-color1, #e53935);
+  color: var(--jp-error-color1, #e53935);
+}
+
+.jp-KuusiCard-actionBtn:not(:disabled):hover {
+  filter: brightness(0.97);
+}
+
+.jp-KuusiCard-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.jp-KuusiCard-navBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--jp-border-color2);
+  background: var(--jp-layout-color1);
+  color: var(--jp-content-font-color1);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.jp-KuusiCard-navBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.jp-KuusiCard-counter {
+  font-family: var(--jp-code-font-family);
+  font-size: var(--jp-ui-font-size0);
+  color: var(--jp-content-font-color2);
+  min-width: 4em;
+  text-align: center;
+}
+
+.jp-KuusiCard-stats {
+  font-size: var(--jp-ui-font-size0);
+  color: var(--jp-content-font-color2);
+}

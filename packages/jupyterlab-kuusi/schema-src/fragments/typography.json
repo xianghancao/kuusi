@@ -439,6 +439,14 @@
         "equal"
       ],
       "default": "auto"
+    },
+    "tableWidth": {
+      "type": "number",
+      "minimum": 40,
+      "maximum": 100,
+      "default": 100,
+      "title": "Table width",
+      "description": "Overall table width as a percent of the content column (40–100)."
     }
   }
 }

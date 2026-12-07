@@ -492,6 +492,14 @@
       ],
       "default": "auto"
     },
+    "tableWidth": {
+      "title": "Book table width",
+      "description": "Overall table width as a percent of the text column (40–100).",
+      "type": "number",
+      "minimum": 40,
+      "maximum": 100,
+      "default": 100
+    },
     "listStyle": {
       "type": "string",
       "enum": [

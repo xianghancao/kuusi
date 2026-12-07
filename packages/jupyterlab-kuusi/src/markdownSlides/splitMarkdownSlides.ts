@@ -22,7 +22,9 @@ export const stripYamlFrontMatter = (
   return { body: source.slice(match[0].length), bodyStartLine };
 };
 
-const isFenceOpen = (line: string): string | null => {
+/** Exported so other heading-aware splitters (e.g. Card View) don't re-derive
+ * fenced-code detection. */
+export const isFenceOpen = (line: string): string | null => {
   const match = line.match(/^(\s*)(`{3,}|~{3,})(.*)$/);
   if (!match) {
     return null;
@@ -30,7 +32,7 @@ const isFenceOpen = (line: string): string | null => {
   return match[2];
 };
 
-const isFenceClose = (line: string, openMarker: string): boolean => {
+export const isFenceClose = (line: string, openMarker: string): boolean => {
   const match = line.match(/^(\s*)(`{3,}|~{3,})\s*$/);
   if (!match) {
     return false;

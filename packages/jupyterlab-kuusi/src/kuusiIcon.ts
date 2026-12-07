@@ -138,5 +138,37 @@ export const bookIcon = new LabIcon({
   svgstr: BOOK_ICON_SVG,
 });
 
+/** Flashcard — a card with a flip crease (Card view tab / capsule). */
+export const CARD_ICON_SVG = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none">
+  <rect
+    x="2.2"
+    y="3.2"
+    width="11.6"
+    height="9.6"
+    rx="1.4"
+    stroke="currentColor"
+    stroke-width="1.15"
+  />
+  <path
+    stroke="currentColor"
+    stroke-width="1.05"
+    stroke-linecap="round"
+    stroke-dasharray="1.4 1.4"
+    d="M8 3.6v8.8"
+  />
+  <path
+    stroke="currentColor"
+    stroke-width="1.05"
+    stroke-linecap="round"
+    d="M4.4 6.4h2M4.4 8h2.6"
+  />
+</svg>`;
+
+export const cardIcon = new LabIcon({
+  name: "jupyterlab-kuusi:card",
+  svgstr: CARD_ICON_SVG,
+});
+
 /** @deprecated Use {@link kuusiBrandIcon} or {@link mindMapIcon} explicitly. */
 export const kuusiIcon = kuusiBrandIcon;

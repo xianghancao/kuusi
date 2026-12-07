@@ -22,12 +22,13 @@ SCHEMA_DIR = ROOT / "packages" / "jupyterlab-kuusi" / "schema"
 OUT = ROOT / "docs" / "settings-reference.md"
 
 # Order the sections the way people meet the views.
-ORDER = ["article", "book", "markdown-slides", "plugin", "markdown-preview", "default-openers"]
+ORDER = ["article", "book", "markdown-slides", "card", "plugin", "markdown-preview", "default-openers"]
 
 HEADING = {
     "article": "Article",
     "book": "Book",
     "markdown-slides": "Slides",
+    "card": "Card",
     "plugin": "Mind Map",
     "markdown-preview": "Markdown preview and editor",
     "default-openers": "Kuusi Settings (default openers, notebook colours, auto reload)",

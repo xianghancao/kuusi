@@ -7,6 +7,7 @@ export const DEFAULT_RENDER_VIEW_ORDER: readonly KuusiRenderViewId[] = [
   "book",
   "mindmap",
   "slides",
+  "card",
 ];
 
 let order: KuusiRenderViewId[] = [...DEFAULT_RENDER_VIEW_ORDER];

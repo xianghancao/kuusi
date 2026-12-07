@@ -68,6 +68,7 @@ different on a machine with different settings.
 | `tableHeaderRowAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Article table header row alignment — Text alignment of the table header row; auto keeps the table style's own. |
 | `tableHeaderColumnAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Article table header column alignment — Text alignment of the first column; auto keeps the table style's own. |
 | `tableColumnWidth` | one of `auto`, `equal` | `"auto"` | Article table column width — Table column sizing: auto fits each column to its content, equal gives every column the same width. |
+| `tableWidth` | number, 40 to 100 | `100` | Article table width — Overall table width as a percent of the text column (40–100). |
 | `listStyle` | one of `compact`, `normal`, `relaxed` | `"normal"` | List style — Vertical density for unordered and ordered lists. |
 | `blockquoteWeight` | one of `light`, `normal`, `strong` | `"normal"` | Blockquote weight — Border and emphasis weight for blockquotes. |
 | `hrWeight` | one of `light`, `normal`, `strong` | `"normal"` | Divider weight — Stroke weight for horizontal rules. |
@@ -250,6 +251,7 @@ different on a machine with different settings.
 | `tableHeaderRowAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Book table header row alignment |
 | `tableHeaderColumnAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Book table header column alignment |
 | `tableColumnWidth` | one of `auto`, `equal` | `"auto"` | Book table column width |
+| `tableWidth` | number, 40 to 100 | `100` | Book table width — Overall table width as a percent of the text column (40–100). |
 | `listStyle` | one of `compact`, `normal`, `relaxed` | `"relaxed"` | List style — Vertical density for unordered and ordered lists. |
 | `blockquoteWeight` | one of `light`, `normal`, `strong` | `"light"` | Blockquote weight — Border and emphasis weight for blockquotes. |
 | `hrWeight` | one of `light`, `normal`, `strong` | `"light"` | Divider weight — Stroke weight for horizontal rules. |
@@ -405,6 +407,94 @@ different on a machine with different settings.
 | `noteOpacity` | number, 10 to 100 | `100` | Slide notes opacity — Opacity of the speaker-notes strip as a percentage. |
 | `noteRadius` | number, 0 to 32 | `10` | Slide notes corner radius — Corner roundness of the speaker-notes strip in px. |
 
+## Card
+
+- **Settings id:** `jupyterlab-kuusi:card`
+- **User file:** `~/.jupyter/lab/user-settings/jupyterlab-kuusi/card.jupyterlab-settings`
+- **About:** Flashcard (Card) view settings — which heading level is a card's front, the deck order (sequential, shuffle, or priority), and the shared Text / Paragraph / Elements typography for the back of each card.
+
+| Setting | Values | Default | Description |
+|---|---|---|---|
+| `frontHeadingLevel` | one of `2`, `3` | `2` | Card front heading level — Which heading level (## or ###) starts a new card; its text is the front, the content under it is the back. |
+| `order` | one of `sequential`, `shuffle`, `priority` | `"sequential"` | Card order — Sequential (document order), Shuffle (random order), or Priority (cards you get wrong, or haven't seen in a while, more often). Never changes the source file. |
+| `imageScale` | number, 10 to 100 | `100` | Card image scale — Display size of images as a percentage of the size chosen by Card image width. |
+| `font` | one of `notebook`, `system-ui`, `arial`, `helvetica`, `segoe-ui`, `verdana`, `tahoma`, `trebuchet`, `georgia`, `times`, `palatino`, `garamond`, `cambria`, `songti`, `heiti`, `kaiti`, `fangsong` | `"arial"` | Card body font |
+| `fontSize` | ['number', 'string'] | `14` | Card body font size — Body size in points. Older named sizes (xs, sm, ...) are still read. |
+| `color` | string (empty = automatic) | `""` | Card body color |
+| `strongColor` | string (empty = automatic) | `""` | Card bold color — Color for bold (**strong**) body text. Empty inherits the body color. |
+| `letterSpacing` | number, 0 to 3 | `0` | Card letter spacing |
+| `lineHeight` | number, 0.9 to 2.4 | `1.55` | Card leading |
+| `paragraphSpacing` | number, 0 to 48 | `10` | Card paragraph spacing |
+| `paragraphIndent` | number, 0 to 72 | `0` | Card paragraph indent |
+| `paragraphAlign` | one of `left`, `justify` | `"left"` | Card paragraph alignment |
+| `linkStyle` | one of `default`, `underline`, `accent` | `"default"` | Card link style |
+| `headers` | object |  | Card headers — Styling for any sub-headings inside the back of a card. |
+| `headers.h1` | object |  |  |
+| `headers.h1.font` | one of `notebook`, `system-ui`, `arial`, `helvetica`, `segoe-ui`, `verdana`, `tahoma`, `trebuchet`, `georgia`, `times`, `palatino`, `garamond`, `cambria`, `songti`, `heiti`, `kaiti`, `fangsong` |  |  |
+| `headers.h1.fontSize` |  |  | A size step, or a custom size in CSS px. |
+| `headers.h1.color` | string |  | CSS hex color, or empty to follow the page foreground. |
+| `headers.h1.align` | one of `left`, `center`, `right` |  |  |
+| `headers.h2` | object |  |  |
+| `headers.h2.font` | one of `notebook`, `system-ui`, `arial`, `helvetica`, `segoe-ui`, `verdana`, `tahoma`, `trebuchet`, `georgia`, `times`, `palatino`, `garamond`, `cambria`, `songti`, `heiti`, `kaiti`, `fangsong` |  |  |
+| `headers.h2.fontSize` |  |  | A size step, or a custom size in CSS px. |
+| `headers.h2.color` | string |  | CSS hex color, or empty to follow the page foreground. |
+| `headers.h2.align` | one of `left`, `center`, `right` |  |  |
+| `headers.h3` | object |  |  |
+| `headers.h3.font` | one of `notebook`, `system-ui`, `arial`, `helvetica`, `segoe-ui`, `verdana`, `tahoma`, `trebuchet`, `georgia`, `times`, `palatino`, `garamond`, `cambria`, `songti`, `heiti`, `kaiti`, `fangsong` |  |  |
+| `headers.h3.fontSize` |  |  | A size step, or a custom size in CSS px. |
+| `headers.h3.color` | string |  | CSS hex color, or empty to follow the page foreground. |
+| `headers.h3.align` | one of `left`, `center`, `right` |  |  |
+| `headers.h4` | object |  |  |
+| `headers.h4.font` | one of `notebook`, `system-ui`, `arial`, `helvetica`, `segoe-ui`, `verdana`, `tahoma`, `trebuchet`, `georgia`, `times`, `palatino`, `garamond`, `cambria`, `songti`, `heiti`, `kaiti`, `fangsong` |  |  |
+| `headers.h4.fontSize` |  |  | A size step, or a custom size in CSS px. |
+| `headers.h4.color` | string |  | CSS hex color, or empty to follow the page foreground. |
+| `headers.h4.align` | one of `left`, `center`, `right` |  |  |
+| `headers.h5` | object |  |  |
+| `headers.h5.font` | one of `notebook`, `system-ui`, `arial`, `helvetica`, `segoe-ui`, `verdana`, `tahoma`, `trebuchet`, `georgia`, `times`, `palatino`, `garamond`, `cambria`, `songti`, `heiti`, `kaiti`, `fangsong` |  |  |
+| `headers.h5.fontSize` |  |  | A size step, or a custom size in CSS px. |
+| `headers.h5.color` | string |  | CSS hex color, or empty to follow the page foreground. |
+| `headers.h5.align` | one of `left`, `center`, `right` |  |  |
+| `headers.h6` | object |  |  |
+| `headers.h6.font` | one of `notebook`, `system-ui`, `arial`, `helvetica`, `segoe-ui`, `verdana`, `tahoma`, `trebuchet`, `georgia`, `times`, `palatino`, `garamond`, `cambria`, `songti`, `heiti`, `kaiti`, `fangsong` |  |  |
+| `headers.h6.fontSize` |  |  | A size step, or a custom size in CSS px. |
+| `headers.h6.color` | string |  | CSS hex color, or empty to follow the page foreground. |
+| `headers.h6.align` | one of `left`, `center`, `right` |  |  |
+| `codeStyle` | one of `plain`, `muted`, `contrast` | `"muted"` | Card code style |
+| `codeTheme` | one of `notebook`, `python`, `javascript`, `r`, `julia`, `sql`, `rust`, `matlab`, `shell` | `"notebook"` | Card code palette — Language-inspired syntax colors (Notebook follows JupyterLab). |
+| `codeFont` | one of `mono`, `menlo`, `consolas`, `monaco`, `source-code-pro`, `fira-code`, `jetbrains-mono`, `cascadia` | `"mono"` | Card code font |
+| `codeFontSize` |  | `"xs"` | Card code font size |
+| `codeFrame` | boolean | `false` | Card code frame |
+| `codeFrameColor` | string (empty = automatic) | `""` | Card code frame color |
+| `codeBackground` | string (empty = automatic) | `""` | Card code background color |
+| `blockquoteBackground` | string (empty = automatic) | `""` | Card quote background color |
+| `blockquoteColor` | string (empty = automatic) | `""` | Card quote text color |
+| `blockquoteBarColor` | string (empty = automatic) | `""` | Card quote bar color |
+| `codeFrameRadius` | number, 0 to 24 | `6` | Card code corner radius |
+| `codeFrameBorder` | number, 0 to 8 | `1` | Card code frame stroke |
+| `codeFrameWidth` | number, 40 to 100 | `100` | Card code block width |
+| `tableStyle` | one of `plain`, `grid`, `lines`, `banded`, `booktabs`, `ruled` | `"booktabs"` | Table style — Word- and LaTeX-inspired table presets (default Booktabs). |
+| `tableBorderWidth` | number, 0.25 to 3 | `0.75` | Table border width — Rule / grid stroke thickness in pt (0.25–3). |
+| `tableTransparency` | number, 0 to 100 | `100` | Table background transparency — Transparency of table cell fills in percent: 100 lets the page show through, 0 keeps opaque rows. |
+| `tableHeaderRowBold` | boolean | `true` | Bold table header row — Make the first row (column headers) bold. |
+| `tableHeaderColumnBold` | boolean | `false` | Bold table first column — Make the first column (row headers) bold. |
+| `tableHeaderRowAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Card table header row alignment |
+| `tableHeaderColumnAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Card table header column alignment |
+| `tableColumnWidth` | one of `auto`, `equal` | `"auto"` | Card table column width |
+| `tableWidth` | number, 40 to 100 | `100` | Card table width — Overall table width as a percent of the text column (40–100). |
+| `listStyle` | one of `compact`, `normal`, `relaxed` | `"normal"` | List style — Vertical density for unordered and ordered lists. |
+| `blockquoteWeight` | one of `light`, `normal`, `strong` | `"normal"` | Blockquote weight — Border and emphasis weight for blockquotes. |
+| `hrWeight` | one of `light`, `normal`, `strong` | `"normal"` | Divider weight — Stroke weight for horizontal rules. |
+| `hrThickness` | number, 0 to 8 | `0` | Divider thickness — Thickness of horizontal rules in px; 0 follows the divider weight. |
+| `hrStyle` | one of `solid`, `dashed`, `dotted`, `double` | `"solid"` | Divider line style — Line style of horizontal rules. |
+| `hrColor` | string (empty = automatic) | `""` | Divider color — Color of horizontal rules, as a CSS color; empty keeps the divider weight's own. |
+| `imageWidth` | one of `natural`, `wide`, `full` | `"wide"` | Card image width |
+| `imageAlign` | one of `left`, `center`, `right` | `"center"` | Card image alignment |
+| `imageWrap` | one of `none`, `left`, `right` | `"none"` | Card image wrap |
+| `imageBorderStyle` | one of `none`, `solid`, `dashed`, `dotted`, `double` | `"none"` | Card image border style |
+| `imageBorderWidth` | number, 0 to 12 | `1` | Card image border width |
+| `imageBorderColor` | string (empty = automatic) | `""` | Card image border color |
+| `imageRadius` | number, 0 to 32 | `0` | Card image corner radius |
+
 ## Mind Map
 
 - **Settings id:** `jupyterlab-kuusi:plugin`
@@ -476,6 +566,7 @@ different on a machine with different settings.
 | `tableHeaderRowAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Mind Map table header row alignment — Text alignment of the table header row; auto keeps the table style's own. |
 | `tableHeaderColumnAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Mind Map table header column alignment — Text alignment of the first column; auto keeps the table style's own. |
 | `tableColumnWidth` | one of `auto`, `equal` | `"auto"` | Mind Map table column width — Table column sizing: auto fits each column to its content, equal gives every column the same width. |
+| `tableWidth` | number, 40 to 100 | `100` | Mind Map table width — Overall table width as a percent of the node content (40–100). |
 | `listStyle` | one of `compact`, `normal`, `relaxed` | `"normal"` | List style — Vertical density for unordered and ordered lists. |
 | `blockquoteWeight` | one of `light`, `normal`, `strong` | `"normal"` | Blockquote weight — Border and emphasis weight for blockquotes. |
 | `hrWeight` | one of `light`, `normal`, `strong` | `"normal"` | Divider weight — Stroke weight for horizontal rules. |
@@ -575,7 +666,7 @@ different on a machine with different settings.
 | `markdownAutoReloadDefault` | boolean | `true` | Auto reload Markdown by default — Reload Markdown views when the .md file changes on disk. |
 | `cellBarEditColor` | string (empty = automatic) | `""` | Edit-mode cell bar color — CSS hex color of the bar beside the notebook cell being edited. Empty follows the command-mode bar color. |
 | `cellBorderColor` | string (empty = automatic) | `""` | Selected cell border color — CSS hex color of the border round the selected notebook cell. Empty keeps JupyterLab's own color. |
-| `enabledViews` | list of `article`, `book`, `mindmap`, `slides` | `["mindmap"]` | Enabled views — Views shown in the view menu. Article, Book and Slides are off by default (still in testing); turn them on here. |
+| `enabledViews` | list of `article`, `book`, `mindmap`, `slides`, `card` | `["mindmap"]` | Enabled views — Views shown in the view menu. Article, Book, Slides and Card are off by default (still in testing); turn them on here. |
 | `enableAiChat` | boolean | `false` | Kuusi AI Agent (experimental) — Show Kuusi AI Agent in the Launcher and command palette. Off by default (experimental): talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block. |
 | `aiAgent` | one of `claude`, `cursor`, `gemini`, `codex` | `"claude"` | Kuusi AI: default agent backend — Which ACP agent a new chat starts on. 'claude' → claude-agent-acp; 'cursor' → cursor-agent acp; 'gemini' → gemini --acp; 'codex' → codex-acp. Each agent must be installed and signed in. You can also switch per chat from the input-bar picker. |
 | `aiDefaultMode` | one of `default`, `plan`, `acceptEdits`, `auto`, `bypassPermissions` | `"default"` | Kuusi AI: default mode for new chats — Permission posture a new chat starts in. 'default' (Manual) asks before edits; 'plan' is read-only; 'acceptEdits' auto-writes. |
@@ -593,4 +684,4 @@ different on a machine with different settings.
 | `aiStrongColor` | string (empty = automatic) | `""` | Kuusi AI: bold text color — CSS hex color for bold (**strong**) text in AI reply blocks. Empty inherits the body color. |
 | `aiEmColor` | string (empty = automatic) | `""` | Kuusi AI: italic text color — CSS hex color for italic (*em*) text in AI reply blocks. Empty inherits the body color. |
 | `aiShowTimestamps` | boolean | `true` | Kuusi AI: show message timestamps — Show the date and time above each user message and AI reply in the chat. On by default. |
-| `viewOrder` | list of `article`, `book`, `mindmap`, `slides` | `["article", "book", "mindmap", "slides"]` | View button order — Left-to-right order of the Article / Book / Mind Map / Slides buttons in the view menu. The first one opens by default. |
+| `viewOrder` | list of `article`, `book`, `mindmap`, `slides`, `card` | `["article", "book", "mindmap", "slides", "card"]` | View button order — Left-to-right order of the Article / Book / Mind Map / Slides / Card buttons in the view menu. The first one opens by default. |

@@ -1096,6 +1096,37 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   slidesStage: () => t.__("Slide stage"),
   slidesPrevious: () => t.__("Previous slide"),
   slidesNext: () => t.__("Next slide"),
+  cardControls: () => t.__("Card reading controls"),
+  cardDeck: () => t.__("Deck"),
+  cardFrontHeadingLevel: () => t.__("Card front"),
+  cardHeadingH2: () => t.__("## heading"),
+  cardHeadingH2Title: () => t.__("A level-2 heading starts a new card"),
+  cardHeadingH3: () => t.__("### heading"),
+  cardHeadingH3Title: () => t.__("A level-3 heading starts a new card"),
+  cardOrder: () => t.__("Order"),
+  cardOrderSequential: () => t.__("Sequential"),
+  cardOrderSequentialTitle: () => t.__("Show cards in document order"),
+  cardOrderShuffle: () => t.__("Shuffle"),
+  cardOrderShuffleTitle: () =>
+    t.__("Show cards in random order (does not change the file)"),
+  cardOrderPriority: () => t.__("Priority"),
+  cardOrderPriorityTitle: () =>
+    t.__(
+      "Show cards you get wrong, or haven't seen in a while, more often",
+    ),
+  cardFlip: () => t.__("Flip"),
+  // "Right"/"Wrong" collide with the alignment strings elsewhere in this
+  // catalog — "Correct"/"Incorrect" read the same on the button and avoid it.
+  cardRight: () => t.__("Correct"),
+  cardWrong: () => t.__("Incorrect"),
+  cardPrevious: () => t.__("Previous card"),
+  cardNext: () => t.__("Next card"),
+  cardEmpty: () =>
+    t.__("No cards yet — add a heading at the chosen level to start one."),
+  cardEmptyBack: () => t.__("(nothing under this heading yet)"),
+  cardStatsEmpty: () => t.__("No answers yet"),
+  cardStatsLine: (correct: number, incorrect: number, accuracyPercent: number) =>
+    `${t.__("Correct")}: ${correct}  ${t.__("Incorrect")}: ${incorrect}  ${t.__("Accuracy")}: ${accuracyPercent}%`,
   slidesBody: () => t.__("Slide type"),
   slidesCode: () => t.__("Code"),
   slidesCodeFrame: () => t.__("Border"),
