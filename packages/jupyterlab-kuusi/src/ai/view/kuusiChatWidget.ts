@@ -25,6 +25,15 @@ import { AI_BACKENDS, backendIcon, backendLabel, isKnownBackend } from "../aiBac
 
 const MARKDOWN_MIME = "text/markdown";
 
+/** What `GET kuusi-ai/manifest` reports for a `.agent` file, before the chat
+ * websocket ever connects (see `KuusiAiManifestHandler`, Python side). */
+type ManifestDefaults = { agentId?: string; model?: string };
+
+/** Give the pre-connect manifest peek this long to answer before falling back
+ * to the global defaults — generous enough for a local Jupyter server, short
+ * enough that a missing/slow route never meaningfully delays opening a chat. */
+const MANIFEST_PEEK_TIMEOUT_MS = 200;
+
 // The MIME the JupyterLab file browser puts on a Lumino drag: an array of the
 // dragged items' paths. (Private in @jupyterlab/filebrowser, so inlined here.)
 const CONTENTS_MIME = "application/x-jupyter-icontents";
@@ -417,6 +426,11 @@ function fragmentToMarkdown(node: Node): string {
       // Inline code; a code *block* is handled by its <pre> ancestor below.
       return el.closest("pre") ? (el.textContent ?? "") : `\`${el.textContent ?? ""}\``;
     case "PRE": {
+      if (el.classList.contains("jp-KuusiAi-blockSource")) {
+        // "Show Markdown source" — already literal Markdown, not a code
+        // block; copying it must not add a fence around it.
+        return `\n${el.textContent ?? ""}\n`;
+      }
       const code = el.querySelector("code") ?? el;
       const text = (code.textContent ?? "").replace(/\n$/, "");
       return `\n\`\`\`${codeLang(code)}\n${text}\n\`\`\`\n`;
@@ -489,6 +503,12 @@ function closestCopyWrap(node: Node | null): Element | null {
 /** Apply the wrapper's Markdown markers around content selected inside it. */
 function wrapCopyContext(ctx: Element, inner: string, rawText: string): string {
   const tag = ctx.tagName;
+  if (ctx.classList.contains("jp-KuusiAi-blockSource")) {
+    // "Show Markdown source" already displays the block's literal Markdown —
+    // selecting from it is not "inside a rendered code block", so copying
+    // must not fence it like one; return the selection as-is.
+    return rawText;
+  }
   if (tag === "PRE") {
     // Inside a code block the text is literal: fence the raw selection, don't
     // run it through the inline serializer (which would add stray backticks).
@@ -512,6 +532,15 @@ export class KuusiChatWidget extends Widget {
   // switching does not change the global default setting.
   private _agentId: string = getAiDefaults().agent;
   private _defaultsApplied = false;
+  // Last backend/model this `.agent` file was used with (peeked from the
+  // manifest before the websocket connects — see `_fetchManifestDefaults`),
+  // so reopening the file defaults back to them instead of the global
+  // settings. `_manifestPeek` is raced against a short timeout in
+  // `_connectWithRestoredDefaults` so a slow/never-answering peek cannot hang
+  // the first connect.
+  private readonly _manifestPeek: Promise<ManifestDefaults | null>;
+  private _pendingDefaultModel: string | null = null;
+  private _modelDefaultApplied = false;
   private readonly _log: HTMLElement;
   /** Wraps `_log` so the "scroll to bottom" button can float over its
    * bottom-right corner without scrolling away with the transcript. */
@@ -638,6 +667,7 @@ export class KuusiChatWidget extends Widget {
     this._rendermime = options.rendermime;
     this._agentPath = options.agentPath;
     this._openAgentGuide = options.openAgentGuide;
+    this._manifestPeek = this._fetchManifestDefaults();
     this.addClass("jp-KuusiAi");
     this.title.label = options.title ?? "Kuusi AI Agent";
     this.title.closable = true;
@@ -1363,6 +1393,10 @@ export class KuusiChatWidget extends Widget {
     this._assistantStampShown = false;
     this._dirty = false;
     this._defaultsApplied = false;
+    // A model restored from the manifest belonged to the old backend's model
+    // namespace; it means nothing once the backend itself has changed.
+    this._modelDefaultApplied = false;
+    this._pendingDefaultModel = null;
     this._agentId = id;
     this._renderBackendButton();
     this._updateSectionTitle("skills");
@@ -1611,7 +1645,7 @@ export class KuusiChatWidget extends Widget {
     // Connect on open so history can stream in; ACP autostart waits for history
     // (or a short fallback) so a slow unpack does not leave a blank chat.
     this._setLoadingConversation(true);
-    this._ensureClient();
+    void this._connectWithRestoredDefaults();
   }
 
   protected onAfterShow(msg: Message): void {
@@ -2369,6 +2403,57 @@ export class KuusiChatWidget extends Widget {
     this._input.setSelectionRange(pos, pos);
   }
 
+  /** Peek this `.agent` file's manifest (backend id + model it last used)
+   * before the chat websocket connects at all — switching backend *after*
+   * connecting would reset the transcript (see `switchBackend`), so this has
+   * to land before the first `_ensureClient()`. Never throws: any failure
+   * (no file yet, route missing, bad JSON) just means "nothing to restore". */
+  private async _fetchManifestDefaults(): Promise<ManifestDefaults | null> {
+    if (!this._agentPath) {
+      return null;
+    }
+    try {
+      const settings = ServerConnection.makeSettings();
+      const url =
+        URLExt.join(settings.baseUrl, "kuusi-ai", "manifest") +
+        `?agent=${encodeURIComponent(this._agentPath)}`;
+      const response = await ServerConnection.makeRequest(url, {}, settings);
+      if (!response.ok) {
+        return null;
+      }
+      const data = (await response.json()) as { agent_id?: string; model?: string };
+      return { agentId: data.agent_id, model: data.model };
+    } catch {
+      return null;
+    }
+  }
+
+  /** First connect of this widget: wait a short, bounded time for the
+   * manifest peek so the websocket opens on the backend this chat last used,
+   * then remember any stored model for `_applyDefaultModel` once `config`
+   * arrives. Falls back to the global default agent if the peek is slow,
+   * empty, or this is a brand-new `.agent`. */
+  private async _connectWithRestoredDefaults(): Promise<void> {
+    const restored = await Promise.race<ManifestDefaults | null>([
+      this._manifestPeek,
+      new Promise((resolve) =>
+        window.setTimeout(() => resolve(null), MANIFEST_PEEK_TIMEOUT_MS),
+      ),
+    ]);
+    if (
+      restored?.agentId &&
+      isKnownBackend(restored.agentId) &&
+      !this._client
+    ) {
+      this._agentId = restored.agentId;
+      this._renderBackendButton();
+    }
+    if (restored?.model) {
+      this._pendingDefaultModel = restored.model;
+    }
+    this._ensureClient();
+  }
+
   private _ensureClient(): AiSessionClient {
     if (!this._client) {
       const settings = ServerConnection.makeSettings();
@@ -2444,6 +2529,7 @@ export class KuusiChatWidget extends Widget {
       case "config":
         this._renderControls(event.config_options);
         this._applyDefaultMode();
+        this._applyDefaultModel();
         break;
       case "commands":
         this._renderSkills(event.commands);
@@ -2524,6 +2610,7 @@ export class KuusiChatWidget extends Widget {
           this._selects.clear();
           this._sessionEmptyEl.hidden = false;
           this._defaultsApplied = false;
+          this._modelDefaultApplied = false;
           this._updateDrawerMeta();
           this._setConnectionState("idle");
           if (typeof event.message === "string" && event.message.trim()) {
@@ -3146,6 +3233,28 @@ export class KuusiChatWidget extends Widget {
     if (known && select.value !== mode) {
       select.value = mode;
       this._client?.setConfigOption("mode", mode);
+      this._updateDrawerMeta();
+    }
+  }
+
+  /** Set the model select to what this `.agent` file last used (from the
+   * manifest peek — see `_connectWithRestoredDefaults`), once per session. No
+   * global "default model" setting exists, so there is nothing to fall back
+   * to beyond whatever the agent itself advertises as current. */
+  private _applyDefaultModel(): void {
+    if (this._modelDefaultApplied) {
+      return;
+    }
+    this._modelDefaultApplied = true;
+    const model = this._pendingDefaultModel;
+    const select = this._selects.get("model");
+    if (!model || !select) {
+      return;
+    }
+    const known = Array.from(select.options).some((o) => o.value === model);
+    if (known && select.value !== model) {
+      select.value = model;
+      this._client?.setConfigOption("model", model);
       this._updateDrawerMeta();
     }
   }

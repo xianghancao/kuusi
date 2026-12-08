@@ -21,6 +21,13 @@ export type CardHeadingLevel = 2 | 3;
 /** Deck navigation order: document order, random, or weakest-first. */
 export type CardOrder = "sequential" | "shuffle" | "priority";
 
+/** Stage border/shadow weight — "none" flattens the card entirely. */
+export type CardShadowWeight = "none" | "light" | "normal" | "strong";
+
+/** How the back reveals: below the front (classic), the same but cross-faded
+ * in, or a real two-sided rotation where the back replaces the front. */
+export type CardFlipEffect = "reveal" | "fade" | "flip3d";
+
 export type CardUnit = {
   /** Stable across reordering/insertion as long as the heading text itself
    * doesn't change: normalized (trimmed, whitespace-collapsed) front text. */
@@ -34,6 +41,12 @@ export const isCardHeadingLevel = (value: unknown): value is CardHeadingLevel =>
 
 export const isCardOrder = (value: unknown): value is CardOrder =>
   value === "sequential" || value === "shuffle" || value === "priority";
+
+export const isCardShadowWeight = (value: unknown): value is CardShadowWeight =>
+  value === "none" || value === "light" || value === "normal" || value === "strong";
+
+export const isCardFlipEffect = (value: unknown): value is CardFlipEffect =>
+  value === "reveal" || value === "fade" || value === "flip3d";
 
 const normalizeId = (text: string): string => text.trim().replace(/\s+/g, " ");
 

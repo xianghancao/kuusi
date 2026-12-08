@@ -18,12 +18,14 @@ from uuid import uuid4
 try:  # package import (runtime) / flat import (standalone tests)
     from .agent_bundle import (append_message, init_working_dir, load, new_manifest, pack,
                                peek_conversation, read_conversation, read_environment,
-                               read_manifest, set_environment, set_session_id, unpack)
+                               read_manifest, set_agent_id, set_environment, set_model,
+                               set_session_id, unpack)
     from .workspace_fs import list_files
 except ImportError:  # pragma: no cover
     from agent_bundle import (append_message, init_working_dir, load, new_manifest, pack,  # type: ignore[no-redef]
                               peek_conversation, read_conversation, read_environment,
-                              read_manifest, set_environment, set_session_id, unpack)
+                              read_manifest, set_agent_id, set_environment, set_model,
+                              set_session_id, unpack)
     from workspace_fs import list_files  # type: ignore[no-redef]
 
 # `agent-client-protocol` (import name `acp`) needs Python ≥ 3.10. Keep the
@@ -67,12 +69,13 @@ class ChatSession:
     def __init__(self, send: Send, *, cwd: str, working_dir: str,
                  agent_path: Optional[str] = None,
                  executable: Optional[list[str]] = None, spawn: Any = None,
-                 title: str = "Untitled") -> None:
+                 title: str = "Untitled", agent_id: str = "claude") -> None:
         self._send = send
         self._cwd = cwd
         self._working_dir = working_dir
         self._agent_path = agent_path
         self._title = title
+        self._agent_id = agent_id
         self._executable = executable or ["claude-agent-acp"]
         # Unit tests inject a fake `spawn`; skip PATH probing in that case so a
         # missing real binary does not fail the suite.
@@ -192,6 +195,9 @@ class ChatSession:
                 "available": True,
                 "binary": binary,
             })
+            # Record which backend this chat last used, so a later open can
+            # default back to it instead of the globally configured one.
+            set_agent_id(self._working_dir, self._agent_id)
             # Record the real ACP session id so a later open can resume this chat
             # (load_session), instead of starting the model with an empty context.
             sid = self._bridge.session_id
@@ -287,8 +293,11 @@ class ChatSession:
             await self._bridge.cancel()
         elif action == "config":
             config_id = msg.get("config_id")
+            value = msg.get("value")
             if config_id and self._agent_started:
-                await self._bridge.set_config_option(config_id, msg.get("value"))
+                await self._bridge.set_config_option(config_id, value)
+            if config_id == "model" and isinstance(value, str) and value:
+                set_model(self._working_dir, value)
         elif action == "save":
             if self._agent_path:
                 if "queue" in msg or "queue_hold" in msg:

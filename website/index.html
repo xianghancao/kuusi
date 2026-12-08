@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kuusi — Jupyter-native views and an AI agent that edits with you</title>
+<meta name="description" content="Kuusi renders your .ipynb and .md files as Article, Book, Slides, Mind Map, or Card — plus an AI agent that inserts straight into your document." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌲</text></svg>" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="hero">
+  <nav class="topnav">
+    <span class="brand">🌲 Kuusi</span>
+    <div class="topnav-links">
+      <a href="#kuusi-view">Kuusi View</a>
+      <a href="#ai-agent">AI Agent</a>
+      <a href="https://github.com/xianghancao/kuusi/" class="topnav-github">GitHub</a>
+    </div>
+  </nav>
+
+  <div class="hero-content">
+    <h1>Kuusi</h1>
+    <p class="hero-tagline">
+      Your <code>.ipynb</code> and <code>.md</code> files, rendered five ways —
+      and an AI agent that edits alongside you instead of chatting at you from a sidebar.
+    </p>
+
+    <div class="hero-doors">
+      <a class="door" href="#kuusi-view">
+        <span class="door-label">Explore</span>
+        <span class="door-title">Kuusi View</span>
+        <span class="door-sub">Article · Book · Slides · Mind Map · Card</span>
+      </a>
+      <a class="door" href="#ai-agent">
+        <span class="door-label">Explore</span>
+        <span class="door-title">AI Agent</span>
+        <span class="door-sub">Claude · Cursor · Gemini · Codex</span>
+      </a>
+    </div>
+
+    <p class="hero-footnote">
+      Jupyter-native. No Tiptap, React Flow, or separate JSON sidecar —
+      Kuusi reads Jupyter's own cells and renders them.
+    </p>
+  </div>
+</header>
+
+<main>
+
+  <!-- ===================== SECTION 1: KUUSI VIEW ===================== -->
+  <section id="kuusi-view" class="section">
+    <div class="section-inner">
+      <p class="section-kicker">Kuusi View</p>
+      <h2>One file. Five views. Zero lock-in.</h2>
+      <p class="section-lead">
+        Open the same <code>.ipynb</code> or <code>.md</code> as a reading page, a slide deck,
+        a page-turning book, a spatial mind map, or a stack of flashcards — using Jupyter's
+        own CodeCell / MarkdownCell renderers, not a custom rich-text editor bolted on top.
+      </p>
+
+      <picture class="section-shot">
+        <source srcset="../docs/assets/0.2.6/kuusi-overview-dark.png" media="(prefers-color-scheme: dark)" />
+        <img src="../docs/assets/0.2.6/kuusi-overview-light.png"
+             alt="Kuusi mind map: notebook headings rearranged as branches on a canvas" />
+      </picture>
+
+      <h3 class="group-title">The five views</h3>
+      <div class="card-grid">
+        <article class="feature-card">
+          <h4>Mind Map</h4>
+          <p>Headings become branches on a pannable, zoomable, XMind-style canvas.
+             Tab/Enter insert nodes, drag to reorder, editor ↔ canvas position stays
+             in sync when both panes are open.</p>
+        </article>
+        <article class="feature-card">
+          <h4>Article</h4>
+          <p>A reading page with Theme / Page / Header &amp; Footer / Text / Paragraph /
+             Headings / Code / Image styling. Scroll continuously or flip through paged
+             paper; export to PDF or image.</p>
+        </article>
+        <article class="feature-card">
+          <h4>Book</h4>
+          <p>The paged Article experience with page-turn navigation — for when you want
+             the feel of a document, not a canvas.</p>
+        </article>
+        <article class="feature-card">
+          <h4>Slides</h4>
+          <p>The same source becomes a live deck, split on headings or <code>---</code>;
+             overflow paginates automatically. Same typography and image controls as Article.</p>
+        </article>
+        <article class="feature-card">
+          <h4>Card</h4>
+          <p>Turns headings into flashcards, with spaced-repetition-style ordering for review.</p>
+        </article>
+      </div>
+
+      <h3 class="group-title">Why it's different</h3>
+      <ul class="check-list">
+        <li><strong>Native, not simulated.</strong> Code cells stay runnable code cells.
+            Markdown cells stay Markdown. Nothing is converted into a proprietary editor model.</li>
+        <li><strong>One typography system, every view.</strong> Change Text / Paragraph /
+            Headings / Code / Image once; Article, Slides, Book, Card, and Mind Map all pick it up.</li>
+        <li><strong>Edit either side.</strong> Move the caret in the editor, the view follows.
+            Click a node, slide, or page, the editor follows back.</li>
+        <li><strong>Export that isn't a screenshot.</strong> Paged Article prints as real text
+            through the system PDF dialog, plus PNG / JPEG / WebP / HTML.</li>
+      </ul>
+
+      <div class="cta-box">
+        <code>pip install jupyterlab-kuusi</code>
+        <span class="cta-arrow">→</span>
+        <span>open any <code>.ipynb</code> or <code>.md</code> → <strong>Kuusi View</strong> in the toolbar</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 2: AI AGENT ===================== -->
+  <section id="ai-agent" class="section section-alt">
+    <div class="section-inner">
+      <p class="section-kicker">AI Agent</p>
+      <h2>An agent that writes into your document — not a chat window next to it.</h2>
+      <p class="section-lead">
+        Kuusi's AI panel lives inside JupyterLab, next to whatever you're already editing.
+        Ask it something, and the Markdown in its reply drops straight into your open
+        notebook cell or Markdown file with one click — the agent is editing alongside you,
+        not holding a transcript you have to copy out of.
+      </p>
+
+      <div class="card-grid">
+        <article class="feature-card">
+          <h4>Bring your own backend</h4>
+          <p>Talk to <strong>Claude, Cursor, Gemini, or Codex</strong> through the Agent
+             Client Protocol (ACP) — pick whichever agent you already use.</p>
+        </article>
+        <article class="feature-card">
+          <h4>Insert, don't copy-paste</h4>
+          <p>A reply's Markdown blocks insert directly into the document you last had
+             focused — a notebook cell or a Markdown editor — with a single click.</p>
+        </article>
+        <article class="feature-card">
+          <h4>A queue, not a wall of messages</h4>
+          <p>Hold a message, reorder what's pending, and the queue persists — built for
+             asking several things without losing track of any of them.</p>
+        </article>
+        <article class="feature-card">
+          <h4>It's where you already are</h4>
+          <p>No separate app, no separate browser tab: the agent sits in the same
+             JupyterLab window as the file it's helping with.</p>
+        </article>
+      </div>
+
+      <div class="dotfile-note">
+        <h3 class="group-title">.agent — your conversations are files, not database rows</h3>
+        <ul class="check-list">
+          <li>Every conversation is saved as a plain <code>.agent</code> file, sitting right
+              there in your own working folder next to the notebook or Markdown file it's about.</li>
+          <li>That means your AI history is <strong>yours</strong>: readable, versionable
+              (put it in git if you want), movable — not trapped behind a vendor's login.</li>
+          <li>A detail for people who care where their data lives, more than a feature you
+              need to know about on day one.</li>
+        </ul>
+      </div>
+
+      <div class="cta-box">
+        <span class="status-pill">Early access</span>
+        <span>Already on Kuusi? Open <strong>Settings → Kuusi → enable AI Chat</strong>,
+              then look for the chat icon in the view toolbar.</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <span class="brand">🌲 Kuusi</span>
+      <p>Jupyter-native views, and an AI agent that edits with you.</p>
+    </div>
+    <div class="footer-links">
+      <a href="https://discourse.jupyter.org/t/kuusi-jupyterlab-notebook-mind-map-feedback-welcome/38802">Feedback (Discourse)</a>
+      <a href="https://x.com/KussiMindMap">Community (X)</a>
+      <a href="https://pypi.org/project/jupyterlab-kuusi/">PyPI</a>
+      <a href="https://github.com/xianghancao/kuusi/">GitHub</a>
+    </div>
+    <div class="footer-meta">
+      <p>Requirements: JupyterLab 4.x · Python 3.10+</p>
+      <p>BSD-3-Clause</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

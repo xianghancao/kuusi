@@ -689,7 +689,7 @@ export class KuusiRenderExportWidget extends Widget {
 
       // Paged Article and Slides export a vector PDF (real text, through the
       // system print dialog). Article can add bookmarks afterwards. Other
-      // views keep the page-image PDF. Availability is refreshed when the
+      // views download a page-image PDF. Availability is refreshed when the
       // menu opens (pages / slides may not exist at build time).
       const addBookmarks = (): void => {
         const bookmarks = collectArticleOutline(widget);
@@ -725,9 +725,8 @@ export class KuusiRenderExportWidget extends Widget {
       const pdfItem = createMenuItem(t.exportPdf(), t.exportPdfTitle(), () => {
         closeMenu();
 
-        const stem = documentStem(widget);
-
         if (articleVectorPdfAvailable(widget)) {
+          const stem = documentStem(widget);
           printArticleVector(widget, stem)
             .then((printed) => {
               if (!printed) {
@@ -752,10 +751,13 @@ export class KuusiRenderExportWidget extends Widget {
         }
 
         if (slidesVectorPdfAvailable(widget)) {
+          const stem = documentStem(widget);
           runExclusive(async () => {
-            const id = Notification.emit(t.exportWorking(`${stem}.pdf`), "in-progress", {
-              autoClose: false,
-            });
+            const id = Notification.emit(
+              t.exportWorking(`${stem}.pdf`),
+              "in-progress",
+              { autoClose: false },
+            );
             try {
               const printed = await printSlidesVector(widget, stem);
               Notification.dismiss(id);

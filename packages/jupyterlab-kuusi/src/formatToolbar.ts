@@ -11,6 +11,17 @@ import {
 import { getFormatState } from "./formatState";
 import { mountSecondaryMenu } from "./secondaryMenu";
 
+/**
+ * Marker class for a format toolbar's cluster/host element whose `getEditor`
+ * is a cell inside a real JupyterLab `Notebook` widget (classic Notebook,
+ * FileEditor-backed Mind Map node editor, …). Those widgets switch between
+ * edit/command mode based on where DOM focus is, so any Kuusi dropdown
+ * mounted under this marker must keep focus in the cell editor instead of
+ * moving it into the menu — see the capsule-vs-editor-menu check in
+ * {@link openKuusiDropdownMenu}.
+ */
+export const FORMAT_TOOLBAR_CELL_SCOPED_CLASS = "jp-KuusiFormatToolbarCellScoped";
+
 type EditorGetter = () => CodeEditor.IEditor | null | undefined;
 
 type FormatToolbarOptions = {
@@ -49,6 +60,20 @@ const COLOR_SWATCHES = [
   { label: "Purple", color: "#7b1fa2" },
   { label: "Gray", color: "#616161" },
 ];
+
+// Keep focus (and scroll position) in the editor. Besides scrolling the
+// sticky/absolute chrome into view, in a classic Notebook a mousedown that
+// reaches JupyterLab's own Notebook widget — or that steals DOM focus from
+// the cell editor — switches the notebook from edit to command mode
+// unconditionally (it does not check `defaultPrevented`), which then
+// disables this whole toolbar via `isEnabled()`. Every clickable control
+// here (trigger buttons, menu items, chips, tiles, swatches) must stop the
+// event from bubbling and must not take focus, or one click away from the
+// trigger button is enough to make the toolbar go unresponsive.
+const suppressToolbarFocus = (event: Event): void => {
+  event.preventDefault();
+  event.stopPropagation();
+};
 
 const runOnEditor = (
   getEditor: EditorGetter,
@@ -423,10 +448,18 @@ export const openKuusiDropdownMenu = (
   armKuusiMenuEscape();
 
   // Move focus into capsule menus so keyboard users can arrow through them.
-  // Editor format menus (Aa …) keep focus in the editor to preserve its selection.
+  // Editor format menus (Aa, Math …) keep focus in the editor instead: they
+  // share the same tab-panel component (.jp-KuusiSecondaryMenu-host) as page
+  // capsule menus, but in a classic Notebook, moving focus to a menu tab —
+  // which lives outside any cell once portaled — makes JupyterLab's own
+  // Notebook widget switch to command mode and disable/close this very menu
+  // before the user can use it.
   requestAnimationFrame(() => {
     if (
       !menu.classList.contains("is-open") ||
+      // `menu` itself has already been portaled to document.body by now,
+      // so check the stable, never-moved toolbar root instead.
+      root.closest(`.${FORMAT_TOOLBAR_CELL_SCOPED_CLASS}`) ||
       !menu.matches(".jp-KuusiSecondaryMenu-host, .jp-KuusiStyleDropdown-menu")
     ) {
       return;
@@ -529,6 +562,8 @@ const createMenuItemButton = (
   preview.textContent = item.previewLabel ?? item.label;
   menuItem.appendChild(preview);
 
+  menuItem.addEventListener("pointerdown", suppressToolbarFocus);
+  menuItem.addEventListener("mousedown", suppressToolbarFocus);
   menuItem.addEventListener("click", (event) => {
     event.stopPropagation();
     runOnEditor(getEditor, item.action, onComplete);
@@ -563,6 +598,8 @@ const createFormatChipButton = (
   preview.textContent = item.previewLabel ?? item.label;
   chip.appendChild(preview);
 
+  chip.addEventListener("pointerdown", suppressToolbarFocus);
+  chip.addEventListener("mousedown", suppressToolbarFocus);
   chip.addEventListener("click", (event) => {
     event.stopPropagation();
     runOnEditor(getEditor, item.action, onComplete);
@@ -798,6 +835,8 @@ const createColorDropdown = (
     formatId: "color-default",
     element: defaultSwatch,
   });
+  defaultSwatch.addEventListener("pointerdown", suppressToolbarFocus);
+  defaultSwatch.addEventListener("mousedown", suppressToolbarFocus);
   defaultSwatch.addEventListener("click", (event) => {
     event.stopPropagation();
     runOnEditor(getEditor, MarkdownFormat.clearColor, onComplete);
@@ -813,6 +852,8 @@ const createColorDropdown = (
     swatch.setAttribute("aria-label", label);
     swatch.style.backgroundColor = color;
     stateTargets.push({ formatId: `color:${color}`, element: swatch });
+    swatch.addEventListener("pointerdown", suppressToolbarFocus);
+    swatch.addEventListener("mousedown", suppressToolbarFocus);
     swatch.addEventListener("click", (event) => {
       event.stopPropagation();
       runOnEditor(getEditor, (editor) => MarkdownFormat.color(editor, color), onComplete);
@@ -836,6 +877,14 @@ const createColorDropdown = (
   customInput.className = "jp-KuusiFormatColorCustom-input";
   customInput.value = "#1976d2";
   customInput.title = "Choose a custom font color";
+  // Only stop propagation here (not preventDefault): the native color
+  // picker needs its own default mousedown/click behavior to open.
+  customInput.addEventListener("pointerdown", (event) => {
+    event.stopPropagation();
+  });
+  customInput.addEventListener("mousedown", (event) => {
+    event.stopPropagation();
+  });
   customInput.addEventListener("click", (event) => {
     event.stopPropagation();
   });
@@ -1151,6 +1200,8 @@ const createMathChipGrid = (
     button.setAttribute("aria-label", chip.title);
     button.textContent = chip.label;
 
+    button.addEventListener("pointerdown", suppressToolbarFocus);
+    button.addEventListener("mousedown", suppressToolbarFocus);
     button.addEventListener("click", (event) => {
       event.stopPropagation();
       runOnEditor(
@@ -1207,6 +1258,8 @@ const createMathTile = (
 
   tile.append(kind, preview);
 
+  tile.addEventListener("pointerdown", suppressToolbarFocus);
+  tile.addEventListener("mousedown", suppressToolbarFocus);
   tile.addEventListener("click", (event) => {
     event.stopPropagation();
     runOnEditor(getEditor, options.action, () => {
@@ -1245,6 +1298,14 @@ const createMathDropdown = (
   menu.className =
     "jp-KuusiFormatDropdown-menu jp-KuusiSecondaryMenu-host jp-KuusiFormatMath-menu";
   menu.setAttribute("role", "menu");
+  // mountSecondaryMenu's own tab buttons (Wrap/Templates/Greek/Symbols) are a
+  // shared component built for page capsule menus, where taking focus on
+  // click is correct keyboard-navigation behavior. Delegate the same
+  // editor-focus guard used on every other control here so switching tabs
+  // doesn't steal focus from the cell editor the way the individual
+  // chip/tile buttons already avoid.
+  menu.addEventListener("pointerdown", suppressToolbarFocus);
+  menu.addEventListener("mousedown", suppressToolbarFocus);
 
   mountSecondaryMenu(menu, {
     ariaLabel: "Insert LaTeX math",
@@ -1408,6 +1469,8 @@ const createTableDropdown = (
         updateHighlight(row, col);
       });
 
+      cell.addEventListener("pointerdown", suppressToolbarFocus);
+      cell.addEventListener("mousedown", suppressToolbarFocus);
       cell.addEventListener("click", (event) => {
         event.stopPropagation();
         runOnEditor(getEditor, (editor) => MarkdownFormat.table(editor, row, col));
@@ -1485,13 +1548,6 @@ export const createFormatToolbar = ({
   const stateTargets: StateTarget[] = [];
   let headingTrigger: HTMLButtonElement | null = null;
 
-  // Keep focus (and scroll position) in the editor. Focusing these overlay
-  // buttons otherwise scrolls the sticky/absolute chrome into view and the
-  // whole pane looks like it jumped sideways.
-  const suppressToolbarFocus = (event: Event): void => {
-    event.preventDefault();
-  };
-
   const registerControl = (button: HTMLButtonElement) => {
     button.tabIndex = -1;
     button.addEventListener("pointerdown", suppressToolbarFocus);
@@ -1512,7 +1568,20 @@ export const createFormatToolbar = ({
     syncActiveStates();
   };
 
-  const syncEnabled = () => {
+  // In a classic Notebook, clicking anything in this toolbar can itself
+  // cause a one-frame "nothing has focus" blip (observed with real pointer
+  // input even though every control here already prevents the default
+  // focus-follows-click behavior) which switches the notebook to command
+  // mode; JupyterLab's own focus handling recovers from that within the
+  // same frame. Applying `isEnabled() === false` synchronously would close
+  // the very menu this click just opened before the user can pick anything
+  // from it — so defer the disable/close reaction by one frame and only go
+  // through with it if the toolbar is genuinely still disabled by then.
+  let syncEnabledFrame: number | null = null;
+
+  const applyEnabledState = (): void => {
+    syncEnabledFrame = null;
+
     const enabled = isEnabled();
     const reason = getDisabledReason?.();
 
@@ -1526,6 +1595,14 @@ export const createFormatToolbar = ({
     if (!enabled) {
       closeAllMenus(toolbar);
     }
+  };
+
+  const syncEnabled = () => {
+    if (syncEnabledFrame !== null) {
+      return;
+    }
+
+    syncEnabledFrame = requestAnimationFrame(applyEnabledState);
   };
 
   toolbar.appendChild(

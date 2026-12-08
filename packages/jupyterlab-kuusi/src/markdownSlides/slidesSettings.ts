@@ -177,6 +177,14 @@ export type SlidesSettings = {
   paddingX: number;
   /** Top / bottom padding inside the stage, in px. */
   paddingY: number;
+  /** Title-page top padding, in px (independent of body slides). */
+  titlePaddingTop: number;
+  /** Title-page right padding, in px. */
+  titlePaddingRight: number;
+  /** Title-page bottom padding, in px. */
+  titlePaddingBottom: number;
+  /** Title-page left padding, in px. */
+  titlePaddingLeft: number;
   contentAlign: SlidesContentAlign;
   font: SlidesFont;
   fontSize: SlidesFontSize;
@@ -204,6 +212,8 @@ export type SlidesSettings = {
   /** Number from the first slide, or skip the first and start on slide 2. */
   pageNumberStart: PageNumberStart;
   showHeader: boolean;
+  /** Show the header from the first slide, or skip slide 1. */
+  headerStart: PageNumberStart;
   /** Heading level or custom text for the in-stage header bar. */
   headerSource: SlidesHeaderSource;
   /** Used when headerSource is "custom". */
@@ -214,8 +224,17 @@ export type SlidesSettings = {
   headerFont: SlidesFont | "";
   /** Header text size in px. */
   headerFontSize: number;
-  /** Footer text template; empty shows the deck title. */
+  /**
+   * Deprecated single footer template. Migrated into {@link footerLeftText}
+   * when the three-slot fields are absent.
+   */
   footerText: string;
+  /** Left footer template; supports slide tokens. */
+  footerLeftText: string;
+  /** Center footer template; supports slide tokens. */
+  footerCenterText: string;
+  /** Right footer template; supports slide tokens. */
+  footerRightText: string;
   /** Footer font; empty follows the slide font. */
   footerFont: SlidesFont | "";
   /** Footer text size in px. */
@@ -235,6 +254,8 @@ export type SlidesSettings = {
   /** Footer opacity, % (10–100). */
   footerOpacity: number;
   showFooter: boolean;
+  /** Show the footer from the first slide, or skip slide 1. */
+  footerStart: PageNumberStart;
   /** Progress bar thickness in px. */
   progressHeight: number;
   /** Progress bar color; empty follows the accent color. */
@@ -271,6 +292,8 @@ export type SlidesSettings = {
   tableHeaderColumnAlign: TableAlign;
   tableColumnWidth: TableColumnWidth;
   tableWidth: number;
+  /** Table text size as a percentage of slide body text (60–100). */
+  tableFontPercent: number;
   listStyle: ListStyle;
   blockquoteWeight: RuleWeight;
   hrWeight: RuleWeight;
@@ -660,10 +683,15 @@ export const DEFAULT_SLIDES_SETTINGS: SlidesSettings = {
   ratio: "16:9",
   splitMode: "auto",
   ...slidesThemeChrome("classic"),
+  titlePaddingTop: 32,
+  titlePaddingRight: 32,
+  titlePaddingBottom: 32,
+  titlePaddingLeft: 32,
   showNavButtons: true,
   pageNumberStyle: "page-of-total",
   pageNumberAlign: "right",
   pageNumberStart: "first",
+  headerStart: "first",
   headerSource: "h1",
   headerCustomText: "",
   headerHeight: 32,
@@ -671,6 +699,9 @@ export const DEFAULT_SLIDES_SETTINGS: SlidesSettings = {
   headerFontSize: 13,
   footerFont: "",
   footerText: "",
+  footerLeftText: "",
+  footerCenterText: "",
+  footerRightText: "",
   footerFontSize: 11,
   progressHeight: 3,
   progressColor: "",
@@ -683,6 +714,7 @@ export const DEFAULT_SLIDES_SETTINGS: SlidesSettings = {
   footerColor: "",
   footerBackground: "",
   footerOpacity: 100,
+  footerStart: "first",
   codeTheme: DEFAULT_CODE_THEME,
   codeFont: DEFAULT_CODE_FONT,
   codeFontSize: DEFAULT_CODE_FONT_SIZE,
@@ -700,6 +732,7 @@ export const DEFAULT_SLIDES_SETTINGS: SlidesSettings = {
   tableHeaderColumnAlign: DEFAULT_TABLE_APPEARANCE.tableHeaderColumnAlign,
   tableColumnWidth: DEFAULT_TABLE_APPEARANCE.tableColumnWidth,
   tableWidth: DEFAULT_TABLE_APPEARANCE.tableWidth,
+  tableFontPercent: 100,
   listStyle: DEFAULT_LIST_STYLE,
   blockquoteWeight: DEFAULT_BLOCKQUOTE_WEIGHT,
   hrWeight: DEFAULT_HR_WEIGHT,
@@ -806,6 +839,26 @@ export const normalizeSlidesSettings = (value: unknown): SlidesSettings => {
         ? SLIDES_PADDING_PRESET_PX[raw.padding]
         : defaults.paddingY,
     ),
+    titlePaddingTop: normalizeInRange(
+      raw.titlePaddingTop,
+      SLIDES_PADDING_RANGE,
+      defaults.titlePaddingTop,
+    ),
+    titlePaddingRight: normalizeInRange(
+      raw.titlePaddingRight,
+      SLIDES_PADDING_RANGE,
+      defaults.titlePaddingRight,
+    ),
+    titlePaddingBottom: normalizeInRange(
+      raw.titlePaddingBottom,
+      SLIDES_PADDING_RANGE,
+      defaults.titlePaddingBottom,
+    ),
+    titlePaddingLeft: normalizeInRange(
+      raw.titlePaddingLeft,
+      SLIDES_PADDING_RANGE,
+      defaults.titlePaddingLeft,
+    ),
     contentAlign: isContentAlign(raw.contentAlign)
       ? raw.contentAlign
       : defaults.contentAlign,
@@ -871,6 +924,9 @@ export const normalizeSlidesSettings = (value: unknown): SlidesSettings => {
       ? raw.pageNumberStart
       : defaults.pageNumberStart,
     showHeader: normalizeBoolean(raw.showHeader, defaults.showHeader),
+    headerStart: isPageNumberStart(raw.headerStart)
+      ? raw.headerStart
+      : defaults.headerStart,
     headerSource: isSlidesHeaderSource(raw.headerSource)
       ? raw.headerSource
       : defaults.headerSource,
@@ -890,6 +946,24 @@ export const normalizeSlidesSettings = (value: unknown): SlidesSettings => {
       typeof raw.footerText === "string"
         ? raw.footerText.slice(0, 200)
         : defaults.footerText,
+    footerLeftText: (() => {
+      if (typeof raw.footerLeftText === "string") {
+        return raw.footerLeftText.slice(0, 200);
+      }
+      // Older settings only had footerText (shown on the left).
+      if (typeof raw.footerText === "string" && raw.footerText.trim()) {
+        return raw.footerText.slice(0, 200);
+      }
+      return defaults.footerLeftText;
+    })(),
+    footerCenterText:
+      typeof raw.footerCenterText === "string"
+        ? raw.footerCenterText.slice(0, 200)
+        : defaults.footerCenterText,
+    footerRightText:
+      typeof raw.footerRightText === "string"
+        ? raw.footerRightText.slice(0, 200)
+        : defaults.footerRightText,
     footerFont: isTypographyFont(raw.footerFont)
       ? migrateFont(raw.footerFont)
       : defaults.footerFont,
@@ -931,6 +1005,9 @@ export const normalizeSlidesSettings = (value: unknown): SlidesSettings => {
       defaults.footerOpacity,
     ),
     showFooter: normalizeBoolean(raw.showFooter, defaults.showFooter),
+    footerStart: isPageNumberStart(raw.footerStart)
+      ? raw.footerStart
+      : defaults.footerStart,
     progressHeight: normalizeInRange(
       raw.progressHeight,
       SLIDES_PROGRESS_HEIGHT_RANGE,
@@ -1011,6 +1088,11 @@ export const normalizeSlidesSettings = (value: unknown): SlidesSettings => {
       TABLE_WIDTH_RANGE,
       defaults.tableWidth,
     ),
+    tableFontPercent:
+      typeof raw.tableFontPercent === "number" &&
+      Number.isFinite(raw.tableFontPercent)
+        ? Math.min(100, Math.max(60, Math.round(raw.tableFontPercent)))
+        : defaults.tableFontPercent,
     listStyle: isListStyle(raw.listStyle) ? raw.listStyle : defaults.listStyle,
     blockquoteWeight: isRuleWeight(raw.blockquoteWeight)
       ? raw.blockquoteWeight
@@ -1126,6 +1208,22 @@ export const applySlidesAppearance = (
   host.style.setProperty("--kuusi-slides-padding-y", `${settings.paddingY}px`);
   // Keep the single-token var for any leftover consumers (header/footer used it).
   host.style.setProperty("--kuusi-slides-padding", `${settings.paddingY}px`);
+  host.style.setProperty(
+    "--kuusi-slides-title-padding-top",
+    `${settings.titlePaddingTop}px`,
+  );
+  host.style.setProperty(
+    "--kuusi-slides-title-padding-right",
+    `${settings.titlePaddingRight}px`,
+  );
+  host.style.setProperty(
+    "--kuusi-slides-title-padding-bottom",
+    `${settings.titlePaddingBottom}px`,
+  );
+  host.style.setProperty(
+    "--kuusi-slides-title-padding-left",
+    `${settings.titlePaddingLeft}px`,
+  );
   host.dataset.kuusiSlidesAlign = settings.contentAlign;
   host.dataset.kuusiSlidesFont = settings.font;
   host.dataset.kuusiSlidesFontSize = String(settings.fontSize);
@@ -1154,6 +1252,10 @@ export const applySlidesAppearance = (
     tableColumnWidth: settings.tableColumnWidth,
     tableWidth: settings.tableWidth,
   });
+  host.style.setProperty(
+    "--kuusi-slides-table-font",
+    `${settings.tableFontPercent}%`,
+  );
   applyElementChromeAppearance(host, {
     listStyle: settings.listStyle,
     blockquoteWeight: settings.blockquoteWeight,
@@ -1373,6 +1475,10 @@ export const slidesSettingsNeedOverflowReflow = (
     previous.padding !== next.padding ||
     previous.paddingX !== next.paddingX ||
     previous.paddingY !== next.paddingY ||
+    previous.titlePaddingTop !== next.titlePaddingTop ||
+    previous.titlePaddingRight !== next.titlePaddingRight ||
+    previous.titlePaddingBottom !== next.titlePaddingBottom ||
+    previous.titlePaddingLeft !== next.titlePaddingLeft ||
     previous.contentAlign !== next.contentAlign ||
     previous.font !== next.font ||
     previous.fontSize !== next.fontSize ||
@@ -1383,6 +1489,7 @@ export const slidesSettingsNeedOverflowReflow = (
     previous.paragraphAlign !== next.paragraphAlign ||
     previous.headers !== next.headers ||
     previous.showHeader !== next.showHeader ||
+    previous.headerStart !== next.headerStart ||
     previous.headerSource !== next.headerSource ||
     previous.headerCustomText !== next.headerCustomText ||
     previous.headerHeight !== next.headerHeight ||
@@ -1390,6 +1497,9 @@ export const slidesSettingsNeedOverflowReflow = (
     previous.headerFontSize !== next.headerFontSize ||
     previous.footerFont !== next.footerFont ||
     previous.footerText !== next.footerText ||
+    previous.footerLeftText !== next.footerLeftText ||
+    previous.footerCenterText !== next.footerCenterText ||
+    previous.footerRightText !== next.footerRightText ||
     previous.footerFontSize !== next.footerFontSize ||
     previous.progressHeight !== next.progressHeight ||
     previous.progressColor !== next.progressColor ||
@@ -1403,6 +1513,7 @@ export const slidesSettingsNeedOverflowReflow = (
     previous.footerBackground !== next.footerBackground ||
     previous.footerOpacity !== next.footerOpacity ||
     previous.showFooter !== next.showFooter ||
+    previous.footerStart !== next.footerStart ||
     previous.showProgress !== next.showProgress ||
     previous.showPageNumber !== next.showPageNumber ||
     previous.pageNumberStyle !== next.pageNumberStyle ||
@@ -1417,6 +1528,7 @@ export const slidesSettingsNeedOverflowReflow = (
     previous.codeFrameBorder !== next.codeFrameBorder ||
     previous.codeFrameWidth !== next.codeFrameWidth ||
     previous.tableWidth !== next.tableWidth ||
+    previous.tableFontPercent !== next.tableFontPercent ||
     previous.imageWidth !== next.imageWidth ||
     previous.imageAlign !== next.imageAlign ||
     previous.imageWrap !== next.imageWrap ||
@@ -1436,6 +1548,10 @@ const SLIDES_SETTING_KEYS: Array<keyof SlidesSettings> = [
   "padding",
   "paddingX",
   "paddingY",
+  "titlePaddingTop",
+  "titlePaddingRight",
+  "titlePaddingBottom",
+  "titlePaddingLeft",
   "contentAlign",
   "font",
   "fontSize",
@@ -1455,6 +1571,7 @@ const SLIDES_SETTING_KEYS: Array<keyof SlidesSettings> = [
   "pageNumberAlign",
   "pageNumberStart",
   "showHeader",
+  "headerStart",
   "headerSource",
   "headerCustomText",
   "headerHeight",
@@ -1462,6 +1579,9 @@ const SLIDES_SETTING_KEYS: Array<keyof SlidesSettings> = [
   "headerFontSize",
   "footerFont",
   "footerText",
+  "footerLeftText",
+  "footerCenterText",
+  "footerRightText",
   "footerFontSize",
   "progressHeight",
   "progressColor",
@@ -1475,6 +1595,7 @@ const SLIDES_SETTING_KEYS: Array<keyof SlidesSettings> = [
   "footerBackground",
   "footerOpacity",
   "showFooter",
+  "footerStart",
   "showProgress",
   "stageShadow",
   "stageRadius",
@@ -1496,6 +1617,7 @@ const SLIDES_SETTING_KEYS: Array<keyof SlidesSettings> = [
   "tableHeaderColumnAlign",
   "tableColumnWidth",
   "tableWidth",
+  "tableFontPercent",
   "listStyle",
   "blockquoteWeight",
   "hrWeight",

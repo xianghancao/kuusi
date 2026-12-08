@@ -6,6 +6,8 @@ Life_OS/academic-toolkit, `server/tex_compile/`.)
 
 from __future__ import annotations
 
+import inspect
+
 from jupyter_server.utils import url_path_join
 
 
@@ -14,22 +16,47 @@ def _guard_agent_contents_save(serverapp) -> None:
 
     The document model is a path handle only (fileFormat null / empty body). Lab
     Cmd+S or a checkpoint must not replace the real bundle with an empty file;
-    saves go through the Kuusi AI websocket pack path instead.
+    saves go through the Kuusi AI websocket pack path instead — but only once
+    the `.agent` file actually exists. The launcher's "AI Agent" entry creates
+    a brand-new `.agent` via `contents.newUntitled()` -> `save()`; guarding
+    that first save too means the placeholder file is never written, and the
+    launcher's subsequent open fails with "No such file or directory".
+
+    `ContentsManager` is sync by default (`FileContentsManager`) but async
+    when `AsyncFileContentsManager` is configured, so this installs a wrapper
+    matching whichever `save` the manager already has.
     """
     cm = getattr(serverapp, "contents_manager", None)
     if cm is None or getattr(cm, "_kuusi_agent_save_guard", False):
         return
     orig_save = cm.save
 
-    def save(model, path=""):  # type: ignore[no-untyped-def]
-        agent_path = (path or (model or {}).get("path") or "").strip("/")
-        if agent_path.endswith(".agent"):
-            serverapp.log.debug(
-                "jupyterlab-kuusi: ignoring Contents save for %s (owned by AI session)",
-                agent_path,
-            )
-            return cm.get(agent_path, content=False)
-        return orig_save(model, path)
+    def _is_agent_path(path: str) -> bool:
+        return path.endswith(".agent")
+
+    if inspect.iscoroutinefunction(orig_save):
+
+        async def save(model, path=""):  # type: ignore[no-untyped-def]
+            agent_path = (path or (model or {}).get("path") or "").strip("/")
+            if _is_agent_path(agent_path) and await cm.file_exists(agent_path):
+                serverapp.log.debug(
+                    "jupyterlab-kuusi: ignoring Contents save for %s (owned by AI session)",
+                    agent_path,
+                )
+                return await cm.get(agent_path, content=False)
+            return await orig_save(model, path)
+
+    else:
+
+        def save(model, path=""):  # type: ignore[no-untyped-def]
+            agent_path = (path or (model or {}).get("path") or "").strip("/")
+            if _is_agent_path(agent_path) and cm.file_exists(agent_path):
+                serverapp.log.debug(
+                    "jupyterlab-kuusi: ignoring Contents save for %s (owned by AI session)",
+                    agent_path,
+                )
+                return cm.get(agent_path, content=False)
+            return orig_save(model, path)
 
     cm.save = save  # type: ignore[method-assign]
     cm._kuusi_agent_save_guard = True  # type: ignore[attr-defined]
@@ -39,13 +66,17 @@ def _load_jupyter_server_extension(serverapp) -> None:
     web_app = serverapp.web_app
     base_url = web_app.settings["base_url"]
     route = url_path_join(base_url, "kuusi-ai", "session")
+    manifest_route = url_path_join(base_url, "kuusi-ai", "manifest")
 
     try:
-        from .ai.handlers import KuusiAiChatHandler
+        from .ai.handlers import KuusiAiChatHandler, KuusiAiManifestHandler
     except Exception:  # noqa: BLE001 — AI glue is optional; never block server start
         serverapp.log.warning("jupyterlab-kuusi: Kuusi AI handlers unavailable", exc_info=True)
     else:
-        web_app.add_handlers(".*$", [(route, KuusiAiChatHandler)])
+        web_app.add_handlers(".*$", [
+            (route, KuusiAiChatHandler),
+            (manifest_route, KuusiAiManifestHandler),
+        ])
         serverapp.log.info("jupyterlab-kuusi: Kuusi AI websocket at %s", route)
 
     try:

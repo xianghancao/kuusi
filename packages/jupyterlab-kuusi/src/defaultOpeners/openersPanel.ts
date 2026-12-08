@@ -29,7 +29,7 @@ const viewLabels = (): Record<string, string> => {
 };
 
 /** A settings section: small heading, then its description and controls. */
-const createSection = (title: string, className: string): HTMLElement => {
+export const createSection = (title: string, className = ""): HTMLElement => {
   const section = document.createElement("section");
   section.className = `jp-KuusiSettings-section ${className}`;
   const heading = document.createElement("h3");
@@ -135,6 +135,30 @@ const createViewOrderSection = (manager: DefaultOpenersManager): HTMLElement => 
   return section;
 };
 
+const createSplitViewOnOpenSection = (
+  manager: DefaultOpenersManager,
+): HTMLElement => {
+  const trans = getKuusiBundle();
+  const section = createSection(trans.__("View switching"));
+
+  section.appendChild(
+    createToggleRow(
+      {
+        label: trans.__("Open views beside the editor"),
+        description: trans.__(
+          "Switching to a view (Article, Book, Mind Map, Slides) splits the pane, with the view opening beside the editor. Off opens the view as a plain tab next to the editor instead. The Launcher's “Kuusi” entry and “Toggle split editor and view” always split either way.",
+        ),
+      },
+      manager.splitViewOnOpen,
+      (enabled) => {
+        void manager.setSplitViewOnOpen(enabled);
+      },
+    ),
+  );
+
+  return section;
+};
+
 type OpenerRow = {
   key: keyof DefaultOpenersState;
   label: string;
@@ -164,7 +188,7 @@ const getOpenerRows = (): OpenerRow[] => {
 };
 
 const createToggleRow = (
-  row: OpenerRow,
+  row: Pick<OpenerRow, "label" | "description">,
   value: boolean,
   onChange: (enabled: boolean) => void,
 ): HTMLElement => {
@@ -251,6 +275,7 @@ export const createDefaultOpenersPanel = (
   }
 
   wrap.appendChild(createViewOrderSection(manager));
+  wrap.appendChild(createSplitViewOnOpenSection(manager));
 
   return wrap;
 };

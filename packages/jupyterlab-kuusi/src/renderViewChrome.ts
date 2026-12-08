@@ -200,6 +200,13 @@ export const mountCssZoomRenderChrome = (
     getZoomPercent: () => percent,
     setZoomPercent: (next) => {
       applyZoom(next, true);
+      // The step this just took can itself cause a scrollbar to appear or
+      // disappear (content now does or doesn't overflow at the new scale) —
+      // without this, bindPaneAutoZoom's ResizeObserver reads that as the
+      // pane having been resized and immediately fits zoom back to where it
+      // was, so a +/- click looked like it did nothing (or, on a wider
+      // change, snapped to an unrelated value).
+      paneZoom?.holdForManualZoom();
     },
     ...chromeExtra,
   });

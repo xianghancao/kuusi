@@ -1,6 +1,6 @@
 {
   "title": "Kuusi Card",
-  "description": "Flashcard (Card) view settings — which heading level is a card's front, the deck order (sequential, shuffle, or priority), and the shared Text / Paragraph / Elements typography for the back of each card.",
+  "description": "Flashcard (Card) view settings — which heading level is a card's front, the deck order, the desk background, the card's own border/shadow/radius/width, which bits of UI show, the flip effect, and the shared Text / Paragraph / Elements typography for the back of each card.",
   "jupyter.lab.internationalization": {
     "domain": "jupyterlab_kuusi"
   },
@@ -85,6 +85,80 @@
       "default": "sequential",
       "title": "Card order",
       "description": "Sequential (document order), Shuffle (random order), or Priority (cards you get wrong, or haven't seen in a while, more often). Never changes the source file."
+    },
+    "background": {
+      "title": "Card desk background",
+      "description": "Pane color behind the deck.",
+      "type": "string",
+      "enum": [
+        "theme",
+        "paper",
+        "newspaper",
+        "eye-care",
+        "ink",
+        "sepia",
+        "mist"
+      ],
+      "default": "theme"
+    },
+    "backgroundColor": {
+      "title": "Card desk background color",
+      "description": "Custom CSS color for the pane behind the deck; empty follows the preset above.",
+      "type": "string",
+      "default": ""
+    },
+    "cardBorderColor": {
+      "title": "Card border color",
+      "description": "CSS color of the card's own border; empty follows the theme border color.",
+      "type": "string",
+      "default": ""
+    },
+    "cardBorderWidth": {
+      "title": "Card border width",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 4,
+      "default": 1
+    },
+    "cardRadius": {
+      "title": "Card corner radius",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 32,
+      "default": 12
+    },
+    "cardShadow": {
+      "title": "Card shadow",
+      "type": "string",
+      "enum": ["none", "light", "normal", "strong"],
+      "default": "normal"
+    },
+    "cardWidth": {
+      "title": "Card width",
+      "description": "Maximum width of the deck, in px (400–900).",
+      "type": "number",
+      "minimum": 400,
+      "maximum": 900,
+      "default": 640
+    },
+    "showStats": {
+      "title": "Show stats line",
+      "description": "Show the Correct / Incorrect / Accuracy line below the deck.",
+      "type": "boolean",
+      "default": true
+    },
+    "showFlipHint": {
+      "title": "Show flip hint",
+      "description": "Show the \"Flip\" hint in the corner of an unflipped card.",
+      "type": "boolean",
+      "default": true
+    },
+    "flipEffect": {
+      "title": "Flip effect",
+      "description": "Reveal: the back expands below the front. Fade: the same, cross-faded in. Flip: the whole card rotates, the back replacing the front.",
+      "type": "string",
+      "enum": ["reveal", "fade", "flip3d"],
+      "default": "reveal"
     },
     "imageScale": {
       "title": "Card image scale",

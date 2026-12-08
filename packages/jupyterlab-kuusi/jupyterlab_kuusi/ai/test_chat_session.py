@@ -182,6 +182,47 @@ def test_config_action_sets_option_on_agent() -> None:
         assert made[0].set_config_calls == [("mode", "plan")]
 
 
+def test_config_action_records_model_in_manifest() -> None:
+    """A model choice is remembered so a later open can default back to it."""
+    import tempfile
+    import agent_bundle as ab  # type: ignore[import-not-found]
+    with tempfile.TemporaryDirectory() as d:
+        wd = Path(d) / "wd"
+        spawn, made = _spawn_of(_StreamConn)
+
+        async def run():
+            s = ChatSession(lambda e: None, cwd=d, working_dir=str(wd), spawn=spawn)
+            await s.start()
+            await s.handle({"action": "prompt", "text": "hi"})  # spawns the agent
+            await s._prompt_task
+            await s.handle({"action": "config", "config_id": "model", "value": "gpt-5-high"})
+            await s.close()
+
+        asyncio.run(run())
+        assert made[0].set_config_calls == [("model", "gpt-5-high")]
+        assert ab.read_manifest(wd)["model"] == "gpt-5-high"
+
+
+def test_starting_the_agent_records_agent_id_in_manifest() -> None:
+    """Which backend a chat used is remembered, not just the ACP session id."""
+    import tempfile
+    import agent_bundle as ab  # type: ignore[import-not-found]
+    with tempfile.TemporaryDirectory() as d:
+        wd = Path(d) / "wd"
+        spawn, _made = _spawn_of(_StreamConn)
+
+        async def run():
+            s = ChatSession(lambda e: None, cwd=d, working_dir=str(wd), spawn=spawn,
+                            agent_id="cursor")
+            await s.start()
+            await s.handle({"action": "prompt", "text": "hi"})  # spawns the agent
+            await s._prompt_task
+            await s.close()
+
+        asyncio.run(run())
+        assert ab.read_manifest(wd)["agent_id"] == "cursor"
+
+
 def test_list_workspace_action() -> None:
     import tempfile
     with tempfile.TemporaryDirectory() as d:

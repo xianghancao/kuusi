@@ -8,6 +8,7 @@ import { PathExt } from "@jupyterlab/coreutils";
 import {
   closeKuusiDropdownMenus,
   createFormatToolbar,
+  FORMAT_TOOLBAR_CELL_SCOPED_CLASS,
   type FormatToolbarHandle,
 } from "./formatToolbar";
 import { createKuusiTranslator } from "./kuusiI18n";
@@ -86,7 +87,7 @@ const createFormatCluster = (
   ariaLabel: string,
 ): HTMLElement => {
   const cluster = document.createElement("div");
-  cluster.className = `jp-KuusiToolbarCluster jp-KuusiToolbarCluster--format ${EDITOR_FORMAT_CLUSTER_CLASS}`;
+  cluster.className = `jp-KuusiToolbarCluster jp-KuusiToolbarCluster--format ${EDITOR_FORMAT_CLUSTER_CLASS} ${FORMAT_TOOLBAR_CELL_SCOPED_CLASS}`;
   cluster.setAttribute("role", "toolbar");
   cluster.setAttribute("aria-label", ariaLabel);
 

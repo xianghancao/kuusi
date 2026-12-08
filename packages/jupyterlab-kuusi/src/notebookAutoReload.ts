@@ -11,6 +11,7 @@ import { syncNotebookAutoReloadLastModified } from "./notebookAutoReloadRegistry
 
 export type NotebookAutoReloadOptions = {
   getEnabled: () => boolean;
+  isWidgetVisible?: () => boolean;
   onLastModified: (lastModified: string) => void;
   onReverted?: () => void;
   captureViewState?: () => (() => void) | null;
@@ -25,6 +26,7 @@ export const attachNotebookAutoReload = (
 ): NotebookAutoReloadHandle => {
   const diskOptions: DiskAutoReloadOptions = {
     getEnabled: options.getEnabled,
+    isWidgetVisible: options.isWidgetVisible,
     onLastModified: (lastModified) => {
       options.onLastModified(lastModified);
       syncNotebookAutoReloadLastModified(context.path);

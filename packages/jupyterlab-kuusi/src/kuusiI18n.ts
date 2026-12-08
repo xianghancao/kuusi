@@ -298,6 +298,9 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
     t.__("Each column is as wide as its content needs"),
   tableColumnsEqual: () => t.__("Equal"),
   tableColumnsEqualTitle: () => t.__("Every column gets the same width"),
+  tableWidth: () => t.__("Table width"),
+  tableWidthTitle: () =>
+    t.__("Overall table width as a percent of the content column"),
   tableAlignAuto: () => t.__("Auto"),
   tableAlignAutoTitle: () => t.__("Keep the table style's own alignment"),
   codeBackground: () => t.__("Code background"),
@@ -381,15 +384,13 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
     t.__("Formatting is available for markdown cells only"),
   formatNotesTitle: () =>
     t.__(
-      "H1–H3 outline chrome or Body; nesting persists to depth 20 with Body style",
+      "H1–H6 outline headings or Body; Kuusi nests no deeper than Markdown's own 6 levels",
     ),
   formattingNotes: () => t.__("Formatting notes"),
   formattingShortcuts: () => t.__("Formatting shortcuts (edit mode)"),
   guide: () => t.__("Guide"),
   headingLevel: () =>
-    t.__(
-      "Outline heading H1–H3 or Body (nesting to depth 20; deeper levels use Body style)",
-    ),
+    t.__("Outline heading H1–H6 or Body"),
   keyboardShortcuts: () => t.__("Keyboard shortcuts"),
   latestUnavailable: () => t.__("Unavailable"),
   latestVersion: () => t.__("Latest"),
@@ -1127,6 +1128,41 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   cardStatsEmpty: () => t.__("No answers yet"),
   cardStatsLine: (correct: number, incorrect: number, accuracyPercent: number) =>
     `${t.__("Correct")}: ${correct}  ${t.__("Incorrect")}: ${incorrect}  ${t.__("Accuracy")}: ${accuracyPercent}%`,
+  cardAppearance: () => t.__("Appearance"),
+  cardShapeSection: () => t.__("Shape"),
+  cardDisplaySection: () => t.__("Display"),
+  cardBorderColor: () => t.__("Border color"),
+  cardBorderWidth: () => t.__("Border width"),
+  cardRadius: () => t.__("Corner radius"),
+  cardShadow: () => t.__("Shadow"),
+  cardShadowNone: () => t.__("None"),
+  cardShadowNoneTitle: () => t.__("No shadow — a flat card"),
+  cardShadowLight: () => t.__("Light"),
+  cardShadowLightTitle: () => t.__("A subtle shadow"),
+  cardShadowNormal: () => t.__("Normal"),
+  cardShadowNormalTitle: () => t.__("The default shadow"),
+  cardShadowStrong: () => t.__("Strong"),
+  cardShadowStrongTitle: () => t.__("A bolder, deeper shadow"),
+  cardWidth: () => t.__("Card width"),
+  cardShowStats: () => t.__("Show stats"),
+  cardShowStatsTitle: () =>
+    t.__("Show the Correct / Incorrect / Accuracy line below the deck"),
+  cardShowFlipHint: () => t.__("Show flip hint"),
+  cardShowFlipHintTitle: () =>
+    t.__("Show the \"Flip\" hint in the corner of an unflipped card"),
+  cardFlipEffect: () => t.__("Flip effect"),
+  cardFlipEffectReveal: () => t.__("Reveal"),
+  cardFlipEffectRevealTitle: () =>
+    t.__("The back expands below the front"),
+  cardFlipEffectFade: () => t.__("Fade"),
+  cardFlipEffectFadeTitle: () =>
+    t.__("Same as Reveal, but the back fades in"),
+  cardFlipEffectFlip3d: () => t.__("Flip"),
+  cardFlipEffectFlip3dTitle: () =>
+    t.__("The whole card rotates — the back replaces the front"),
+  cardResetAppearance: () => t.__("Reset appearance"),
+  cardResetAppearanceTitle: () =>
+    t.__("Reset the background, card shape, and display options"),
   slidesBody: () => t.__("Slide type"),
   slidesCode: () => t.__("Code"),
   slidesCodeFrame: () => t.__("Border"),
@@ -1137,6 +1173,10 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   slidesPageChrome: () => t.__("Page"),
   slidesHeaderTitle: () =>
     t.__("Show the slide header bar"),
+  slidesHeaderStartFirstTitle: () =>
+    t.__("Show the header from the first slide"),
+  slidesHeaderStartSecondTitle: () =>
+    t.__("Hide the header on the first slide; show it from slide 2"),
   slidesHeaderSource: () => t.__("Header text"),
   slidesHeaderH1: () => t.__("Heading 1"),
   slidesHeaderH1Title: () =>
@@ -1169,6 +1209,9 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
     t.__("Default padding inside the slide stage"),
   slidesPaddingLooseTitle: () =>
     t.__("Roomier padding inside the slide stage"),
+  slidesTitlePage: () => t.__("Title page"),
+  slidesTitlePageTitle: () =>
+    t.__("Margins for the title page. Page numbers and the progress bar stay hidden on it."),
   slidesNavButtons: () => t.__("Buttons"),
   slidesNavButtonsTitle: () =>
     t.__("Show previous / next buttons under the stage"),
@@ -1192,6 +1235,16 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   enableAiChat: () => t.__("Kuusi AI Agent (experimental)"),
   enableAiChatTitle: () =>
     t.__("Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block."),
+  aiSectionAgent: () => t.__("Agent & session"),
+  aiSectionActivity: () => t.__("Activity & history"),
+  aiSectionInsertButton: () => t.__("Insert button"),
+  aiSectionReplyFrame: () => t.__("Reply block frame"),
+  aiSectionSentMessage: () => t.__("Sent message"),
+  aiSectionReplyColors: () => t.__("Reply text colors"),
+  aiSectionInputBox: () => t.__("Chat input box"),
+  aiSectionMenus: () => t.__("Pop-up menus"),
+  autoReloadSaveSection: () => t.__("Auto-reload & auto-save"),
+  cellColorsSection: () => t.__("Cell bar colors"),
   aiAgent: () => t.__("AI agent"),
   aiDefaultMode: () => t.__("AI default mode"),
   aiSendMode: () => t.__("Send message with"),
@@ -1200,6 +1253,11 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   aiSendModeButton: () => t.__("Only the Send button"),
   aiSendModeEnter: () => t.__("Enter"),
   aiSendModeModEnter: () => t.__("Cmd/Ctrl + Enter"),
+  aiQueueMode: () => t.__("Queue messages while the agent is busy"),
+  aiQueueModeTitle: () =>
+    t.__(
+      "Send a message while the agent is still working (or while one is already waiting) and it joins a queue above the input instead. Edit, remove, send immediately, or drag to reorder a queued message. Off by default.",
+    ),
   aiActivityCollapse: () => t.__("Activities after a turn"),
   aiActivityCollapseTitle: () =>
     t.__("Thinking and tool calls group into a collapsible block. 'Collapse when done' folds it to a one-line summary after each turn; 'Keep expanded' leaves it open."),
@@ -1236,6 +1294,20 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
     t.__(
       "Colors for bold and italic text in AI replies. Empty inherits the body color.",
     ),
+  aiInputBorderColor: () => t.__("Input box border color"),
+  aiInputBackgroundColor: () => t.__("Input box background color"),
+  aiInputBackgroundOpacity: () => t.__("Input box background opacity"),
+  aiInputAppearanceHint: () =>
+    t.__(
+      "Border and background color of the chat input box. Background opacity (10–100%) only fades the background — the border and what you type stay fully visible. Empty color keeps the theme default.",
+    ),
+  aiMenuBorderColor: () => t.__("Menu border color"),
+  aiMenuBackgroundColor: () => t.__("Menu background color"),
+  aiMenuTextColor: () => t.__("Menu text color"),
+  aiMenuAppearanceHint: () =>
+    t.__(
+      "Border, background, and text color of the pop-up menus above the chat input — the agent switcher and the @-mention file list. Set a text color here if the default reads too faint against a custom background. Empty keeps the theme default.",
+    ),
   autosaveNotebook: () => t.__("Notebook auto-save"),
   autosaveMarkdown: () => t.__("Markdown auto-save"),
   autosaveAgent: () => t.__("AI chat auto-save"),
@@ -1256,7 +1328,7 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   slidesFooterStyle: () => t.__("Footer style"),
   slidesFooterText: () => t.__("Footer text"),
   slidesFooterTextTitle: () =>
-    t.__("Tokens: {title} {chapter} {section} {subsection} {page} {total} {date}. Empty shows the deck title."),
+    t.__("Tokens: {title} {chapter} {section} {subsection} {page} {total} {date}. Leave all three empty to show the deck title on the left."),
   slidesOverview: () => t.__("Slide overview"),
   slidesOverviewTitle: () => t.__("Overview of all pages (G)"),
   slidesChromeHeight: () => t.__("Bar height"),
@@ -1267,6 +1339,10 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   slidesFooterRule: () => t.__("Divider thickness"),
   slidesFooterTitle: () =>
     t.__("Show the slide footer bar"),
+  slidesFooterStartFirstTitle: () =>
+    t.__("Show the footer from the first slide"),
+  slidesFooterStartSecondTitle: () =>
+    t.__("Hide the footer on the first slide; show it from slide 2"),
   slidesProgress: () => t.__("Progress"),
   slidesProgressTitle: () =>
     t.__("Show a progress bar for deck position"),

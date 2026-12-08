@@ -5,6 +5,13 @@ import { KUUSI_DISK_POLL_INTERVAL_MS } from "./diskPollInterval";
 
 export type DiskAutoReloadOptions = {
   getEnabled: () => boolean;
+  /**
+   * Whether this document's own view is the one currently on screen (e.g. the
+   * active dock tab). Polling stays armed but skips its network round trip
+   * while this returns false — cheap for the many open-but-backgrounded
+   * documents a long session accumulates. Omit to always poll.
+   */
+  isWidgetVisible?: () => boolean;
   onLastModified?: (lastModified: string) => void;
   onReverted?: () => void;
   /**
@@ -122,6 +129,10 @@ export const attachDiskAutoReload = (
       return;
     }
 
+    if (options.isWidgetVisible && !options.isWidgetVisible()) {
+      return;
+    }
+
     if (isDirty()) {
       return;
     }
@@ -158,12 +169,20 @@ export const attachDiskAutoReload = (
   };
 
   const syncPolling = (): void => {
-    if (options.getEnabled()) {
+    if (options.getEnabled() && document.visibilityState === "visible") {
       startPolling();
     } else {
       stopPolling();
     }
   };
+
+  // The whole browser tab going to the background pauses every open
+  // document's timer at once — the common case of a laptop idling with
+  // JupyterLab left open, not just this one document's own visibility.
+  const onVisibilityChange = (): void => {
+    syncPolling();
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   const onFileChanged = (): void => {
     refreshLastModified();
@@ -193,6 +212,7 @@ export const attachDiskAutoReload = (
     refreshLastModified,
     dispose: () => {
       stopPolling();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       context.fileChanged.disconnect(onFileChanged);
     },
   };

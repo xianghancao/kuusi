@@ -321,6 +321,7 @@ const markdownPreviewPlugin: JupyterFrontEndPlugin<void> = {
         const path = (): string => widget.context.path;
         const handle = attachDiskAutoReload(widget.context, contents, {
           getEnabled: () => getNotebookAutoReloadEnabled(path()),
+          isWidgetVisible: () => widget.isVisible,
           // The preview shares the editor's context: reverting after a local
           // save would replace the source and send the caret to line 1.
           suppressFileChangedRevert: true,

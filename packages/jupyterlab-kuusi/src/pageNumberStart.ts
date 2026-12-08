@@ -4,6 +4,16 @@ export type PageNumberStart = "first" | "second";
 export const isPageNumberStart = (value: unknown): value is PageNumberStart =>
   value === "first" || value === "second";
 
+/**
+ * Whether running chrome (header / footer bar) should appear on this sheet.
+ * Same physical-index rule as page numbers when start is `second`, but does
+ * not renumber — it only gates visibility.
+ */
+export const chromeStartsOnSheet = (
+  physicalIndex: number,
+  start: PageNumberStart = "first",
+): boolean => start === "first" || physicalIndex > 0;
+
 export type PageNumberDisplay = {
   /** False on the first sheet when numbering starts on the second. */
   show: boolean;

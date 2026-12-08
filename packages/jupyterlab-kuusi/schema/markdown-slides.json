@@ -140,6 +140,38 @@
       "maximum": 96,
       "default": 32
     },
+    "titlePaddingTop": {
+      "title": "Title page top margin",
+      "description": "Top padding on the title page, in px.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 96,
+      "default": 32
+    },
+    "titlePaddingRight": {
+      "title": "Title page right margin",
+      "description": "Right padding on the title page, in px.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 96,
+      "default": 32
+    },
+    "titlePaddingBottom": {
+      "title": "Title page bottom margin",
+      "description": "Bottom padding on the title page, in px.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 96,
+      "default": 32
+    },
+    "titlePaddingLeft": {
+      "title": "Title page left margin",
+      "description": "Left padding on the title page, in px.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 96,
+      "default": 32
+    },
     "contentAlign": {
       "title": "Content alignment",
       "description": "Vertical alignment of content inside the slide stage.",
@@ -414,6 +446,16 @@
       "type": "boolean",
       "default": true
     },
+    "headerStart": {
+      "title": "Slide header start",
+      "description": "Show the header from the first slide, or skip the first and start on slide 2.",
+      "type": "string",
+      "enum": [
+        "first",
+        "second"
+      ],
+      "default": "first"
+    },
     "headerSource": {
       "title": "Slide header source",
       "description": "Header text from a running H1/H2/H3, or a custom string.",
@@ -455,8 +497,26 @@
       "default": 13
     },
     "footerText": {
-      "title": "Slide footer text",
-      "description": "Footer template with {title}, {chapter}, {section}, {subsection}, {page}, {total} and {date}. Empty shows the deck title.",
+      "title": "Slide footer text (deprecated)",
+      "description": "Deprecated: migrated into footerLeftText. Kept so older settings still load.",
+      "type": "string",
+      "default": ""
+    },
+    "footerLeftText": {
+      "title": "Slide footer left text",
+      "description": "Left footer template with {title}, {chapter}, {section}, {subsection}, {page}, {total} and {date}.",
+      "type": "string",
+      "default": ""
+    },
+    "footerCenterText": {
+      "title": "Slide footer center text",
+      "description": "Center footer template with {title}, {chapter}, {section}, {subsection}, {page}, {total} and {date}.",
+      "type": "string",
+      "default": ""
+    },
+    "footerRightText": {
+      "title": "Slide footer right text",
+      "description": "Right footer template with {title}, {chapter}, {section}, {subsection}, {page}, {total} and {date}.",
       "type": "string",
       "default": ""
     },
@@ -555,6 +615,16 @@
       "description": "Show the Beamer-style footer strip on the stage.",
       "type": "boolean",
       "default": true
+    },
+    "footerStart": {
+      "title": "Slide footer start",
+      "description": "Show the footer from the first slide, or skip the first and start on slide 2.",
+      "type": "string",
+      "enum": [
+        "first",
+        "second"
+      ],
+      "default": "first"
     },
     "showProgress": {
       "title": "Show progress bar",
@@ -687,6 +757,22 @@
         "equal"
       ],
       "default": "auto"
+    },
+    "tableWidth": {
+      "title": "Slides table width",
+      "description": "Overall table width as a percent of the slide content (40–100).",
+      "type": "number",
+      "minimum": 40,
+      "maximum": 100,
+      "default": 100
+    },
+    "tableFontPercent": {
+      "title": "Table text size",
+      "description": "Table text size as a percentage of slide body text.",
+      "type": "number",
+      "minimum": 60,
+      "maximum": 100,
+      "default": 100
     },
     "listStyle": {
       "type": "string",

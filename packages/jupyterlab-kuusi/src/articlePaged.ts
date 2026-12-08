@@ -36,6 +36,10 @@ export const PAGE_GAP_PX = 28;
 /** Pushes allowed for one block before the layout loop gives up on it. */
 const MAX_RETRIES_PER_BLOCK = 4;
 const MIN_CONTENT_HEIGHT_PX = 48;
+/** Below this, the MarkdownViewer paper counts as collapsed (see
+ * {@link refitCollapsedPaperWidth}) — well under any pane a user could resize
+ * to, comfortably above the ~0–60px it collapses to when it happens. */
+const MIN_PAPER_WIDTH_PX = 150;
 const SNAP_PX = 1.5;
 const RENDERED_SELECTOR = ":is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown)";
 const LAYOUT_ATTRIBUTES = [
@@ -279,12 +283,39 @@ const clearPagedLayout = (rendered: HTMLElement): void => {
   delete rendered.dataset.kuusiNativePages;
   rendered.style.removeProperty("--kuusi-article-page-content-h");
   rendered.style.removeProperty("--kuusi-article-page-row-gap");
+  rendered.style.removeProperty("--kuusi-article-pages-h");
+  rendered.style.removeProperty("--kuusi-article-strip-h");
   rendered.classList.remove(ARTICLE_COLUMNS_FALLBACK_CLASS);
   rendered.classList.remove("is-kuusi-article-page-scroll-x");
 
   const paper = rendered.closest(".jp-KuusiArticle-paper");
   if (paper instanceof HTMLElement) {
     paper.classList.remove(ARTICLE_COLUMNS_FALLBACK_CLASS);
+    refitCollapsedPaperWidth(paper);
+  }
+};
+
+/**
+ * The MarkdownViewer paper (jp-KuusiArticle-paper) gets its own width only
+ * from Lumino's widget layout, never from this module. Switching the page
+ * layout rewrites a lot of DOM under it in one go, and that is not one of
+ * the triggers Lumino re-measures geometry on — even a real browser window
+ * resize right after does not fix it (checked by hand) — so the widget can
+ * be left with no inline width at all and collapse to a few px. Pin it from
+ * the parent's own width, the one dimension that stays reliable throughout.
+ */
+const refitCollapsedPaperWidth = (paper: HTMLElement): void => {
+  const parent = paper.parentElement;
+  if (!parent || paper.getBoundingClientRect().width >= MIN_PAPER_WIDTH_PX) {
+    return;
+  }
+  const parentStyle = getComputedStyle(parent);
+  const padX =
+    (parseFloat(parentStyle.paddingLeft) || 0) +
+    (parseFloat(parentStyle.paddingRight) || 0);
+  const width = parent.clientWidth - padX;
+  if (width > 0) {
+    paper.style.width = `${width}px`;
   }
 };
 

@@ -7,7 +7,7 @@ import {
   kuusiLauncherMarkdownIcon,
   kuusiLauncherNotebookIcon,
 } from "./launcherIcons";
-import { createDefaultOpenersPanel } from "./defaultOpeners/openersPanel";
+import { createDefaultOpenersPanel, createSection } from "./defaultOpeners/openersPanel";
 import { renderPanelWidgets } from "./panelWidgets";
 import { AI_BACKENDS } from "./ai/aiBackends";
 import { AUTOSAVE_CHOICES } from "./ai/aiDefaults";
@@ -70,6 +70,18 @@ const createSectionHeading = (text: string): HTMLElement => {
   return heading;
 };
 
+/** A titled section whose body (everything under the heading) can be rebuilt
+ * in place — for live previews (colour swatches, button styles) that need to
+ * re-render after every change without wiping the heading each time. */
+const createRenderableSection = (
+  title: string,
+): { section: HTMLElement; body: HTMLElement } => {
+  const section = createSection(title);
+  const body = document.createElement("div");
+  section.appendChild(body);
+  return { section, body };
+};
+
 const createSettingsShell = (
   manager: DefaultOpenersManager,
   t: KuusiTranslator,
@@ -93,11 +105,15 @@ const createSettingsShell = (
   const openersPanel = createDefaultOpenersPanel(manager);
 
   // Kuusi AI gets its own tab (it used to ride along at the bottom of
-  // Default files).
+  // Default files). Each logical group of settings is its own titled, bordered
+  // section so related controls are easy to tell apart (AGENTS.md: "hard to
+  // identify/distinguish settings" was a real complaint about the old flat list).
   const aiPanel = document.createElement("div");
-  const aiChatRow = document.createElement("div");
-  aiChatRow.className = "jp-KuusiSettings-aiChatRow";
-  renderPanelWidgets(aiChatRow, [
+
+  // Agent & session: turn the feature on, pick which agent, its default
+  // permission mode, and which key sends a prompt.
+  const aiAgentSection = createSection(t.aiSectionAgent());
+  renderPanelWidgets(aiAgentSection, [
     {
       kind: "toggle",
       label: t.enableAiChat(),
@@ -107,11 +123,6 @@ const createSettingsShell = (
         void manager.setEnableAiChat(enabled);
       },
     },
-  ]);
-  aiPanel.appendChild(aiChatRow);
-  const aiDefaultsRow = document.createElement("div");
-  aiDefaultsRow.className = "jp-KuusiSettings-aiDefaultsRow";
-  renderPanelWidgets(aiDefaultsRow, [
     {
       kind: "select",
       label: t.aiAgent(),
@@ -146,12 +157,6 @@ const createSettingsShell = (
         void manager.setAiDefaultMode(value);
       },
     },
-  ]);
-  aiPanel.appendChild(aiDefaultsRow);
-
-  const aiSendRow = document.createElement("div");
-  aiSendRow.className = "jp-KuusiSettings-aiSendRow";
-  renderPanelWidgets(aiSendRow, [
     {
       kind: "select",
       label: t.aiSendMode(),
@@ -170,16 +175,26 @@ const createSettingsShell = (
         void manager.setAiSendMode(value);
       },
     },
+    {
+      kind: "toggle",
+      label: t.aiQueueMode(),
+      title: t.aiQueueModeTitle(),
+      value: manager.aiQueueMode,
+      onChange: (enabled: boolean) => {
+        void manager.setAiQueueMode(enabled);
+      },
+    },
   ]);
   const aiSendHint = document.createElement("p");
   aiSendHint.className = "jp-KuusiDefaultOpeners-intro";
   aiSendHint.textContent = t.aiSendModeTitle();
-  aiSendRow.appendChild(aiSendHint);
-  aiPanel.appendChild(aiSendRow);
+  aiAgentSection.appendChild(aiSendHint);
+  aiPanel.appendChild(aiAgentSection);
 
-  const aiActivityRow = document.createElement("div");
-  aiActivityRow.className = "jp-KuusiSettings-aiActivityRow";
-  renderPanelWidgets(aiActivityRow, [
+  // Activity & history: how a finished turn's activity collapses, timestamps,
+  // and how often the chat is auto-saved to its .agent file.
+  const aiActivitySection = createSection(t.aiSectionActivity());
+  renderPanelWidgets(aiActivitySection, [
     {
       kind: "select",
       label: t.aiActivityCollapse(),
@@ -201,12 +216,8 @@ const createSettingsShell = (
   const aiActivityHint = document.createElement("p");
   aiActivityHint.className = "jp-KuusiDefaultOpeners-intro";
   aiActivityHint.textContent = t.aiActivityCollapseTitle();
-  aiActivityRow.appendChild(aiActivityHint);
-  aiPanel.appendChild(aiActivityRow);
-
-  const aiTimestampsRow = document.createElement("div");
-  aiTimestampsRow.className = "jp-KuusiSettings-aiTimestampsRow";
-  renderPanelWidgets(aiTimestampsRow, [
+  aiActivitySection.appendChild(aiActivityHint);
+  renderPanelWidgets(aiActivitySection, [
     {
       kind: "toggle",
       label: t.aiShowTimestamps(),
@@ -216,12 +227,6 @@ const createSettingsShell = (
         void manager.setAiShowTimestamps(show);
       },
     },
-  ]);
-  aiPanel.appendChild(aiTimestampsRow);
-
-  const aiAutosaveRow = document.createElement("div");
-  aiAutosaveRow.className = "jp-KuusiSettings-aiAutosaveRow";
-  renderPanelWidgets(aiAutosaveRow, [
     {
       kind: "select",
       label: t.autosaveAgent(),
@@ -240,16 +245,15 @@ const createSettingsShell = (
   const aiAutosaveHint = document.createElement("p");
   aiAutosaveHint.className = "jp-KuusiDefaultOpeners-intro";
   aiAutosaveHint.textContent = t.autosaveAgentHint();
-  aiAutosaveRow.appendChild(aiAutosaveHint);
-  aiPanel.appendChild(aiAutosaveRow);
+  aiActivitySection.appendChild(aiAutosaveHint);
+  aiPanel.appendChild(aiActivitySection);
 
   // Insert ([+]) button appearance. Re-renders so the active colour swatch and
   // the live preview of the button update after each change.
-  const aiInsertRow = document.createElement("div");
-  aiInsertRow.className = "jp-KuusiSettings-aiInsertRow";
+  const aiInsert = createRenderableSection(t.aiSectionInsertButton());
   const renderAiInsert = (): void => {
-    aiInsertRow.replaceChildren();
-    renderPanelWidgets(aiInsertRow, [
+    aiInsert.body.replaceChildren();
+    renderPanelWidgets(aiInsert.body, [
       {
         kind: "select",
         label: t.aiInsertButtonStyle(),
@@ -273,9 +277,9 @@ const createSettingsShell = (
     const intro = document.createElement("p");
     intro.className = "jp-KuusiDefaultOpeners-intro";
     intro.textContent = t.aiInsertButtonHint();
-    aiInsertRow.appendChild(intro);
+    aiInsert.body.appendChild(intro);
     appendColorPickerSection(
-      aiInsertRow,
+      aiInsert.body,
       t.aiInsertButtonColor(),
       manager.aiInsertButtonColor,
       (color) => {
@@ -286,18 +290,17 @@ const createSettingsShell = (
     );
   };
   renderAiInsert();
-  aiPanel.appendChild(aiInsertRow);
+  aiPanel.appendChild(aiInsert.section);
 
   // Optional frame around each [+]-bearing reply block (border / shadow / radius).
-  const aiBlockFrameRow = document.createElement("div");
-  aiBlockFrameRow.className = "jp-KuusiSettings-aiBlockFrameRow";
+  const aiBlockFrame = createRenderableSection(t.aiSectionReplyFrame());
   const renderAiBlockFrame = (): void => {
-    aiBlockFrameRow.replaceChildren();
+    aiBlockFrame.body.replaceChildren();
     const intro = document.createElement("p");
     intro.className = "jp-KuusiDefaultOpeners-intro";
     intro.textContent = t.aiBlockFrameHint();
-    aiBlockFrameRow.appendChild(intro);
-    renderPanelWidgets(aiBlockFrameRow, [
+    aiBlockFrame.body.appendChild(intro);
+    renderPanelWidgets(aiBlockFrame.body, [
       {
         kind: "toggle",
         label: t.aiBlockBorder(),
@@ -331,14 +334,13 @@ const createSettingsShell = (
     ]);
   };
   renderAiBlockFrame();
-  aiPanel.appendChild(aiBlockFrameRow);
+  aiPanel.appendChild(aiBlockFrame.section);
 
   // Sent message appearance (style preset + colour).
-  const aiUserMsgRow = document.createElement("div");
-  aiUserMsgRow.className = "jp-KuusiSettings-aiUserMsgRow";
+  const aiUserMsg = createRenderableSection(t.aiSectionSentMessage());
   const renderAiUserMsg = (): void => {
-    aiUserMsgRow.replaceChildren();
-    renderPanelWidgets(aiUserMsgRow, [
+    aiUserMsg.body.replaceChildren();
+    renderPanelWidgets(aiUserMsg.body, [
       {
         kind: "select",
         label: t.aiUserMsgStyle(),
@@ -361,9 +363,9 @@ const createSettingsShell = (
     const intro = document.createElement("p");
     intro.className = "jp-KuusiDefaultOpeners-intro";
     intro.textContent = t.aiUserMsgHint();
-    aiUserMsgRow.appendChild(intro);
+    aiUserMsg.body.appendChild(intro);
     appendColorPickerSection(
-      aiUserMsgRow,
+      aiUserMsg.body,
       t.aiUserMsgColor(),
       manager.aiUserMsgColor,
       (color) => {
@@ -374,19 +376,18 @@ const createSettingsShell = (
     );
   };
   renderAiUserMsg();
-  aiPanel.appendChild(aiUserMsgRow);
+  aiPanel.appendChild(aiUserMsg.section);
 
   // Bold / italic colours in AI reply blocks.
-  const aiEmphasisRow = document.createElement("div");
-  aiEmphasisRow.className = "jp-KuusiSettings-aiEmphasisRow";
+  const aiEmphasis = createRenderableSection(t.aiSectionReplyColors());
   const renderAiEmphasis = (): void => {
-    aiEmphasisRow.replaceChildren();
+    aiEmphasis.body.replaceChildren();
     const intro = document.createElement("p");
     intro.className = "jp-KuusiDefaultOpeners-intro";
     intro.textContent = t.aiReplyEmphasisHint();
-    aiEmphasisRow.appendChild(intro);
+    aiEmphasis.body.appendChild(intro);
     appendColorPickerSection(
-      aiEmphasisRow,
+      aiEmphasis.body,
       t.aiStrongColor(),
       manager.aiStrongColor,
       (color) => {
@@ -396,7 +397,7 @@ const createSettingsShell = (
       { includeDefaultSwatch: true },
     );
     appendColorPickerSection(
-      aiEmphasisRow,
+      aiEmphasis.body,
       t.aiEmColor(),
       manager.aiEmColor,
       (color) => {
@@ -407,12 +408,106 @@ const createSettingsShell = (
     );
   };
   renderAiEmphasis();
-  aiPanel.appendChild(aiEmphasisRow);
+  aiPanel.appendChild(aiEmphasis.section);
+
+  // Chat input box appearance (border color, background color, background opacity).
+  const aiInputAppearance = createRenderableSection(t.aiSectionInputBox());
+  const renderAiInputAppearance = (): void => {
+    aiInputAppearance.body.replaceChildren();
+    const intro = document.createElement("p");
+    intro.className = "jp-KuusiDefaultOpeners-intro";
+    intro.textContent = t.aiInputAppearanceHint();
+    aiInputAppearance.body.appendChild(intro);
+    appendColorPickerSection(
+      aiInputAppearance.body,
+      t.aiInputBorderColor(),
+      manager.aiInputBorderColor,
+      (color) => {
+        void manager.setAiInputBorderColor(color).then(renderAiInputAppearance);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+    appendColorPickerSection(
+      aiInputAppearance.body,
+      t.aiInputBackgroundColor(),
+      manager.aiInputBackgroundColor,
+      (color) => {
+        void manager.setAiInputBackgroundColor(color).then(renderAiInputAppearance);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+    renderPanelWidgets(aiInputAppearance.body, [
+      {
+        kind: "slider",
+        label: t.aiInputBackgroundOpacity(),
+        value: manager.aiInputBackgroundOpacity,
+        min: 10,
+        max: 100,
+        step: 1,
+        valueSuffix: "%",
+        editable: true,
+        inputStep: 1,
+        onChange: (value: number) => {
+          void manager.setAiInputBackgroundOpacity(value);
+        },
+      },
+    ]);
+  };
+  renderAiInputAppearance();
+  aiPanel.appendChild(aiInputAppearance.section);
+
+  // Pop-up menu appearance (agent switcher + @-mention list): border, background,
+  // and text color — the last one matters when the default gray is too faint
+  // against a custom background set above.
+  const aiMenuAppearance = createRenderableSection(t.aiSectionMenus());
+  const renderAiMenuAppearance = (): void => {
+    aiMenuAppearance.body.replaceChildren();
+    const intro = document.createElement("p");
+    intro.className = "jp-KuusiDefaultOpeners-intro";
+    intro.textContent = t.aiMenuAppearanceHint();
+    aiMenuAppearance.body.appendChild(intro);
+    appendColorPickerSection(
+      aiMenuAppearance.body,
+      t.aiMenuBorderColor(),
+      manager.aiMenuBorderColor,
+      (color) => {
+        void manager.setAiMenuBorderColor(color).then(renderAiMenuAppearance);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+    appendColorPickerSection(
+      aiMenuAppearance.body,
+      t.aiMenuBackgroundColor(),
+      manager.aiMenuBackgroundColor,
+      (color) => {
+        void manager.setAiMenuBackgroundColor(color).then(renderAiMenuAppearance);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+    appendColorPickerSection(
+      aiMenuAppearance.body,
+      t.aiMenuTextColor(),
+      manager.aiMenuTextColor,
+      (color) => {
+        void manager.setAiMenuTextColor(color).then(renderAiMenuAppearance);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+  };
+  renderAiMenuAppearance();
+  aiPanel.appendChild(aiMenuAppearance.section);
 
   const notebookPanel = document.createElement("div");
   const renderNotebookPanel = (): void => {
     notebookPanel.replaceChildren();
-    renderPanelWidgets(notebookPanel, [
+
+    const autosaveSection = createSection(t.autoReloadSaveSection());
+    renderPanelWidgets(autosaveSection, [
       {
         kind: "toggle",
         label: t.autoReloadDefault(),
@@ -442,13 +537,16 @@ const createSettingsShell = (
     const autosaveHint = document.createElement("p");
     autosaveHint.className = "jp-KuusiDefaultOpeners-intro";
     autosaveHint.textContent = t.autosaveSharedHint();
-    notebookPanel.appendChild(autosaveHint);
+    autosaveSection.appendChild(autosaveHint);
+    notebookPanel.appendChild(autosaveSection);
+
+    const cellColorsSection = createSection(t.cellColorsSection());
     const intro = document.createElement("p");
     intro.className = "jp-KuusiDefaultOpeners-intro";
     intro.textContent = t.cellColorsHint();
-    notebookPanel.appendChild(intro);
+    cellColorsSection.appendChild(intro);
     appendColorPickerSection(
-      notebookPanel,
+      cellColorsSection,
       t.cellBarColor(),
       manager.cellBarColor,
       (color) => {
@@ -458,7 +556,7 @@ const createSettingsShell = (
       { includeDefaultSwatch: true },
     );
     appendColorPickerSection(
-      notebookPanel,
+      cellColorsSection,
       t.cellBarEditColor(),
       manager.cellBarEditColor,
       (color) => {
@@ -468,7 +566,7 @@ const createSettingsShell = (
       { includeDefaultSwatch: true },
     );
     appendColorPickerSection(
-      notebookPanel,
+      cellColorsSection,
       t.cellBorderColor(),
       manager.cellBorderColor,
       (color) => {
@@ -477,6 +575,7 @@ const createSettingsShell = (
       APPEARANCE_COLOR_SWATCHES,
       { includeDefaultSwatch: true },
     );
+    notebookPanel.appendChild(cellColorsSection);
   };
   renderNotebookPanel();
 
@@ -485,7 +584,9 @@ const createSettingsShell = (
   const markdownPanel = document.createElement("div");
   const renderMarkdownPanel = (): void => {
     markdownPanel.replaceChildren();
-    renderPanelWidgets(markdownPanel, [
+
+    const autosaveSection = createSection(t.autoReloadSaveSection());
+    renderPanelWidgets(autosaveSection, [
       {
         kind: "toggle",
         label: t.autoReloadDefault(),
@@ -514,16 +615,12 @@ const createSettingsShell = (
     const mdAutosaveHint = document.createElement("p");
     mdAutosaveHint.className = "jp-KuusiDefaultOpeners-intro";
     mdAutosaveHint.textContent = t.autosaveSharedHint();
-    markdownPanel.appendChild(mdAutosaveHint);
+    autosaveSection.appendChild(mdAutosaveHint);
+    markdownPanel.appendChild(autosaveSection);
 
-    const section = document.createElement("div");
-    section.className = "jp-KuusiMoreMenu-lineNumber";
-    const heading = document.createElement("div");
-    heading.className = "jp-KuusiMoreMenu-heading";
-    heading.textContent = t.lineNumberHighlight();
-    section.appendChild(heading);
+    const lineNumberSection = createSection(t.lineNumberHighlight());
     const controls = document.createElement("div");
-    section.appendChild(controls);
+    lineNumberSection.appendChild(controls);
     const current = getActiveLineSettings();
     renderPanelWidgets(controls, [
       {
@@ -554,7 +651,7 @@ const createSettingsShell = (
         },
       },
     ]);
-    markdownPanel.appendChild(section);
+    markdownPanel.appendChild(lineNumberSection);
   };
   renderMarkdownPanel();
 

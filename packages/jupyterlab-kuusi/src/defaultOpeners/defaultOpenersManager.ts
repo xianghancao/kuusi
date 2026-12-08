@@ -28,6 +28,7 @@ import {
   setRenderViewOrder,
 } from "../renderViewOrder";
 import { setAiChatEnabled } from "../ai/aiEnabled";
+import { setSplitViewOnOpen } from "../kuusiSplitOnOpen";
 import { setAiDefaults } from "../ai/aiDefaults";
 
 const readBoolean = (value: unknown, fallback: boolean): boolean =>
@@ -241,6 +242,74 @@ const applyAiShowTimestamps = (show: unknown): void => {
   }
 };
 
+const AI_INPUT_BORDER_COLOR_VAR = "--kuusi-ai-input-border-color";
+
+/** Colour of the chat input bar's border. "" keeps the theme border. */
+const applyAiInputBorderColor = (color: unknown): void => {
+  const value = typeof color === "string" ? color.trim() : "";
+  const root = document.documentElement;
+
+  if (/^#[0-9a-f]{3,8}$/i.test(value)) {
+    root.style.setProperty(AI_INPUT_BORDER_COLOR_VAR, value);
+  } else {
+    root.style.removeProperty(AI_INPUT_BORDER_COLOR_VAR);
+  }
+};
+
+const AI_INPUT_BG_COLOR_VAR = "--kuusi-ai-input-bg-color";
+
+/** Colour of the chat input bar's background. "" keeps the theme layout color. */
+const applyAiInputBackgroundColor = (color: unknown): void => {
+  const value = typeof color === "string" ? color.trim() : "";
+  const root = document.documentElement;
+
+  if (/^#[0-9a-f]{3,8}$/i.test(value)) {
+    root.style.setProperty(AI_INPUT_BG_COLOR_VAR, value);
+  } else {
+    root.style.removeProperty(AI_INPUT_BG_COLOR_VAR);
+  }
+};
+
+const AI_INPUT_BG_OPACITY_VAR = "--kuusi-ai-input-bg-opacity";
+const AI_INPUT_BG_OPACITY_DEFAULT = 100;
+
+const clampAiInputBgOpacity = (value: unknown): number => {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) {
+    return AI_INPUT_BG_OPACITY_DEFAULT;
+  }
+  return Math.max(10, Math.min(100, Math.round(n)));
+};
+
+/** Opacity of the chat input bar's background, fed as a percentage into the
+ * ai.css color-mix() — the border and the typed text stay fully opaque. */
+const applyAiInputBackgroundOpacity = (value: unknown): void => {
+  document.documentElement.style.setProperty(
+    AI_INPUT_BG_OPACITY_VAR,
+    `${clampAiInputBgOpacity(value)}%`,
+  );
+};
+
+const AI_MENU_BORDER_COLOR_VAR = "--kuusi-ai-menu-border-color";
+const AI_MENU_BG_COLOR_VAR = "--kuusi-ai-menu-bg-color";
+const AI_MENU_TEXT_COLOR_VAR = "--kuusi-ai-menu-text-color";
+
+/** Colour of the border of the pop-up menus above the chat input (agent
+ * switcher, @-mention file list). "" keeps the theme border. */
+const applyAiMenuBorderColor = (color: unknown): void =>
+  applyAiCssColor(AI_MENU_BORDER_COLOR_VAR, color);
+
+/** Colour of the background of those same pop-up menus. "" keeps the theme
+ * layout color. */
+const applyAiMenuBackgroundColor = (color: unknown): void =>
+  applyAiCssColor(AI_MENU_BG_COLOR_VAR, color);
+
+/** Colour of the item text in those same pop-up menus. "" keeps the theme
+ * text color — useful when the default gray reads too faint against a
+ * custom menu background. */
+const applyAiMenuTextColor = (color: unknown): void =>
+  applyAiCssColor(AI_MENU_TEXT_COLOR_VAR, color);
+
 /** Point JupyterLab's document autosave at the Kuusi interval (seconds), so the
  * same slider governs notebook / Markdown saves as the AI chat autosave. */
 const applyDocAutosaveInterval = (
@@ -358,6 +427,27 @@ export class DefaultOpenersManager {
     }
   }
 
+  get splitViewOnOpen(): boolean {
+    const value = this._kuusiSettings?.composite.splitViewOnOpen;
+    return typeof value === "boolean" ? value : true;
+  }
+
+  async setSplitViewOnOpen(enabled: boolean): Promise<void> {
+    await this._ready;
+    setSplitViewOnOpen(enabled);
+    this._updating = true;
+
+    try {
+      await this._registry.set(
+        DEFAULT_OPENERS_PLUGIN_ID,
+        "splitViewOnOpen",
+        enabled,
+      );
+    } finally {
+      this._updating = false;
+    }
+  }
+
   get aiAgent(): string {
     const value = this._kuusiSettings?.composite.aiAgent;
     return typeof value === "string" ? value : "claude";
@@ -365,7 +455,7 @@ export class DefaultOpenersManager {
 
   async setAiAgent(agent: string): Promise<void> {
     await this._ready;
-    setAiDefaults({ agent, mode: this.aiDefaultMode, sendMode: this.aiSendMode, activityCollapse: this.aiActivityCollapse, aiAutosaveInterval: this.aiAutosaveInterval });
+    setAiDefaults({ agent, mode: this.aiDefaultMode, sendMode: this.aiSendMode, activityCollapse: this.aiActivityCollapse, aiAutosaveInterval: this.aiAutosaveInterval, queueMode: this.aiQueueMode });
     this._updating = true;
     try {
       await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiAgent", agent);
@@ -381,7 +471,7 @@ export class DefaultOpenersManager {
 
   async setAiDefaultMode(mode: string): Promise<void> {
     await this._ready;
-    setAiDefaults({ agent: this.aiAgent, mode, sendMode: this.aiSendMode, activityCollapse: this.aiActivityCollapse, aiAutosaveInterval: this.aiAutosaveInterval });
+    setAiDefaults({ agent: this.aiAgent, mode, sendMode: this.aiSendMode, activityCollapse: this.aiActivityCollapse, aiAutosaveInterval: this.aiAutosaveInterval, queueMode: this.aiQueueMode });
     this._updating = true;
     try {
       await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiDefaultMode", mode);
@@ -397,7 +487,7 @@ export class DefaultOpenersManager {
 
   async setAiSendMode(mode: string): Promise<void> {
     await this._ready;
-    setAiDefaults({ agent: this.aiAgent, mode: this.aiDefaultMode, sendMode: mode, activityCollapse: this.aiActivityCollapse, aiAutosaveInterval: this.aiAutosaveInterval });
+    setAiDefaults({ agent: this.aiAgent, mode: this.aiDefaultMode, sendMode: mode, activityCollapse: this.aiActivityCollapse, aiAutosaveInterval: this.aiAutosaveInterval, queueMode: this.aiQueueMode });
     this._updating = true;
     try {
       await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiSendMode", mode);
@@ -419,10 +509,34 @@ export class DefaultOpenersManager {
       sendMode: this.aiSendMode,
       activityCollapse: value,
       aiAutosaveInterval: this.aiAutosaveInterval,
+      queueMode: this.aiQueueMode,
     });
     this._updating = true;
     try {
       await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiActivityCollapse", value);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiQueueMode(): boolean {
+    const value = this._kuusiSettings?.composite.aiQueueMode;
+    return typeof value === "boolean" ? value : false;
+  }
+
+  async setAiQueueMode(value: boolean): Promise<void> {
+    await this._ready;
+    setAiDefaults({
+      agent: this.aiAgent,
+      mode: this.aiDefaultMode,
+      sendMode: this.aiSendMode,
+      activityCollapse: this.aiActivityCollapse,
+      aiAutosaveInterval: this.aiAutosaveInterval,
+      queueMode: value,
+    });
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiQueueMode", value);
     } finally {
       this._updating = false;
     }
@@ -465,6 +579,7 @@ export class DefaultOpenersManager {
       sendMode: this.aiSendMode,
       activityCollapse: this.aiActivityCollapse,
       aiAutosaveInterval: v,
+      queueMode: this.aiQueueMode,
     });
     this._updating = true;
     try {
@@ -631,6 +746,112 @@ export class DefaultOpenersManager {
     }
   }
 
+  get aiInputBorderColor(): string {
+    const value = this._kuusiSettings?.composite.aiInputBorderColor;
+    return typeof value === "string" ? value : "";
+  }
+
+  async setAiInputBorderColor(color: string): Promise<void> {
+    await this._ready;
+    applyAiInputBorderColor(color);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiInputBorderColor", color);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiInputBackgroundColor(): string {
+    const value = this._kuusiSettings?.composite.aiInputBackgroundColor;
+    return typeof value === "string" ? value : "";
+  }
+
+  async setAiInputBackgroundColor(color: string): Promise<void> {
+    await this._ready;
+    applyAiInputBackgroundColor(color);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiInputBackgroundColor", color);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiInputBackgroundOpacity(): number {
+    return clampAiInputBgOpacity(
+      this._kuusiSettings?.composite.aiInputBackgroundOpacity,
+    );
+  }
+
+  async setAiInputBackgroundOpacity(opacity: number): Promise<void> {
+    await this._ready;
+    const value = clampAiInputBgOpacity(opacity);
+    applyAiInputBackgroundOpacity(value);
+    this._updating = true;
+    try {
+      await this._registry.set(
+        DEFAULT_OPENERS_PLUGIN_ID,
+        "aiInputBackgroundOpacity",
+        value,
+      );
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiMenuBorderColor(): string {
+    const value = this._kuusiSettings?.composite.aiMenuBorderColor;
+    return typeof value === "string" ? value : "";
+  }
+
+  async setAiMenuBorderColor(color: string): Promise<void> {
+    await this._ready;
+    applyAiMenuBorderColor(color);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiMenuBorderColor", color);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiMenuBackgroundColor(): string {
+    const value = this._kuusiSettings?.composite.aiMenuBackgroundColor;
+    return typeof value === "string" ? value : "";
+  }
+
+  async setAiMenuBackgroundColor(color: string): Promise<void> {
+    await this._ready;
+    applyAiMenuBackgroundColor(color);
+    this._updating = true;
+    try {
+      await this._registry.set(
+        DEFAULT_OPENERS_PLUGIN_ID,
+        "aiMenuBackgroundColor",
+        color,
+      );
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiMenuTextColor(): string {
+    const value = this._kuusiSettings?.composite.aiMenuTextColor;
+    return typeof value === "string" ? value : "";
+  }
+
+  async setAiMenuTextColor(color: string): Promise<void> {
+    await this._ready;
+    applyAiMenuTextColor(color);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiMenuTextColor", color);
+    } finally {
+      this._updating = false;
+    }
+  }
+
   get cellBarEditColor(): string {
     const value = this._kuusiSettings?.composite.cellBarEditColor;
     return typeof value === "string" ? value : "";
@@ -766,6 +987,7 @@ export class DefaultOpenersManager {
     setDefaultOpenersState(this._state);
     setRenderViewOrder(this._kuusiSettings.composite.viewOrder);
     setEnabledRenderViews(this._kuusiSettings.composite.enabledViews);
+    setSplitViewOnOpen(this._kuusiSettings.composite.splitViewOnOpen);
     setAiChatEnabled(this._kuusiSettings.composite.enableAiChat);
     setAiDefaults({
       agent: this._kuusiSettings.composite.aiAgent,
@@ -773,6 +995,7 @@ export class DefaultOpenersManager {
       sendMode: this._kuusiSettings.composite.aiSendMode,
       activityCollapse: this._kuusiSettings.composite.aiActivityCollapse,
       aiAutosaveInterval: this._kuusiSettings.composite.aiAutosaveInterval,
+      queueMode: this._kuusiSettings.composite.aiQueueMode,
     });
     applyCellBarColor(this._kuusiSettings.composite.cellBarColor);
     applyCellBorderColor(this._kuusiSettings.composite.cellBorderColor);
@@ -787,6 +1010,14 @@ export class DefaultOpenersManager {
     applyAiStrongColor(this._kuusiSettings.composite.aiStrongColor);
     applyAiEmColor(this._kuusiSettings.composite.aiEmColor);
     applyAiShowTimestamps(this._kuusiSettings.composite.aiShowTimestamps);
+    applyAiInputBorderColor(this._kuusiSettings.composite.aiInputBorderColor);
+    applyAiInputBackgroundColor(this._kuusiSettings.composite.aiInputBackgroundColor);
+    applyAiInputBackgroundOpacity(
+      this._kuusiSettings.composite.aiInputBackgroundOpacity,
+    );
+    applyAiMenuBorderColor(this._kuusiSettings.composite.aiMenuBorderColor);
+    applyAiMenuBackgroundColor(this._kuusiSettings.composite.aiMenuBackgroundColor);
+    applyAiMenuTextColor(this._kuusiSettings.composite.aiMenuTextColor);
     setNotebookAutoReloadDefault(this.autoReloadDefault);
     setMarkdownAutoReloadDefault(this.markdownAutoReloadDefault);
 
@@ -809,6 +1040,7 @@ export class DefaultOpenersManager {
 
       setRenderViewOrder(this._kuusiSettings!.composite.viewOrder);
       setEnabledRenderViews(this._kuusiSettings!.composite.enabledViews);
+      setSplitViewOnOpen(this._kuusiSettings!.composite.splitViewOnOpen);
       setAiChatEnabled(this._kuusiSettings!.composite.enableAiChat);
       setAiDefaults({
         agent: this._kuusiSettings!.composite.aiAgent,
@@ -816,6 +1048,7 @@ export class DefaultOpenersManager {
         sendMode: this._kuusiSettings!.composite.aiSendMode,
         activityCollapse: this._kuusiSettings!.composite.aiActivityCollapse,
         aiAutosaveInterval: this._kuusiSettings!.composite.aiAutosaveInterval,
+        queueMode: this._kuusiSettings!.composite.aiQueueMode,
       });
       applyCellBarColor(this._kuusiSettings!.composite.cellBarColor);
       applyCellBorderColor(this._kuusiSettings!.composite.cellBorderColor);
@@ -830,6 +1063,18 @@ export class DefaultOpenersManager {
       applyAiStrongColor(this._kuusiSettings!.composite.aiStrongColor);
       applyAiEmColor(this._kuusiSettings!.composite.aiEmColor);
       applyAiShowTimestamps(this._kuusiSettings!.composite.aiShowTimestamps);
+      applyAiInputBorderColor(this._kuusiSettings!.composite.aiInputBorderColor);
+      applyAiInputBackgroundColor(
+        this._kuusiSettings!.composite.aiInputBackgroundColor,
+      );
+      applyAiInputBackgroundOpacity(
+        this._kuusiSettings!.composite.aiInputBackgroundOpacity,
+      );
+      applyAiMenuBorderColor(this._kuusiSettings!.composite.aiMenuBorderColor);
+      applyAiMenuBackgroundColor(
+        this._kuusiSettings!.composite.aiMenuBackgroundColor,
+      );
+      applyAiMenuTextColor(this._kuusiSettings!.composite.aiMenuTextColor);
       applyDocAutosaveInterval(this._docManagerSettings, this.autosaveInterval);
       setNotebookAutoReloadDefault(this.autoReloadDefault);
       setMarkdownAutoReloadDefault(this.markdownAutoReloadDefault);

@@ -77,6 +77,46 @@
   margin: 0 0 6px;
 }
 
+/* --- Unify row rhythm: a select, a toggle, a slider and a colour picker are
+ * shaped differently (they're shared with compact popup menus elsewhere), but
+ * inside the Settings dialog each one is still "one setting" and should read
+ * as a row in the same list — same divider, same horizontal inset, no stray
+ * widget-specific margins. */
+.jp-KuusiSettings-dialogBody .jp-KuusiPanelWidget-select,
+.jp-KuusiSettings-dialogBody .jp-KuusiPanelWidget-toggle,
+.jp-KuusiSettings-dialogBody .jp-KuusiPanelWidget-slider,
+.jp-KuusiSettings-dialogBody .jp-KuusiFormatDropdown-section {
+  border-top: 1px solid var(--kuusi-settings-border);
+  margin: 0;
+  padding: 10px 2px;
+}
+
+/* The first row under a section heading needs no leading divider — the
+ * heading already separates it from whatever came before. */
+.jp-KuusiSettings-dialogBody .jp-KuusiSettings-sectionTitle + .jp-KuusiPanelWidget-select,
+.jp-KuusiSettings-dialogBody .jp-KuusiSettings-sectionTitle + .jp-KuusiPanelWidget-toggle,
+.jp-KuusiSettings-dialogBody .jp-KuusiSettings-sectionTitle + .jp-KuusiPanelWidget-slider,
+.jp-KuusiSettings-dialogBody .jp-KuusiSettings-sectionTitle + .jp-KuusiFormatDropdown-section,
+.jp-KuusiSettings-dialogBody .jp-KuusiSettings-sectionTitle + div > .jp-KuusiPanelWidget-select:first-child,
+.jp-KuusiSettings-dialogBody .jp-KuusiSettings-sectionTitle + div > .jp-KuusiPanelWidget-toggle:first-child,
+.jp-KuusiSettings-dialogBody .jp-KuusiSettings-sectionTitle + div > .jp-KuusiFormatDropdown-section:first-child {
+  border-top: none;
+}
+
+/* The colour-picker's label (.jp-KuusiFormatDropdown-section) is the row's
+ * divider + heading; the swatch grid and the custom-colour field beneath it
+ * are part of that same row, not rows of their own. */
+.jp-KuusiSettings-dialogBody .jp-KuusiFormatColorSwatches,
+.jp-KuusiSettings-dialogBody .jp-KuusiFormatColorCustom {
+  border-top: none;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+.jp-KuusiSettings-dialogBody .jp-KuusiPanelWidget-select {
+  gap: 6px;
+}
+
 .jp-KuusiSettings-dialogBody .jp-KuusiDefaultOpeners {
   gap: 0;
   min-width: 0;

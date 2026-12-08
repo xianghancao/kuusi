@@ -48,7 +48,11 @@ import {
   snapshotCellModel,
   snapshotNotebookCells,
 } from "./notebookCells";
-import { createFormatToolbar, type FormatToolbarHandle } from "./formatToolbar";
+import {
+  createFormatToolbar,
+  FORMAT_TOOLBAR_CELL_SCOPED_CLASS,
+  type FormatToolbarHandle,
+} from "./formatToolbar";
 import { handleFormatShortcut } from "./formatKeyboard";
 import {
   applyAppearanceToScene,
@@ -326,6 +330,11 @@ export class NotebookMindMapWidget extends Widget {
    * measurement does not force-render markdown before mode flips to edit.
    */
   private _pendingEditCellIndex: number | null = null;
+  /**
+   * Cell index whose cursor should land after its pre-filled `#` marker
+   * (Tab/Enter insert) instead of at the document start.
+   */
+  private _pendingEditCellCursorAtEnd: number | null = null;
   /** Keep a node fixed on screen across layout (e.g. collapse/expand). */
   private _viewportAnchor: {
     nodeId: string;
@@ -738,7 +747,7 @@ export class NotebookMindMapWidget extends Widget {
 
     const formatCluster = document.createElement("div");
     formatCluster.className =
-      "jp-KuusiToolbarCluster jp-KuusiToolbarCluster--format";
+      `jp-KuusiToolbarCluster jp-KuusiToolbarCluster--format ${FORMAT_TOOLBAR_CELL_SCOPED_CLASS}`;
     formatCluster.setAttribute("role", "toolbar");
     formatCluster.setAttribute("aria-label", this._t.markdownFormatting());
     this._formatCluster = formatCluster;
@@ -896,6 +905,7 @@ export class NotebookMindMapWidget extends Widget {
         this._contents,
         {
           getEnabled: () => getNotebookAutoReloadEnabled(notebookPath),
+          isWidgetVisible: () => this.isVisible,
           onLastModified: (lastModified) => {
             this._lastModifiedLabel = lastModified;
             this._updateStatusBar();
@@ -2335,6 +2345,8 @@ export class NotebookMindMapWidget extends Widget {
         result === "insert-edit-child" ? "x" : "y";
       // Mark before any await so concurrent layout won't force-render markdown.
       this._pendingEditCellIndex = index;
+      // Tab/Enter pre-fill the new cell with "# " — land the cursor after it.
+      this._pendingEditCellCursorAtEnd = index;
       void this._enterCellEditModeWhenReady(index);
       this._scheduleLayout();
       return;
@@ -2818,6 +2830,22 @@ export class NotebookMindMapWidget extends Widget {
       await new Promise<void>((resolve) => {
         window.requestAnimationFrame(() => resolve());
       });
+    }
+
+    if (this._pendingEditCellCursorAtEnd === index) {
+      this._pendingEditCellCursorAtEnd = null;
+
+      const editor = cell.editor;
+
+      if (editor) {
+        const end = editor.getPositionAt(
+          editor.model.sharedModel.getSource().length,
+        );
+
+        if (end) {
+          editor.setSelection({ start: end, end });
+        }
+      }
     }
 
     if (this._pendingEditCellIndex === index) {

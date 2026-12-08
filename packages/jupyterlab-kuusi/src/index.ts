@@ -644,6 +644,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         const path = panel.context.path;
         const handle = attachNotebookAutoReload(panel.context, contents, {
           getEnabled: () => getNotebookAutoReloadEnabled(path),
+          isWidgetVisible: () => panel.isVisible,
           onLastModified: () => undefined,
           captureViewState: () => captureNotebookViewState(panel),
         });

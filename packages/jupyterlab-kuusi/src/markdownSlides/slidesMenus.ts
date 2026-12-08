@@ -1,6 +1,6 @@
 import { createThemeCapsule } from "../themeCapsule";
 import { appendMenuFooterAction, createKeyedReset } from "../menuFooter";
-import type { KuusiTranslator } from "../kuusiI18n";
+import { createKuusiTranslator, type KuusiTranslator } from "../kuusiI18n";
 import {
   CAPSULE_MENU_SECONDARY,
   createCapsuleDropdown,
@@ -48,11 +48,13 @@ type PageSection =
   | "split"
   | "align"
   | "padding"
+  | "title"
   | "look"
   | "header"
   | "headerStyle"
   | "footer"
   | "footerStyle"
+  | "pageNumber"
   | "progress";
 
 type DeskSection = "status" | "controls" | "notes";
@@ -86,6 +88,26 @@ export const createSlidesTypographyModel = (
     manager.setPreview(
       color === undefined ? rest : { ...rest, textColor: color },
     );
+  },
+  extras: {
+    table: () => {
+      const t = createKuusiTranslator();
+      const { tableFontPercent } = manager.settings;
+      return [
+        {
+          kind: "slider" as const,
+          label: t.tableFontSize(),
+          value: tableFontPercent,
+          min: 60,
+          max: 100,
+          step: 5,
+          formatValue: (value: number) => `${value}%`,
+          onChange: (value: number) => {
+            void manager.update({ tableFontPercent: Math.round(value) });
+          },
+        },
+      ];
+    },
   },
   lineHeightRange: SLIDES_LINE_HEIGHT_RANGE,
 });
@@ -350,9 +372,14 @@ const SLIDES_PAGE_KEYS = [
   "padding",
   "paddingX",
   "paddingY",
+  "titlePaddingTop",
+  "titlePaddingRight",
+  "titlePaddingBottom",
+  "titlePaddingLeft",
   "stageShadow",
   "stageRadius",
   "showHeader",
+  "headerStart",
   "headerSource",
   "headerCustomText",
   "headerHeight",
@@ -362,7 +389,11 @@ const SLIDES_PAGE_KEYS = [
   "headerTextColor",
   "headerOpacity",
   "showFooter",
+  "footerStart",
   "footerText",
+  "footerLeftText",
+  "footerCenterText",
+  "footerRightText",
   "showPageNumber",
   "pageNumberStyle",
   "pageNumberAlign",
@@ -626,6 +657,7 @@ export const createSlidesPageToolbar = (
           { id: "split", label: t.slidesSplit(), group: t.layout() },
           { id: "align", label: t.slidesAlign(), group: t.layout() },
           { id: "padding", label: t.padding(), group: t.surface() },
+          { id: "title", label: t.slidesTitlePage(), group: t.surface() },
           { id: "look", label: t.slidesLook(), group: t.surface() },
           { id: "header", label: t.pageHeader(), group: t.headerFooter() },
           {
@@ -637,6 +669,11 @@ export const createSlidesPageToolbar = (
           {
             id: "footerStyle",
             label: t.slidesFooterStyle(),
+            group: t.headerFooter(),
+          },
+          {
+            id: "pageNumber",
+            label: t.pageNumbers(),
             group: t.headerFooter(),
           },
           {
@@ -656,6 +693,7 @@ export const createSlidesPageToolbar = (
             id === "headerStyle" ||
             id === "footer" ||
             id === "footerStyle" ||
+            id === "pageNumber" ||
             id === "progress"
           ) {
             fillSlideChromeSection(id, panel, manager, t, rebuild);
@@ -707,6 +745,52 @@ export const createSlidesPageToolbar = (
                   rebuild();
                 },
               },
+            ]);
+            return;
+          }
+
+          if (id === "title") {
+            const titleMargin = (
+              label: string,
+              value: number,
+              key:
+                | "titlePaddingTop"
+                | "titlePaddingRight"
+                | "titlePaddingBottom"
+                | "titlePaddingLeft",
+            ) => ({
+              kind: "slider" as const,
+              label,
+              value,
+              min: SLIDES_PADDING_RANGE.min,
+              max: SLIDES_PADDING_RANGE.max,
+              step: SLIDES_PADDING_RANGE.step,
+              formatValue: (v: number) => `${v}px`,
+              onChange: (next: number) => {
+                void manager.update({ [key]: next });
+              },
+            });
+            renderPanelWidgets(panel, [
+              titleMargin(
+                t.marginTop(),
+                settings.titlePaddingTop,
+                "titlePaddingTop",
+              ),
+              titleMargin(
+                t.marginBottom(),
+                settings.titlePaddingBottom,
+                "titlePaddingBottom",
+              ),
+              titleMargin(
+                t.marginLeft(),
+                settings.titlePaddingLeft,
+                "titlePaddingLeft",
+              ),
+              titleMargin(
+                t.marginRight(),
+                settings.titlePaddingRight,
+                "titlePaddingRight",
+              ),
             ]);
             return;
           }
@@ -773,6 +857,7 @@ type SlideChromeSection =
   | "headerStyle"
   | "footer"
   | "footerStyle"
+  | "pageNumber"
   | "progress"
   | "look";
 
@@ -824,6 +909,29 @@ const fillSlideChromeSection = (
       toggle(t.header(), t.slidesHeaderTitle(), settings.showHeader, (v) => {
         void manager.update({ showHeader: v });
       }),
+      {
+        kind: "choice",
+        sectionLabel: t.pageNumberStart(),
+        value: settings.headerStart,
+        options: [
+          {
+            value: "first",
+            label: t.pageNumberStartFirst(),
+            title: t.slidesHeaderStartFirstTitle(),
+          },
+          {
+            value: "second",
+            label: t.pageNumberStartSecond(),
+            title: t.slidesHeaderStartSecondTitle(),
+          },
+        ],
+        onChange: (value) => {
+          void manager.update({
+            headerStart: value as PageNumberStart,
+          });
+          rebuild();
+        },
+      },
       {
         kind: "choice",
         sectionLabel: t.slidesHeaderSource(),
@@ -928,6 +1036,22 @@ const fillSlideChromeSection = (
   }
 
   if (id === "footer") {
+    const footerSlot = (
+      label: string,
+      value: string,
+      key: "footerLeftText" | "footerCenterText" | "footerRightText",
+      placeholder: string,
+    ) => ({
+      kind: "text" as const,
+      label,
+      title: t.slidesFooterTextTitle(),
+      placeholder,
+      maxLength: 200,
+      value,
+      onChange: (next: string) => {
+        void manager.update({ [key]: next });
+      },
+    });
     renderPanelWidgets(panel, [
       toggle(
         t.slidesFooter(),
@@ -938,16 +1062,52 @@ const fillSlideChromeSection = (
         },
       ),
       {
-        kind: "text",
-        label: t.slidesFooterText(),
-        title: t.slidesFooterTextTitle(),
-        placeholder: "{title} · {section}",
-        maxLength: 200,
-        value: settings.footerText,
-        onChange: (footerText: string) => {
-          void manager.update({ footerText });
+        kind: "choice",
+        sectionLabel: t.pageNumberStart(),
+        value: settings.footerStart,
+        options: [
+          {
+            value: "first",
+            label: t.pageNumberStartFirst(),
+            title: t.slidesFooterStartFirstTitle(),
+          },
+          {
+            value: "second",
+            label: t.pageNumberStartSecond(),
+            title: t.slidesFooterStartSecondTitle(),
+          },
+        ],
+        onChange: (value) => {
+          void manager.update({
+            footerStart: value as PageNumberStart,
+          });
+          rebuild();
         },
       },
+      footerSlot(
+        t.alignLeft(),
+        settings.footerLeftText,
+        "footerLeftText",
+        "{title}",
+      ),
+      footerSlot(
+        t.alignCenter(),
+        settings.footerCenterText,
+        "footerCenterText",
+        "{section}",
+      ),
+      footerSlot(
+        t.alignRight(),
+        settings.footerRightText,
+        "footerRightText",
+        "{date}",
+      ),
+    ]);
+    return;
+  }
+
+  if (id === "pageNumber") {
+    renderPanelWidgets(panel, [
       toggle(
         t.slidesPageNumber(),
         t.slidesPageNumberTitle(),

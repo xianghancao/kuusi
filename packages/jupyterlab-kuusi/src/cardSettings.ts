@@ -2,14 +2,19 @@ import type { ISettingRegistry } from "@jupyterlab/settingregistry";
 import type { JSONValue } from "@lumino/coreutils";
 
 import {
+  isCardFlipEffect,
   isCardHeadingLevel,
   isCardOrder,
+  isCardShadowWeight,
+  type CardFlipEffect,
   type CardHeadingLevel,
   type CardOrder,
+  type CardShadowWeight,
 } from "./cardModel";
 import {
   DEFAULT_ARTICLE_SETTINGS,
   applyArticleAppearance,
+  type ArticleBackground,
   type ArticleSettings,
 } from "./articleSettings";
 import { HR_THICKNESS_RANGE, isRuleLineStyle } from "./elementChromeSettings";
@@ -68,6 +73,19 @@ const isLinkStyle = (value: unknown): value is LinkStyle =>
 const isCodeStyle = (value: unknown): value is TypographyValues["codeStyle"] =>
   value === "plain" || value === "muted" || value === "contrast";
 
+const CARD_BACKGROUNDS: ArticleBackground[] = [
+  "theme",
+  "paper",
+  "newspaper",
+  "eye-care",
+  "ink",
+  "sepia",
+  "mist",
+];
+
+const isCardBackground = (value: unknown): value is ArticleBackground =>
+  typeof value === "string" && (CARD_BACKGROUNDS as string[]).includes(value);
+
 /**
  * Card settings own the deck-specific controls (front heading level, deck
  * order) plus the full shared typography model — the same Text / Paragraph
@@ -80,11 +98,35 @@ const isCodeStyle = (value: unknown): value is TypographyValues["codeStyle"] =>
 export type CardSettings = TypographyValues & {
   frontHeadingLevel: CardHeadingLevel;
   order: CardOrder;
+  /** Pane color behind the deck (Book's "Desk" equivalent). */
+  background: ArticleBackground;
+  /** Empty string follows `background`'s preset. */
+  backgroundColor: string;
+  /** Empty string follows the theme border color. */
+  cardBorderColor: string;
+  cardBorderWidth: number;
+  cardRadius: number;
+  cardShadow: CardShadowWeight;
+  /** Deck max-width in px. */
+  cardWidth: number;
+  showStats: boolean;
+  showFlipHint: boolean;
+  flipEffect: CardFlipEffect;
 };
 
 export const DEFAULT_CARD_SETTINGS: CardSettings = {
   frontHeadingLevel: 2,
   order: "sequential",
+  background: "theme",
+  backgroundColor: "",
+  cardBorderColor: "",
+  cardBorderWidth: 1,
+  cardRadius: 12,
+  cardShadow: "normal",
+  cardWidth: 640,
+  showStats: true,
+  showFlipHint: true,
+  flipEffect: "reveal",
   font: DEFAULT_ARTICLE_SETTINGS.font,
   fontSize: DEFAULT_ARTICLE_SETTINGS.fontSize,
   color: DEFAULT_ARTICLE_SETTINGS.color,
@@ -158,6 +200,46 @@ export const normalizeCardSettings = (raw: unknown): CardSettings => {
           ? "shuffle"
           : "sequential"
         : defaults.order,
+    background: isCardBackground(source.background)
+      ? source.background
+      : defaults.background,
+    backgroundColor:
+      typeof source.backgroundColor === "string"
+        ? source.backgroundColor
+        : defaults.backgroundColor,
+    cardBorderColor:
+      typeof source.cardBorderColor === "string"
+        ? source.cardBorderColor
+        : defaults.cardBorderColor,
+    cardBorderWidth: normalizeInRange(
+      source.cardBorderWidth,
+      { min: 0, max: 4, step: 0.5 },
+      defaults.cardBorderWidth,
+    ),
+    cardRadius: normalizeInRange(
+      source.cardRadius,
+      { min: 0, max: 32, step: 1 },
+      defaults.cardRadius,
+    ),
+    cardShadow: isCardShadowWeight(source.cardShadow)
+      ? source.cardShadow
+      : defaults.cardShadow,
+    cardWidth: normalizeInRange(
+      source.cardWidth,
+      { min: 400, max: 900, step: 10 },
+      defaults.cardWidth,
+    ),
+    showStats:
+      typeof source.showStats === "boolean"
+        ? source.showStats
+        : defaults.showStats,
+    showFlipHint:
+      typeof source.showFlipHint === "boolean"
+        ? source.showFlipHint
+        : defaults.showFlipHint,
+    flipEffect: isCardFlipEffect(source.flipEffect)
+      ? source.flipEffect
+      : defaults.flipEffect,
     font: isFontValue(source.font) ? migrateFont(source.font) : defaults.font,
     fontSize: normalizeBodyFontSizePx(source.fontSize, defaults.fontSize),
     color: typeof source.color === "string" ? source.color : defaults.color,
@@ -409,6 +491,38 @@ export const applyCardAppearance = (
 ): void => {
   applyArticleAppearance(host, cardSettingsToArticle(settings));
   host.classList.add("jp-KuusiCard-paper");
+};
+
+/** Apply the Card-only chrome (desk pane, stage border/shadow/width, which
+ * bits of UI show, the flip effect) to the `CardViewer` root. Unlike
+ * `applyCardAppearance`, this is not shared Article typography — see
+ * cards.css for the consuming rules, keyed off these same data attrs /
+ * `--kuusi-card-*` custom properties. */
+export const applyCardChrome = (
+  host: HTMLElement,
+  settings: CardSettings,
+): void => {
+  host.dataset.kuusiCardBackground = settings.background;
+  if (settings.backgroundColor) {
+    host.style.setProperty("--kuusi-card-desk", settings.backgroundColor);
+  } else {
+    host.style.removeProperty("--kuusi-card-desk");
+  }
+  if (settings.cardBorderColor) {
+    host.style.setProperty("--kuusi-card-border-color", settings.cardBorderColor);
+  } else {
+    host.style.removeProperty("--kuusi-card-border-color");
+  }
+  host.style.setProperty(
+    "--kuusi-card-border-width",
+    `${settings.cardBorderWidth}px`,
+  );
+  host.style.setProperty("--kuusi-card-radius", `${settings.cardRadius}px`);
+  host.dataset.kuusiCardShadow = settings.cardShadow;
+  host.style.setProperty("--kuusi-card-width", `${settings.cardWidth}px`);
+  host.dataset.kuusiCardShowStats = settings.showStats ? "1" : "0";
+  host.dataset.kuusiCardShowFlipHint = settings.showFlipHint ? "1" : "0";
+  host.dataset.kuusiCardFlipEffect = settings.flipEffect;
 };
 
 export class CardSettingsManager {

@@ -26,6 +26,7 @@ import {
   type KuusiWorkspaceSpec,
 } from "./kuusiRenderViews";
 import { ensureKuusiRenderToolbarChrome } from "./renderExportButton";
+import { getSplitViewOnOpen } from "./kuusiSplitOnOpen";
 
 export {
   OPEN_KUUSI_SPLIT_WORKSPACE_COMMAND,
@@ -120,6 +121,13 @@ const openEditorBesideView = (
 type OpenRenderViewOptions = {
   /** When false, keep the Jupyter editor focused so its menu/toolbar stay live. */
   activateRender?: boolean;
+  /**
+   * Open the view beside the editor (split) instead of as a plain tab next
+   * to it. Defaults to the "Open views beside the editor" setting; pass
+   * `true` to force a split regardless (the Launcher's explicit "Kuusi"
+   * split-workspace entry always wants one).
+   */
+  split?: boolean;
 };
 
 const isDocumentWidget = (widget: Widget): widget is IDocumentWidget =>
@@ -133,6 +141,16 @@ const splitRightOf = (
   activate: boolean,
 ): DocumentRegistry.IOpenOptions => ({
   mode: "split-right",
+  ref: editor.id,
+  activate,
+});
+
+/** Same slot as the editor, as a plain tab — no split. */
+const tabAfterOf = (
+  editor: Widget,
+  activate: boolean,
+): DocumentRegistry.IOpenOptions => ({
+  mode: "tab-after",
   ref: editor.id,
   activate,
 });
@@ -266,7 +284,11 @@ export const openKuusiRenderView = async (
     switcherOrigin.key = "editor";
   }
   const activateRender = singleDocument || options?.activateRender !== false;
-  const openOptions = splitRightOf(editor, activateRender);
+  // Single-document mode has no splits anyway — the mode here doesn't matter.
+  const split = singleDocument || (options?.split ?? getSplitViewOnOpen());
+  const openOptions = split
+    ? splitRightOf(editor, activateRender)
+    : tabAfterOf(editor, activateRender);
 
   const documentPath = documentPathForRenderView(path, view);
   const existing = docManager.findWidget(documentPath, view.factory);
@@ -337,8 +359,11 @@ export const openKuusiSplitWorkspace = (
         ? viewId
         : spec.defaultRenderId;
 
+    // This is the explicit "split workspace" entry point (Launcher tile /
+    // command) — it always splits, regardless of the switcher's setting.
     void openKuusiRenderView(app, docManager, path, renderId, editor, {
       activateRender: false,
+      split: true,
     }).finally(
       () => {
         splittingPaths.delete(path);
@@ -486,13 +511,15 @@ export const registerKuusiSplitWorkspaceCommands = (
         }
       } else if (fromEditor) {
         const editor = docManager.findWidget(path, spec.editorFactory) ?? null;
+        // Explicit "toggle split" — always splits, regardless of the
+        // switcher's setting.
         await openKuusiRenderView(
           app,
           docManager,
           path,
           spec.defaultRenderId,
           editor,
-          { activateRender: false },
+          { activateRender: false, split: true },
         );
       } else {
         const viewWidget = factory

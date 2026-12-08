@@ -15,8 +15,9 @@ describe("remapSubtreeCellsToRootLevel", () => {
     assert.equal(getCellHeadingLevel(remapped[1]!), 4);
     assert.equal(getCellHeadingLevel(remapped[2]!), 5);
     assert.match(String(remapped[0]!.source), /^### Parent/);
-    // Deep levels drop ATX and keep metadata depth.
-    assert.doesNotMatch(String(remapped[1]!.source), /^#/);
+    // Every level 1-6 is a real ATX heading — Kuusi never nests deeper than
+    // Markdown's own `#`...`######` ceiling.
+    assert.match(String(remapped[1]!.source), /^#### Child/);
   });
 
   it("leaves levels unchanged when already matching", () => {

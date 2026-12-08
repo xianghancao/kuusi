@@ -10,6 +10,7 @@ import {
   getInsertIndexForChild,
   getMindMapRootNode,
   MAX_OUTLINE_DEPTH,
+  MAX_OUTLINE_HEADING_LEVEL,
   navigateOutlineNode,
   parseClipboardMarkdownOutline,
   remapClipboardTopicsUnderBase,
@@ -121,19 +122,20 @@ const insertMarkdownCell = (
   headingLevel?: number,
   source: string = EMPTY_CELL_SOURCE,
 ): void => {
-  const meta =
-    headingLevel !== undefined
-      ? {
-          kuusi: {
-            outlineLevel: headingLevel,
-            headingLevel,
-          },
-        }
-      : {};
+  // Write the heading level as a real `#` marker — Kuusi's outline depth
+  // matches Markdown's own 1-6 `#` range, so there is no level that can only
+  // live in metadata. An explicit `source` (e.g. the seeded map-root cell)
+  // already carries its own markup and is left untouched.
+  const cellSource =
+    headingLevel !== undefined && source === EMPTY_CELL_SOURCE
+      ? `${"#".repeat(
+          Math.min(MAX_OUTLINE_HEADING_LEVEL, Math.max(1, headingLevel)),
+        )} `
+      : source;
   model.sharedModel.insertCell(index, {
     cell_type: "markdown",
-    metadata: meta,
-    source,
+    metadata: {},
+    source: cellSource,
   });
   notebook.activeCellIndex = index;
   notebook.deselectAll();

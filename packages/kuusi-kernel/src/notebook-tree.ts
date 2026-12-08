@@ -505,6 +505,12 @@ export const replaceMarkdownHeadingTitle = (
   return lines.join("\n");
 };
 
+/**
+ * Set the ATX heading level on a cell's first non-blank line, adding a `#`
+ * marker if that line is plain text (promoting Body to a heading) and
+ * rewriting the `#` count if one is already there. An empty source becomes a
+ * bare `"# "` marker, ready for the cursor.
+ */
 export const updateMarkdownHeadingSource = (
   source: string,
   level: number,
@@ -517,19 +523,14 @@ export const updateMarkdownHeadingSource = (
   const lineIndex = lines.findIndex((line) => line.trim().length > 0);
 
   if (lineIndex < 0) {
-    return source;
+    return `${"#".repeat(clamped)} `;
   }
 
   const line = lines[lineIndex]!;
   const trimmed = line.trim();
   const match = trimmed.match(/^(#{1,6})(?:\s+(.*))?$/);
-
-  if (!match?.[1]) {
-    return source;
-  }
-
   const leading = line.slice(0, line.indexOf(trimmed));
-  const title = (match[2] ?? "").trim();
+  const title = match?.[1] ? (match[2] ?? "").trim() : trimmed;
   lines[lineIndex] = `${leading}${"#".repeat(clamped)}${title ? ` ${title}` : ""}`;
   return lines.join("\n");
 };
@@ -613,8 +614,8 @@ export const computeNotebookReorderPlan = (
 
     const source = joinCellSource(cell.source);
 
-    if (nextLevel === null || nextLevel > MAX_OUTLINE_HEADING_LEVEL) {
-      // Body chrome / deep outline: no ATX heading in source.
+    if (nextLevel === null) {
+      // Body: strip any stray ATX heading from the source.
       if (!parseMarkdownHeading(source.trim())) {
         return;
       }
@@ -625,10 +626,6 @@ export const computeNotebookReorderPlan = (
         sourceUpdates.set(node.cellIndex, updated);
       }
 
-      return;
-    }
-
-    if (!parseMarkdownHeading(source.trim())) {
       return;
     }
 

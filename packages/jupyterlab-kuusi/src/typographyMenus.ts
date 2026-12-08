@@ -90,6 +90,7 @@ import {
   PARAGRAPH_SPACING_RANGE,
   TABLE_BORDER_RANGE,
   TABLE_TRANSPARENCY_RANGE,
+  TABLE_WIDTH_RANGE,
   headingId,
   IMAGE_SCALE_RANGE,
   updateHeadingStyle,
@@ -1306,6 +1307,13 @@ const fillTableSection = (
         rebuild();
       },
     },
+    slider(
+      t.tableWidth(),
+      values.tableWidth,
+      TABLE_WIDTH_RANGE,
+      (value) => `${value}%`,
+      (tableWidth) => model.update({ tableWidth: Math.round(tableWidth) }),
+    ),
     ...(model.tableRepeatHeader
       ? [
           {

@@ -993,6 +993,40 @@ button.jp-KuusiArticle-scrollAxis-btn {
   max-width: calc(100% * var(--kuusi-article-image-scale, 1));
 }
 
+/* jupyterlab-myst renders a standalone `![]()` as a bare <img> straight in the
+   flow (no <p>/<figure> wrapper the way CommonMark always adds one), so none
+   of the wrapper selectors above ever match it — align the image itself
+   instead. MyST also bakes `margin-left/right: auto` into that <img>'s own
+   style attribute (its own centering default); an inline style always beats
+   a stylesheet rule regardless of specificity, so overriding it here needs
+   !important on the margin specifically. */
+.jp-KuusiArticle-paper[data-kuusi-article-image-wrap="none"][data-kuusi-article-image-align="left"]
+  :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown)
+  > img {
+  display: block;
+  margin-inline: 0 auto !important;
+  width: fit-content;
+  max-width: calc(100% * var(--kuusi-article-image-scale, 1));
+}
+
+.jp-KuusiArticle-paper[data-kuusi-article-image-wrap="none"][data-kuusi-article-image-align="center"]
+  :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown)
+  > img {
+  display: block;
+  margin-inline: auto !important;
+  width: fit-content;
+  max-width: calc(100% * var(--kuusi-article-image-scale, 1));
+}
+
+.jp-KuusiArticle-paper[data-kuusi-article-image-wrap="none"][data-kuusi-article-image-align="right"]
+  :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown)
+  > img {
+  display: block;
+  margin-inline: auto 0 !important;
+  width: fit-content;
+  max-width: calc(100% * var(--kuusi-article-image-scale, 1));
+}
+
 /* Uniform width: constrain every image wrapper to the same column-relative width. */
 .jp-KuusiArticle-paper[data-kuusi-article-image-uniform-width="1"]
   :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown)
@@ -1373,6 +1407,19 @@ button.jp-KuusiArticle-scrollAxis-btn {
   overflow: visible;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+/* Same reasoning, for tables: jupyterlab-myst wraps every table in a
+   horizontal-scroll div (overflow: auto for narrow screens), and an element
+   with non-visible overflow cannot fragment across CSS columns/pages — the
+   browser's native paginator (useNativeSinglePages) then leaves the whole
+   table stranded on one page instead of splitting it. Un-scroll any such
+   wrapper in paged view; a too-wide table should overflow visibly, not grow
+   a scrollbar a printed/paged layout can't use anyway. */
+.jp-KuusiArticle-paper[data-kuusi-article-page-layout="paged"]
+  :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown)
+  :has(> table) {
+  overflow: visible;
 }
 
 [data-kuusi-article-table-repeat-header="0"] thead {

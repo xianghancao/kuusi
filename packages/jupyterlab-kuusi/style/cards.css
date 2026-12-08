@@ -100,8 +100,34 @@
   padding: 24px;
   box-sizing: border-box;
   gap: 16px;
-  background: var(--jp-layout-color0);
+  background: var(--kuusi-card-desk, var(--jp-layout-color0));
   color: var(--jp-content-font-color1);
+}
+
+/* Desk presets — same palette as Book/Article's "view background" (Desk).
+ * "theme" needs no rule: it is the base declaration's own fallback above. */
+.jp-KuusiCardViewer[data-kuusi-card-background="paper"] {
+  --kuusi-card-desk: #ebe4d6;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-background="newspaper"] {
+  --kuusi-card-desk: #e4d8bc;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-background="eye-care"] {
+  --kuusi-card-desk: #dfe8d6;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-background="ink"] {
+  --kuusi-card-desk: #121314;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-background="sepia"] {
+  --kuusi-card-desk: #e8d9c0;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-background="mist"] {
+  --kuusi-card-desk: #dce3ea;
 }
 
 .jp-KuusiCard-deck {
@@ -110,7 +136,7 @@
   align-items: center;
   gap: 16px;
   width: 100%;
-  max-width: 640px;
+  max-width: var(--kuusi-card-width, 640px);
 }
 
 .jp-KuusiCard-stage {
@@ -119,14 +145,27 @@
   min-height: 220px;
   padding: 28px 32px;
   box-sizing: border-box;
-  border: 1px solid var(--jp-border-color2);
-  border-radius: 12px;
+  border: var(--kuusi-card-border-width, 1px) solid
+    var(--kuusi-card-border-color, var(--jp-border-color2));
+  border-radius: var(--kuusi-card-radius, 12px);
   background: var(--jp-layout-color1);
   box-shadow: var(--jp-elevation-z2, 0 2px 8px rgba(0, 0, 0, 0.1));
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-shadow="none"] .jp-KuusiCard-stage {
+  box-shadow: none;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-shadow="light"] .jp-KuusiCard-stage {
+  box-shadow: var(--jp-elevation-z1, 0 1px 4px rgba(0, 0, 0, 0.08));
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-shadow="strong"] .jp-KuusiCard-stage {
+  box-shadow: var(--jp-elevation-z4, 0 4px 16px rgba(0, 0, 0, 0.18));
 }
 
 .jp-KuusiCard-stage:hover {
@@ -153,6 +192,73 @@
 
 .jp-KuusiCard-stage.is-flipped .jp-KuusiCard-back {
   display: block;
+}
+
+/* --- Flip effect: "fade" — same reveal-below layout as the "reveal"
+ * default above, just cross-faded in instead of popping. --- */
+.jp-KuusiCardViewer[data-kuusi-card-flip-effect="fade"] .jp-KuusiCard-back {
+  display: block;
+  margin-top: 0;
+  padding-top: 0;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    opacity 220ms ease,
+    max-height 320ms ease,
+    margin-top 320ms ease,
+    padding-top 320ms ease;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-flip-effect="fade"]
+  .jp-KuusiCard-stage.is-flipped
+  .jp-KuusiCard-back {
+  margin-top: 16px;
+  padding-top: 16px;
+  max-height: 2000px;
+  opacity: 1;
+}
+
+/* --- Flip effect: "flip3d" — a real two-sided card: the whole stage
+ * rotates around its vertical axis and the back replaces the front at the
+ * same spot, instead of the front staying put and the back revealing below
+ * it. Front and back become absolutely-stacked opposite faces of
+ * `.jp-KuusiCard-flipInner`, which does the rotating; for "reveal"/"fade"
+ * that element is an inert passthrough wrapper (no rules below apply). */
+.jp-KuusiCardViewer[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-stage {
+  perspective: 1400px;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-flipInner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 480ms cubic-bezier(0.2, 0.6, 0.3, 1);
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-flip-effect="flip3d"]
+  .jp-KuusiCard-stage.is-flipped
+  .jp-KuusiCard-flipInner {
+  transform: rotateY(180deg);
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-front,
+.jp-KuusiCardViewer[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-back {
+  position: absolute;
+  inset: 0;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  overflow: auto;
+  margin: 0;
+  padding-top: 0;
+  border-top: none;
+  backface-visibility: hidden;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-back {
+  transform: rotateY(180deg);
 }
 
 /* The back face is the one surface that goes through the shared Text /
@@ -238,6 +344,10 @@
   display: none;
 }
 
+.jp-KuusiCardViewer[data-kuusi-card-show-flip-hint="0"] .jp-KuusiCard-flipHint {
+  display: none;
+}
+
 .jp-KuusiCard-actions {
   display: flex;
   gap: 12px;
@@ -307,4 +417,8 @@
 .jp-KuusiCard-stats {
   font-size: var(--jp-ui-font-size0);
   color: var(--jp-content-font-color2);
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-show-stats="0"] .jp-KuusiCard-stats {
+  display: none;
 }

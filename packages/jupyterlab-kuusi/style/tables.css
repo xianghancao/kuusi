@@ -9,9 +9,9 @@
 .jp-KuusiMindMapNotebook-scene table {
   border-collapse: collapse;
   border-spacing: 0;
-  margin: 0.85em 0;
+  margin: 0.85em auto;
   max-width: 100%;
-  width: 100%;
+  width: var(--kuusi-table-width, 100%);
 }
 
 .jp-KuusiArticle-paper th,

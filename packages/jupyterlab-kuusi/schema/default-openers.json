@@ -71,6 +71,12 @@
         "mindmap"
       ]
     },
+    "splitViewOnOpen": {
+      "title": "Open views beside the editor",
+      "description": "Switching from Editor to a view (Article, Book, Mind Map, Slides) in the view menu splits the pane, with the view opening beside the editor. Turn this off to open the view as a plain tab next to the editor instead. The Launcher's \"Kuusi\" entry and \"Toggle split editor and view\" always split either way.",
+      "type": "boolean",
+      "default": true
+    },
     "enableAiChat": {
       "title": "Kuusi AI Agent (experimental)",
       "description": "Show Kuusi AI Agent in the Launcher and command palette. Off by default (experimental): talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block.",
@@ -122,6 +128,12 @@
         "expanded"
       ],
       "default": "auto"
+    },
+    "aiQueueMode": {
+      "title": "Kuusi AI: queue mode",
+      "description": "Send a message while the agent is still working (or while the queue already has one waiting) and it is queued instead of sent. Edit, remove, send immediately or drag to reorder the waiting messages above the input. Off by default.",
+      "type": "boolean",
+      "default": false
     },
     "autosaveInterval": {
       "title": "Notebook & Markdown auto-save interval (seconds)",
@@ -211,6 +223,44 @@
       "description": "Show the date and time above each user message and AI reply in the chat. On by default.",
       "type": "boolean",
       "default": true
+    },
+    "aiInputBorderColor": {
+      "title": "Kuusi AI: input box border color",
+      "description": "CSS hex color of the chat input box's border. Empty keeps the theme border.",
+      "type": "string",
+      "default": ""
+    },
+    "aiInputBackgroundColor": {
+      "title": "Kuusi AI: input box background color",
+      "description": "CSS hex color of the chat input box's background. Empty keeps the theme layout color.",
+      "type": "string",
+      "default": ""
+    },
+    "aiInputBackgroundOpacity": {
+      "title": "Kuusi AI: input box background opacity",
+      "description": "Opacity of the chat input box's background in percent (10–100). The border and the text you type stay fully opaque. Default 100.",
+      "type": "number",
+      "minimum": 10,
+      "maximum": 100,
+      "default": 100
+    },
+    "aiMenuBorderColor": {
+      "title": "Kuusi AI: pop-up menu border color",
+      "description": "CSS hex color of the border of the pop-up menus above the chat input (agent switcher, @-mention file list). Empty keeps the theme border.",
+      "type": "string",
+      "default": ""
+    },
+    "aiMenuBackgroundColor": {
+      "title": "Kuusi AI: pop-up menu background color",
+      "description": "CSS hex color of the background of the pop-up menus above the chat input (agent switcher, @-mention file list). Empty keeps the theme layout color.",
+      "type": "string",
+      "default": ""
+    },
+    "aiMenuTextColor": {
+      "title": "Kuusi AI: pop-up menu text color",
+      "description": "CSS hex color of the item text in the pop-up menus above the chat input (agent switcher, @-mention file list). Empty keeps the theme text color.",
+      "type": "string",
+      "default": ""
     },
     "viewOrder": {
       "title": "View button order",

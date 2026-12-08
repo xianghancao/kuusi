@@ -10,7 +10,6 @@ import {
 import {
   clampOutlineDepth,
   MAX_OUTLINE_DEPTH,
-  MAX_OUTLINE_HEADING_LEVEL,
   type NotebookCell,
 } from "./types";
 
@@ -46,15 +45,10 @@ const applyOutlineLevelToCell = (cell: NotebookCell, level: number): void => {
   const clamped = clampOutlineDepth(level);
 
   if (cell.cell_type === "markdown") {
-    const source = joinCellSource(cell.source);
-
-    if (clamped <= MAX_OUTLINE_HEADING_LEVEL) {
-      if (parseMarkdownHeading(source.trim())) {
-        cell.source = updateMarkdownHeadingSource(source, clamped);
-      }
-    } else if (parseMarkdownHeading(source.trim())) {
-      cell.source = clearMarkdownHeadingSource(source);
-    }
+    cell.source = updateMarkdownHeadingSource(
+      joinCellSource(cell.source),
+      clamped,
+    );
   }
 
   writeOutlineLevelMeta(cell, clamped);

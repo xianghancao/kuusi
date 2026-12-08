@@ -435,6 +435,17 @@
   width: var(--kuusi-book-spread-w) !important;
 }
 
+/* jupyterlab-myst wraps every table in a horizontal-scroll div; an element
+   with non-visible overflow cannot fragment across the spread's CSS columns,
+   so a table taller than one page gets stranded instead of splitting across
+   the opening (see the matching rule in article.css). */
+.jp-KuusiBook-paper.is-kuusi-book-paged
+  .jp-KuusiBook-stage
+  :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown)
+  :has(> table) {
+  overflow: visible;
+}
+
 /* Newspaper openings: fill left→right within one page height, then wrap. */
 @supports (column-height: 100px) {
   .jp-KuusiBook-paper.is-kuusi-book-paged.is-kuusi-book-column-wrap

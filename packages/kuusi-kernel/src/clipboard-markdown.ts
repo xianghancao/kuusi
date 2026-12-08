@@ -112,7 +112,7 @@ export const parseClipboardMarkdownOutline = (
 /**
  * Remap clipboard topics so the shallowest heading matches `baseLevel`
  * (child level under the paste target). Levels beyond
- * {@link MAX_OUTLINE_DEPTH} become Body; levels 4–20 nest with Body chrome.
+ * {@link MAX_OUTLINE_DEPTH} become Body.
  * When there are no headings, plain lines become topics at `baseLevel`
  * (or Body when `baseLevel` is null). List blocks always stay Body.
  */

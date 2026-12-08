@@ -17,6 +17,7 @@ cd "$ROOT_DIR"
 kuusi_remove_stale_labextension_symlink "$KUUSI_PYTHON"
 
 npm install
+kuusi_fix_core_meta_package_json
 npm run build:extension
 
 for pkg in jupyterlab-kuusi jupyterlab-lumen; do

@@ -55,6 +55,15 @@ msgstr ""
 msgid "Move right"
 msgstr ""
 
+msgid "View switching"
+msgstr ""
+
+msgid "Open views beside the editor"
+msgstr ""
+
+msgid "Switching to a view (Article, Book, Mind Map, Slides) splits the pane, with the view opening beside the editor. Off opens the view as a plain tab next to the editor instead. The Launcher's “Kuusi” entry and “Toggle split editor and view” always split either way."
+msgstr ""
+
 msgid "Notebooks (.ipynb)"
 msgstr ""
 
@@ -631,6 +640,12 @@ msgstr ""
 msgid "Every column gets the same width"
 msgstr ""
 
+msgid "Table width"
+msgstr ""
+
+msgid "Overall table width as a percent of the content column"
+msgstr ""
+
 msgid "Auto"
 msgstr ""
 
@@ -790,7 +805,7 @@ msgstr ""
 msgid "Formatting is available for markdown cells only"
 msgstr ""
 
-msgid "H1–H3 outline chrome or Body; nesting persists to depth 20 with Body style"
+msgid "H1–H6 outline headings or Body; Kuusi nests no deeper than Markdown's own 6 levels"
 msgstr ""
 
 msgid "Formatting notes"
@@ -802,7 +817,7 @@ msgstr ""
 msgid "Guide"
 msgstr ""
 
-msgid "Outline heading H1–H3 or Body (nesting to depth 20; deeper levels use Body style)"
+msgid "Outline heading H1–H6 or Body"
 msgstr ""
 
 msgid "Keyboard shortcuts"
@@ -2389,6 +2404,63 @@ msgstr ""
 msgid "Accuracy"
 msgstr ""
 
+msgid "Shape"
+msgstr ""
+
+msgid "Corner radius"
+msgstr ""
+
+msgid "No shadow — a flat card"
+msgstr ""
+
+msgid "A subtle shadow"
+msgstr ""
+
+msgid "The default shadow"
+msgstr ""
+
+msgid "A bolder, deeper shadow"
+msgstr ""
+
+msgid "Card width"
+msgstr ""
+
+msgid "Show stats"
+msgstr ""
+
+msgid "Show the Correct / Incorrect / Accuracy line below the deck"
+msgstr ""
+
+msgid "Show flip hint"
+msgstr ""
+
+msgid "Show the \"Flip\" hint in the corner of an unflipped card"
+msgstr ""
+
+msgid "Flip effect"
+msgstr ""
+
+msgid "Reveal"
+msgstr ""
+
+msgid "The back expands below the front"
+msgstr ""
+
+msgid "Fade"
+msgstr ""
+
+msgid "Same as Reveal, but the back fades in"
+msgstr ""
+
+msgid "The whole card rotates — the back replaces the front"
+msgstr ""
+
+msgid "Reset appearance"
+msgstr ""
+
+msgid "Reset the background, card shape, and display options"
+msgstr ""
+
 msgid "Slide type"
 msgstr ""
 
@@ -2399,6 +2471,12 @@ msgid "Chrome"
 msgstr ""
 
 msgid "Show the slide header bar"
+msgstr ""
+
+msgid "Show the header from the first slide"
+msgstr ""
+
+msgid "Hide the header on the first slide; show it from slide 2"
 msgstr ""
 
 msgid "Header text"
@@ -2449,6 +2527,12 @@ msgstr ""
 msgid "Roomier padding inside the slide stage"
 msgstr ""
 
+msgid "Title page"
+msgstr ""
+
+msgid "Margins for the title page. Page numbers and the progress bar stay hidden on it."
+msgstr ""
+
 msgid "Buttons"
 msgstr ""
 
@@ -2494,6 +2578,36 @@ msgstr ""
 msgid "Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block."
 msgstr ""
 
+msgid "Agent & session"
+msgstr ""
+
+msgid "Activity & history"
+msgstr ""
+
+msgid "Insert button"
+msgstr ""
+
+msgid "Reply block frame"
+msgstr ""
+
+msgid "Sent message"
+msgstr ""
+
+msgid "Reply text colors"
+msgstr ""
+
+msgid "Chat input box"
+msgstr ""
+
+msgid "Pop-up menus"
+msgstr ""
+
+msgid "Auto-reload & auto-save"
+msgstr ""
+
+msgid "Cell bar colors"
+msgstr ""
+
 msgid "AI agent"
 msgstr ""
 
@@ -2513,6 +2627,12 @@ msgid "Enter"
 msgstr ""
 
 msgid "Cmd/Ctrl + Enter"
+msgstr ""
+
+msgid "Queue messages while the agent is busy"
+msgstr ""
+
+msgid "Send a message while the agent is still working (or while one is already waiting) and it joins a queue above the input instead. Edit, remove, send immediately, or drag to reorder a queued message. Off by default."
 msgstr ""
 
 msgid "Activities after a turn"
@@ -2581,6 +2701,30 @@ msgstr ""
 msgid "Colors for bold and italic text in AI replies. Empty inherits the body color."
 msgstr ""
 
+msgid "Input box border color"
+msgstr ""
+
+msgid "Input box background color"
+msgstr ""
+
+msgid "Input box background opacity"
+msgstr ""
+
+msgid "Border and background color of the chat input box. Background opacity (10–100%) only fades the background — the border and what you type stay fully visible. Empty color keeps the theme default."
+msgstr ""
+
+msgid "Menu border color"
+msgstr ""
+
+msgid "Menu background color"
+msgstr ""
+
+msgid "Menu text color"
+msgstr ""
+
+msgid "Border, background, and text color of the pop-up menus above the chat input — the agent switcher and the @-mention file list. Set a text color here if the default reads too faint against a custom background. Empty keeps the theme default."
+msgstr ""
+
 msgid "Notebook auto-save"
 msgstr ""
 
@@ -2626,7 +2770,7 @@ msgstr ""
 msgid "Footer text"
 msgstr ""
 
-msgid "Tokens: {title} {chapter} {section} {subsection} {page} {total} {date}. Empty shows the deck title."
+msgid "Tokens: {title} {chapter} {section} {subsection} {page} {total} {date}. Leave all three empty to show the deck title on the left."
 msgstr ""
 
 msgid "Slide overview"
@@ -2644,6 +2788,12 @@ msgstr ""
 msgid "Show the slide footer bar"
 msgstr ""
 
+msgid "Show the footer from the first slide"
+msgstr ""
+
+msgid "Hide the footer on the first slide; show it from slide 2"
+msgstr ""
+
 msgid "Progress"
 msgstr ""
 
@@ -2651,9 +2801,6 @@ msgid "Show a progress bar for deck position"
 msgstr ""
 
 msgid "Drop shadow around the slide stage"
-msgstr ""
-
-msgid "Corner radius"
 msgstr ""
 
 msgid "Stage corner roundness (0px = sharp / Beamer-like)"

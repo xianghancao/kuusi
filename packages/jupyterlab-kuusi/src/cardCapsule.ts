@@ -1,6 +1,10 @@
 import type { Widget } from "@lumino/widgets";
 
-import { createCardDeckToolbar, createCardTypographyModel } from "./cardMenus";
+import {
+  createCardAppearanceToolbar,
+  createCardDeckToolbar,
+  createCardTypographyModel,
+} from "./cardMenus";
 import type { CardSettingsManager } from "./cardSettings";
 import { closeKuusiDropdownMenus } from "./formatToolbar";
 import { createKuusiTranslator } from "./kuusiI18n";
@@ -51,6 +55,12 @@ export const ensureKuusiCardChrome = (
         group: "appearance",
         order: 20,
         create: () => createCardDeckToolbar(widget.node, manager, t),
+      },
+      {
+        id: "card-appearance",
+        group: "appearance",
+        order: 25,
+        create: () => createCardAppearanceToolbar(widget.node, manager, t),
       },
       ...createTypographyCapsuleItems(widget.node, typography, t),
     ],

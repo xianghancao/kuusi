@@ -61,8 +61,7 @@ export const FORMAT_SHORTCUTS: ShortcutGuideEntry[] = [
 export const FORMAT_GUIDE_NOTES: ShortcutGuideEntry[] = [
   {
     keys: "Heading",
-    description:
-      "H1–H3 outline chrome or Body; nesting persists to depth 20 with Body style",
+    description: "H1–H6 outline headings or Body; Kuusi nests no deeper than Markdown's own 6 levels",
   },
   {
     keys: "Aa",

@@ -5,14 +5,15 @@ export type NotebookCell = {
 };
 
 /**
- * Deepest ATX / visual heading Kuusi paints as H1–H3.
- * Deeper outline levels (4…{@MAX_OUTLINE_DEPTH}) persist in metadata and
- * render with Body chrome.
+ * Deepest ATX / visual heading Kuusi paints as a real heading (H1–H6) —
+ * matching Markdown's own `#`…`######` ceiling. Equal to
+ * {@link MAX_OUTLINE_DEPTH}: Kuusi never nests deeper than Markdown itself
+ * can express, so every outline level always has a real `#` marker.
  */
-export const MAX_OUTLINE_HEADING_LEVEL = 3;
+export const MAX_OUTLINE_HEADING_LEVEL = 6;
 
-/** Deepest structural nesting Kuusi persists (metadata.outlineLevel / headingLevel). */
-export const MAX_OUTLINE_DEPTH = 20;
+/** Deepest structural nesting Kuusi allows (same ceiling as Markdown's `#`…`######`). */
+export const MAX_OUTLINE_DEPTH = 6;
 
 /** Visual heading for frames / ATX: H1–H3, else Body (`null`). */
 export const outlineVisualHeadingLevel = (
@@ -38,9 +39,8 @@ export type OutlineNode = {
   /** Index into notebook.cells, or null for the virtual root */
   cellIndex: number | null;
   /**
-   * Structural outline depth (1…{@MAX_OUTLINE_DEPTH}), or null for plain Body
-   * content that does not open a nesting frame. Levels above
-   * {@link MAX_OUTLINE_HEADING_LEVEL} still nest, but use Body styling.
+   * Structural outline depth (1…{@link MAX_OUTLINE_DEPTH}), or null for plain
+   * Body content that does not open a nesting frame.
    */
   headingLevel: number | null;
   title: string;

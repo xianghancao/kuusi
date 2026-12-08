@@ -325,8 +325,7 @@ export const getMetadataOutlineHeadingLevel = (
     return null;
   }
 
-  // Toolbar Heading control only exposes H1–H3; deeper levels show as Body.
-  return level <= MAX_OUTLINE_HEADING_LEVEL ? level : null;
+  return level;
 };
 
 const clearMetadataOutlineHeading = (cell: IMarkdownCellModel): void => {
@@ -353,27 +352,17 @@ export const applyHeadingInEditor = (
   cell: IMarkdownCellModel | null,
   level: number,
 ): void => {
-  const clamped = Math.min(6, Math.max(1, Math.round(level)));
+  const clamped = Math.min(
+    MAX_OUTLINE_HEADING_LEVEL,
+    Math.max(1, Math.round(level)),
+  );
 
   if (!cell) {
     applyHeading(editor, clamped);
     return;
   }
 
-  if (clamped <= MAX_OUTLINE_HEADING_LEVEL) {
-    applyOutlineHeading(editor, cell, clamped);
-    return;
-  }
-
-  clearMetadataOutlineHeading(cell);
-  applyHeading(editor, clamped);
-  const kuusi =
-    (cell.getMetadata("kuusi") as Record<string, unknown> | undefined) ?? {};
-
-  cell.setMetadata("kuusi", {
-    ...kuusi,
-    outlineLevel: Math.min(MAX_OUTLINE_DEPTH, clamped),
-  });
+  applyOutlineHeading(editor, cell, clamped);
 };
 
 /** Clear heading markers in source (Body text). */

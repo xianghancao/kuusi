@@ -14,6 +14,8 @@ if [[ ! -d packages/kuusi-kernel/dist ]]; then
   npm run build:extension
 fi
 
+kuusi_fix_core_meta_package_json
+
 npm run watch --workspace=kuusi-kernel &
 PIDS=($!)
 npm run watch --workspace=jupyterlab-kuusi &

@@ -38,9 +38,9 @@ const cellTitle = (cell: NotebookCell, cellIndex: number) => {
 };
 
 /**
- * Read structural outline depth (1…{@MAX_OUTLINE_DEPTH}) for a cell.
- * - ATX `#`…`######` map to levels 1–6 (4–6 nest but paint as Body).
- * - `metadata.kuusi.outlineLevel` or legacy `headingLevel` for 1–20.
+ * Read structural outline depth (1…{@link MAX_OUTLINE_DEPTH}) for a cell.
+ * - ATX `#`…`######` (the source of truth when present) map to levels 1–6.
+ * - `metadata.kuusi.outlineLevel` or legacy `headingLevel` otherwise.
  */
 export const resolveCellOutlineLevel = (
   cell: NotebookCell,
@@ -92,7 +92,7 @@ type OutlineFrame = {
  * Build a tree from notebook cells using outline depth.
  *
  * - Level 1 → mind-map roots under the virtual root
- * - Levels 2…{@MAX_OUTLINE_DEPTH} → nest under the nearest shallower frame
+ * - Levels 2…{@link MAX_OUTLINE_DEPTH} → nest under the nearest shallower frame
  * - Plain Body (no level) → hang under the current frame (no new frame)
  * - Content before the first level-1 node is skipped
  */
@@ -149,7 +149,7 @@ export const buildNotebookOutline = (cells: NotebookCell[]): OutlineNode => {
   return root;
 };
 
-/** True when a structural level should use H1–H3 chrome (not Body). */
+/** True when a structural level should use real heading chrome (not Body). */
 export const isVisualOutlineHeading = (level: number | null): boolean =>
   typeof level === "number" &&
   level >= 1 &&

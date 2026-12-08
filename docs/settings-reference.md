@@ -284,6 +284,10 @@ different on a machine with different settings.
 | `padding` | one of `compact`, `normal`, `loose` | `"normal"` | Slide padding — Preset padding inside the slide stage (sets both axes). |
 | `paddingX` | number, 0 to 96 | `32` | Slide horizontal padding — Left and right padding inside the slide stage, in px. |
 | `paddingY` | number, 0 to 96 | `32` | Slide vertical padding — Top and bottom padding inside the slide stage, in px. |
+| `titlePaddingTop` | number, 0 to 96 | `32` | Title page top margin — Top padding on the title page, in px. |
+| `titlePaddingRight` | number, 0 to 96 | `32` | Title page right margin — Right padding on the title page, in px. |
+| `titlePaddingBottom` | number, 0 to 96 | `32` | Title page bottom margin — Bottom padding on the title page, in px. |
+| `titlePaddingLeft` | number, 0 to 96 | `32` | Title page left margin — Left padding on the title page, in px. |
 | `contentAlign` | one of `top`, `center`, `bottom` | `"top"` | Content alignment — Vertical alignment of content inside the slide stage. |
 | `listDensity` | one of `compact`, `normal`, `loose` | `"normal"` | List density (deprecated) — Deprecated: use paragraphSpacing. Read once to seed paragraph spacing. |
 | `font` | one of `notebook`, `system-ui`, `arial`, `helvetica`, `segoe-ui`, `verdana`, `tahoma`, `trebuchet`, `georgia`, `times`, `palatino`, `garamond`, `cambria`, `songti`, `heiti`, `kaiti`, `fangsong` | `"notebook"` | Slides body font — Font family for slide body text. |
@@ -338,12 +342,16 @@ different on a machine with different settings.
 | `pageNumberAlign` | one of `left`, `center`, `right` | `"right"` | Slide page number alignment — Horizontal placement of the on-slide footer page number. |
 | `pageNumberStart` | one of `first`, `second` | `"first"` | Slide page number start — Number from the first slide, or skip the first and start on slide 2. |
 | `showHeader` | boolean | `true` | Show slide header — Show the Beamer-style header bar on the stage. |
+| `headerStart` | one of `first`, `second` | `"first"` | Slide header start — Show the header from the first slide, or skip the first and start on slide 2. |
 | `headerSource` | one of `h1`, `h2`, `h3`, `custom` | `"h1"` | Slide header source — Header text from a running H1/H2/H3, or a custom string. |
 | `headerCustomText` | string (empty = automatic) | `""` | Custom slide header — Header text when source is Custom. Empty hides the title. |
 | `headerHeight` | number, 20 to 80 | `32` | Slide header height — Height of the in-stage header bar in px. |
 | `headerFont` | string (empty = automatic) | `""` | Slide header font — Font of the header bar text; empty follows the slide font. |
 | `headerFontSize` | number, 8 to 32 | `13` | Slide header text size — Header text size in px. |
-| `footerText` | string (empty = automatic) | `""` | Slide footer text — Footer template with {title}, {chapter}, {section}, {subsection}, {page}, {total} and {date}. Empty shows the deck title. |
+| `footerText` | string (empty = automatic) | `""` | Slide footer text (deprecated) — Deprecated: migrated into footerLeftText. Kept so older settings still load. |
+| `footerLeftText` | string (empty = automatic) | `""` | Slide footer left text — Left footer template with {title}, {chapter}, {section}, {subsection}, {page}, {total} and {date}. |
+| `footerCenterText` | string (empty = automatic) | `""` | Slide footer center text — Center footer template with {title}, {chapter}, {section}, {subsection}, {page}, {total} and {date}. |
+| `footerRightText` | string (empty = automatic) | `""` | Slide footer right text — Right footer template with {title}, {chapter}, {section}, {subsection}, {page}, {total} and {date}. |
 | `footerFont` | string (empty = automatic) | `""` | Slide footer font — Font of the footer text and page number; empty follows the slide font. |
 | `footerFontSize` | number, 8 to 32 | `11` | Slide footer text size — Footer text size in px. |
 | `headerColor` | string (empty = automatic) | `""` | Slide header color — CSS hex color of the header bar, or empty to follow the accent color. |
@@ -358,6 +366,7 @@ different on a machine with different settings.
 | `progressOpacity` | number, 10 to 100 | `100` | Progress bar opacity — Progress bar opacity in percent. |
 | `progressShadow` | boolean | `false` | Progress bar glow — Soft glow under the progress bar. |
 | `showFooter` | boolean | `true` | Show footer bar — Show the Beamer-style footer strip on the stage. |
+| `footerStart` | one of `first`, `second` | `"first"` | Slide footer start — Show the footer from the first slide, or skip the first and start on slide 2. |
 | `showProgress` | boolean | `false` | Show progress bar — Show a thin progress bar along the bottom of the stage. |
 | `stageShadow` | boolean | `true` | Stage shadow — Cast a drop shadow under the slide stage. |
 | `stageRadius` | number, 0 to 24 | `10` | Stage corner radius — Corner radius of the slide stage in px (0 = sharp / Beamer-like, up to 24). |
@@ -374,6 +383,8 @@ different on a machine with different settings.
 | `tableHeaderRowAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Slides table header row alignment — Text alignment of the table header row; auto keeps the table style's own. |
 | `tableHeaderColumnAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Slides table header column alignment — Text alignment of the first column; auto keeps the table style's own. |
 | `tableColumnWidth` | one of `auto`, `equal` | `"auto"` | Slides table column width — Table column sizing: auto fits each column to its content, equal gives every column the same width. |
+| `tableWidth` | number, 40 to 100 | `100` | Slides table width — Overall table width as a percent of the slide content (40–100). |
+| `tableFontPercent` | number, 60 to 100 | `100` | Table text size — Table text size as a percentage of slide body text. |
 | `listStyle` | one of `compact`, `normal`, `relaxed` | `"normal"` | List style — Vertical density for unordered and ordered lists. |
 | `blockquoteWeight` | one of `light`, `normal`, `strong` | `"normal"` | Blockquote weight — Border and emphasis weight for blockquotes. |
 | `hrWeight` | one of `light`, `normal`, `strong` | `"normal"` | Divider weight — Stroke weight for horizontal rules. |
@@ -411,12 +422,22 @@ different on a machine with different settings.
 
 - **Settings id:** `jupyterlab-kuusi:card`
 - **User file:** `~/.jupyter/lab/user-settings/jupyterlab-kuusi/card.jupyterlab-settings`
-- **About:** Flashcard (Card) view settings — which heading level is a card's front, the deck order (sequential, shuffle, or priority), and the shared Text / Paragraph / Elements typography for the back of each card.
+- **About:** Flashcard (Card) view settings — which heading level is a card's front, the deck order, the desk background, the card's own border/shadow/radius/width, which bits of UI show, the flip effect, and the shared Text / Paragraph / Elements typography for the back of each card.
 
 | Setting | Values | Default | Description |
 |---|---|---|---|
 | `frontHeadingLevel` | one of `2`, `3` | `2` | Card front heading level — Which heading level (## or ###) starts a new card; its text is the front, the content under it is the back. |
 | `order` | one of `sequential`, `shuffle`, `priority` | `"sequential"` | Card order — Sequential (document order), Shuffle (random order), or Priority (cards you get wrong, or haven't seen in a while, more often). Never changes the source file. |
+| `background` | one of `theme`, `paper`, `newspaper`, `eye-care`, `ink`, `sepia`, `mist` | `"theme"` | Card desk background — Pane color behind the deck. |
+| `backgroundColor` | string (empty = automatic) | `""` | Card desk background color — Custom CSS color for the pane behind the deck; empty follows the preset above. |
+| `cardBorderColor` | string (empty = automatic) | `""` | Card border color — CSS color of the card's own border; empty follows the theme border color. |
+| `cardBorderWidth` | number, 0 to 4 | `1` | Card border width |
+| `cardRadius` | number, 0 to 32 | `12` | Card corner radius |
+| `cardShadow` | one of `none`, `light`, `normal`, `strong` | `"normal"` | Card shadow |
+| `cardWidth` | number, 400 to 900 | `640` | Card width — Maximum width of the deck, in px (400–900). |
+| `showStats` | boolean | `true` | Show stats line — Show the Correct / Incorrect / Accuracy line below the deck. |
+| `showFlipHint` | boolean | `true` | Show flip hint — Show the "Flip" hint in the corner of an unflipped card. |
+| `flipEffect` | one of `reveal`, `fade`, `flip3d` | `"reveal"` | Flip effect — Reveal: the back expands below the front. Fade: the same, cross-faded in. Flip: the whole card rotates, the back replacing the front. |
 | `imageScale` | number, 10 to 100 | `100` | Card image scale — Display size of images as a percentage of the size chosen by Card image width. |
 | `font` | one of `notebook`, `system-ui`, `arial`, `helvetica`, `segoe-ui`, `verdana`, `tahoma`, `trebuchet`, `georgia`, `times`, `palatino`, `garamond`, `cambria`, `songti`, `heiti`, `kaiti`, `fangsong` | `"arial"` | Card body font |
 | `fontSize` | ['number', 'string'] | `14` | Card body font size — Body size in points. Older named sizes (xs, sm, ...) are still read. |
@@ -667,11 +688,13 @@ different on a machine with different settings.
 | `cellBarEditColor` | string (empty = automatic) | `""` | Edit-mode cell bar color — CSS hex color of the bar beside the notebook cell being edited. Empty follows the command-mode bar color. |
 | `cellBorderColor` | string (empty = automatic) | `""` | Selected cell border color — CSS hex color of the border round the selected notebook cell. Empty keeps JupyterLab's own color. |
 | `enabledViews` | list of `article`, `book`, `mindmap`, `slides`, `card` | `["mindmap"]` | Enabled views — Views shown in the view menu. Article, Book, Slides and Card are off by default (still in testing); turn them on here. |
+| `splitViewOnOpen` | boolean | `true` | Open views beside the editor — Switching from Editor to a view (Article, Book, Mind Map, Slides) in the view menu splits the pane, with the view opening beside the editor. Turn this off to open the view as a plain tab next to the editor instead. The Launcher's "Kuusi" entry and "Toggle split editor and view" always split either way. |
 | `enableAiChat` | boolean | `false` | Kuusi AI Agent (experimental) — Show Kuusi AI Agent in the Launcher and command palette. Off by default (experimental): talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block. |
 | `aiAgent` | one of `claude`, `cursor`, `gemini`, `codex` | `"claude"` | Kuusi AI: default agent backend — Which ACP agent a new chat starts on. 'claude' → claude-agent-acp; 'cursor' → cursor-agent acp; 'gemini' → gemini --acp; 'codex' → codex-acp. Each agent must be installed and signed in. You can also switch per chat from the input-bar picker. |
 | `aiDefaultMode` | one of `default`, `plan`, `acceptEdits`, `auto`, `bypassPermissions` | `"default"` | Kuusi AI: default mode for new chats — Permission posture a new chat starts in. 'default' (Manual) asks before edits; 'plan' is read-only; 'acceptEdits' auto-writes. |
 | `aiSendMode` | one of `enter`, `modEnter`, `button` | `"button"` | Kuusi AI: how to send a message — Which keystroke sends the prompt from the chat input. 'enter' = Enter sends (Shift+Enter is a newline); 'modEnter' = Cmd/Ctrl+Enter sends (Enter is a newline); 'button' = only the Send button sends (Enter is a newline). Default is 'button'. |
 | `aiActivityCollapse` | one of `auto`, `expanded` | `"auto"` | Kuusi AI: collapse activities — Whether a finished turn's activities (thinking and tool calls) auto-collapse to a one-line 'Worked · N steps' summary. 'auto' (default) collapses them; 'expanded' keeps them open. |
+| `aiQueueMode` | boolean | `false` | Kuusi AI: queue mode — Send a message while the agent is still working (or while the queue already has one waiting) and it is queued instead of sent. Edit, remove, send immediately or drag to reorder the waiting messages above the input. Off by default. |
 | `autosaveInterval` | number, 10 to 60 | `30` | Notebook & Markdown auto-save interval (seconds) — How often Kuusi auto-saves your open notebook and Markdown files, in seconds (10–60). Backed by JupyterLab's single document autosave timer, so notebook and Markdown share this one value. A shorter interval loses less on a crash. Default 30. |
 | `aiAutosaveInterval` | number, 10 to 60 | `30` | AI chat auto-save interval (seconds) — How often Kuusi auto-saves the AI chat to its .agent file, in seconds (10–60). Independent of the notebook/Markdown interval. Default 30. |
 | `aiInsertButtonColor` | string (empty = automatic) | `""` | Kuusi AI: insert button color — CSS hex color of the [+] button that inserts an AI reply block into the active document. Empty keeps the neutral default. |
@@ -684,4 +707,10 @@ different on a machine with different settings.
 | `aiStrongColor` | string (empty = automatic) | `""` | Kuusi AI: bold text color — CSS hex color for bold (**strong**) text in AI reply blocks. Empty inherits the body color. |
 | `aiEmColor` | string (empty = automatic) | `""` | Kuusi AI: italic text color — CSS hex color for italic (*em*) text in AI reply blocks. Empty inherits the body color. |
 | `aiShowTimestamps` | boolean | `true` | Kuusi AI: show message timestamps — Show the date and time above each user message and AI reply in the chat. On by default. |
+| `aiInputBorderColor` | string (empty = automatic) | `""` | Kuusi AI: input box border color — CSS hex color of the chat input box's border. Empty keeps the theme border. |
+| `aiInputBackgroundColor` | string (empty = automatic) | `""` | Kuusi AI: input box background color — CSS hex color of the chat input box's background. Empty keeps the theme layout color. |
+| `aiInputBackgroundOpacity` | number, 10 to 100 | `100` | Kuusi AI: input box background opacity — Opacity of the chat input box's background in percent (10–100). The border and the text you type stay fully opaque. Default 100. |
+| `aiMenuBorderColor` | string (empty = automatic) | `""` | Kuusi AI: pop-up menu border color — CSS hex color of the border of the pop-up menus above the chat input (agent switcher, @-mention file list). Empty keeps the theme border. |
+| `aiMenuBackgroundColor` | string (empty = automatic) | `""` | Kuusi AI: pop-up menu background color — CSS hex color of the background of the pop-up menus above the chat input (agent switcher, @-mention file list). Empty keeps the theme layout color. |
+| `aiMenuTextColor` | string (empty = automatic) | `""` | Kuusi AI: pop-up menu text color — CSS hex color of the item text in the pop-up menus above the chat input (agent switcher, @-mention file list). Empty keeps the theme text color. |
 | `viewOrder` | list of `article`, `book`, `mindmap`, `slides`, `card` | `["article", "book", "mindmap", "slides", "card"]` | View button order — Left-to-right order of the Article / Book / Mind Map / Slides / Card buttons in the view menu. The first one opens by default. |

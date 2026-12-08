@@ -185,20 +185,64 @@ export const isPaneAutoZoomActive = (
   percent <= (host && resolveArticleStrip(host) ? STRIP_ZOOM_MAX : PANE_ZOOM_MAX);
 
 /**
+ * Below this, a ResizeObserver firing counts as cosmetic noise (a focus
+ * outline or active-pane border toggling on click, a sub-pixel reflow) rather
+ * than an actual pane resize — so it must not re-fit the zoom. A real sash
+ * drag or window resize moves far more than this in one step. The baseline
+ * only advances when a tick actually clears the threshold, so a slow drag
+ * still re-fits roughly every few px rather than needing one big jump.
+ */
+const RESIZE_NOISE_PX = 4;
+
+/**
  * Observe the desk and push zoom % while the current zoom stays in-band.
+ *
+ * A manual zoom step is a deliberate choice and must stick — not just
+ * through the next tick, but until the user actually resizes the pane again.
+ * Re-pagination or a scrollbar appearing/disappearing at the new scale can
+ * change the *content*'s (subject/viewport) size by far more than cosmetic
+ * noise, so the only trustworthy "please re-fit" signal is the `host` itself
+ * (the pane holding everything) changing size: that only happens from a real
+ * sash drag or window resize, never as a side effect of the zoom change.
  */
 export const bindPaneAutoZoom = (
   host: HTMLElement,
   getZoomPercent: () => number,
   setZoomPercent: (percent: number) => void,
-): { dispose: () => void; refresh: () => void } => {
+): { dispose: () => void; refresh: () => void; holdForManualZoom: () => void } => {
   let frame = 0;
+  let manual = false;
   const observed = new Set<Element>();
+  const baselineSize = new Map<Element, { width: number; height: number }>();
 
   const ro =
     typeof ResizeObserver !== "undefined"
-      ? new ResizeObserver(() => {
-          schedule();
+      ? new ResizeObserver((entries) => {
+          let moved = false;
+          let hostMoved = false;
+          for (const entry of entries) {
+            const { width, height } = entry.contentRect;
+            const baseline = baselineSize.get(entry.target);
+            if (
+              !baseline ||
+              Math.abs(width - baseline.width) >= RESIZE_NOISE_PX ||
+              Math.abs(height - baseline.height) >= RESIZE_NOISE_PX
+            ) {
+              baselineSize.set(entry.target, { width, height });
+              moved = true;
+              if (entry.target === host && baseline) {
+                hostMoved = true;
+              }
+            }
+          }
+          if (hostMoved) {
+            // The pane itself resized (sash drag / window resize): that is
+            // the one signal a manual zoom should yield to.
+            manual = false;
+          }
+          if (moved) {
+            schedule();
+          }
         })
       : null;
 
@@ -214,6 +258,7 @@ export const bindPaneAutoZoom = (
     frame = 0;
 
     if (
+      manual ||
       host.classList.contains("is-kuusi-playing") ||
       Boolean(host.closest(".is-kuusi-playing"))
     ) {
@@ -255,6 +300,13 @@ export const bindPaneAutoZoom = (
 
   return {
     refresh: schedule,
+    // A manual +/- step (or the keyboard/track equivalent) is an explicit
+    // choice; it must stick — including through the resize its own
+    // scrollbar or re-pagination can cause — until the user resizes the
+    // pane itself.
+    holdForManualZoom: () => {
+      manual = true;
+    },
     dispose: () => {
       if (frame) {
         cancelAnimationFrame(frame);

@@ -163,6 +163,33 @@ def set_session_id(working_dir: str | os.PathLike, session_id: str) -> None:
     mp.write_text(_dump(m), encoding="utf-8")
 
 
+def set_agent_id(working_dir: str | os.PathLike, agent_id: str) -> None:
+    """Record which ACP backend (claude/cursor/gemini/codex) this chat last used,
+    so a later open of the same `.agent` can default back to it instead of the
+    globally configured backend."""
+    wd = Path(working_dir)
+    mp = wd / _MANIFEST
+    m = read_manifest(wd) if mp.exists() else new_manifest()
+    if m.get("agent_id") == agent_id:
+        return
+    m["agent_id"] = agent_id
+    m["updated_at"] = time.time()
+    mp.write_text(_dump(m), encoding="utf-8")
+
+
+def set_model(working_dir: str | os.PathLike, model: str) -> None:
+    """Record the model config id last selected, so a later open can default back
+    to it instead of whatever the agent process starts with."""
+    wd = Path(working_dir)
+    mp = wd / _MANIFEST
+    m = read_manifest(wd) if mp.exists() else new_manifest()
+    if m.get("model") == model:
+        return
+    m["model"] = model
+    m["updated_at"] = time.time()
+    mp.write_text(_dump(m), encoding="utf-8")
+
+
 # --------------------------------------------------------------------------- #
 # pack / unpack / load
 # --------------------------------------------------------------------------- #
@@ -195,6 +222,20 @@ def pack(working_dir: str | os.PathLike, out_path: str | os.PathLike) -> None:
     finally:
         if os.path.exists(tmp):
             os.remove(tmp)
+
+
+def peek_manifest(agent_path: str | os.PathLike) -> dict:
+    """Read only the manifest from a packed `.agent` ZIP — no extract. Used to
+    show last-used-model/backend before the websocket even connects, so the
+    chat can open on the same agent it was last used with."""
+    with zipfile.ZipFile(agent_path, "r") as z:
+        names = set(n for n in z.namelist() if not n.endswith("/"))
+        if _MANIFEST not in names:
+            return {}
+        try:
+            return json.loads(z.read(_MANIFEST).decode("utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return {}
 
 
 def peek_conversation(agent_path: str | os.PathLike) -> list[dict]:

@@ -70,6 +70,59 @@ const resolveArticlePaperMetrics = (
 };
 const MIND_MAP_PADDING_PX = 40;
 const SLIDE_OUTPUT_WIDTH_PX = 1920;
+
+/** Canonical stage boxes — must match `slides.css` ratio rules. */
+const SLIDE_STAGE_SIZE_BY_RATIO: Record<
+  string,
+  { width: number; height: number }
+> = {
+  "16:9": { width: 960, height: 540 },
+  "4:3": { width: 960, height: 720 },
+  "1:1": { width: 720, height: 720 },
+};
+
+const slideDesignSize = (
+  stage: HTMLElement,
+): { width: number; height: number } => {
+  const host = stage.closest<HTMLElement>(".jp-KuusiMarkdownSlides");
+  const ratio = host?.getAttribute("data-kuusi-slides-ratio") || "16:9";
+  return SLIDE_STAGE_SIZE_BY_RATIO[ratio] ?? layoutSize(stage);
+};
+
+/** Snapshot camera zoom to 1 so PDF pages match the design stage box. */
+const withSlideDesignZoom = async <T>(
+  stage: HTMLElement,
+  run: () => Promise<T>,
+): Promise<T> => {
+  const host =
+    stage.closest<HTMLElement>(".jp-KuusiMarkdownSlides") ?? stage;
+  const keys = ["--kuusi-render-zoom", "--kuusi-slides-play-scale"] as const;
+  const saved = keys.map((key) => ({
+    host: host.style.getPropertyValue(key),
+    stage: stage.style.getPropertyValue(key),
+  }));
+  keys.forEach((key) => {
+    host.style.setProperty(key, "1");
+    stage.style.setProperty(key, "1");
+  });
+  try {
+    await nextFrame();
+    return await run();
+  } finally {
+    keys.forEach((key, i) => {
+      if (saved[i].host) {
+        host.style.setProperty(key, saved[i].host);
+      } else {
+        host.style.removeProperty(key);
+      }
+      if (saved[i].stage) {
+        stage.style.setProperty(key, saved[i].stage);
+      } else {
+        stage.style.removeProperty(key);
+      }
+    });
+  }
+};
 const TRANSPARENT_PIXEL =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
@@ -778,20 +831,24 @@ const slidesTarget = (
     region: Region;
   }> => {
     const stage = viewer.stageNode;
-    await nextFrame();
-    await waitForImages(stage);
-    const size = layoutSize(stage);
-    const region = { x: 0, y: 0, ...size };
-    const canvas = await captureRegion(
-      {
-        node: stage,
-        ...size,
-        background: opaqueBackground(stage),
-        minOutputWidth: SLIDE_OUTPUT_WIDTH_PX,
-      },
-      region,
-    );
-    return { canvas, region };
+    return withSlideDesignZoom(stage, async () => {
+      await nextFrame();
+      await waitForImages(stage);
+      // PDF / image pages use the canonical stage box (16:9 → 960×540, …),
+      // not the zoomed on-screen rect, so landscape pages match the view.
+      const size = slideDesignSize(stage);
+      const region = { x: 0, y: 0, ...size };
+      const canvas = await captureRegion(
+        {
+          node: stage,
+          ...size,
+          background: opaqueBackground(stage),
+          minOutputWidth: SLIDE_OUTPUT_WIDTH_PX,
+        },
+        region,
+      );
+      return { canvas, region };
+    });
   };
 
   return {
@@ -805,9 +862,10 @@ const slidesTarget = (
       await viewer.forEachRenderedSlide(async (index, count) => {
         progress(index + 1, count);
         const { canvas, region } = await captureStage();
+        const page = fitPageToPdf(region.width, region.height);
         visit(canvas, {
           region,
-          ...fitPageToPdf(region.width, region.height),
+          ...page,
           top: 0,
         });
       });

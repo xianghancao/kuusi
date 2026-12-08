@@ -17,8 +17,11 @@ from agent_bundle import (  # type: ignore[import-not-found]
     new_manifest,
     pack,
     peek_conversation,
+    peek_manifest,
     read_manifest,
+    set_agent_id,
     set_environment,
+    set_model,
     set_session_id,
     unpack,
     write_artifact,
@@ -141,6 +144,34 @@ def test_set_session_id_records_resumable_id_through_pack() -> None:
         wd2 = Path(d) / "wd2"
         unpack(agent, wd2)
         assert read_manifest(wd2)["agent_session_id"] == "sess-REAL"
+
+
+def test_set_agent_id_and_model_survive_peek_manifest() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        wd = Path(d) / "wd"
+        init_working_dir(wd, manifest=new_manifest(title="Chat"))
+        assert read_manifest(wd).get("agent_id") is None
+        assert read_manifest(wd).get("model") is None
+        set_agent_id(wd, "cursor")
+        set_model(wd, "gpt-5-high")
+        m = read_manifest(wd)
+        assert m["agent_id"] == "cursor"
+        assert m["model"] == "gpt-5-high"
+        agent = str(Path(d) / "chat.agent")
+        pack(wd, agent)
+        # peek_manifest reads the packed ZIP directly, without a full unpack —
+        # this is what the pre-connect "last used backend/model" lookup calls.
+        peeked = peek_manifest(agent)
+        assert peeked["agent_id"] == "cursor"
+        assert peeked["model"] == "gpt-5-high"
+
+
+def test_peek_manifest_on_bundle_without_one_is_empty() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        agent = Path(d) / "empty.agent"
+        with zipfile.ZipFile(agent, "w") as z:
+            z.writestr("conversation.json", "{}")
+        assert peek_manifest(agent) == {}
 
 
 if __name__ == "__main__":

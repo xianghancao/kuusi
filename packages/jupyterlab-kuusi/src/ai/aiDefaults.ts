@@ -27,6 +27,10 @@ export interface AiDefaults {
    * the AI chat's own autosave, independent of the notebook/Markdown docmanager
    * autosave interval. */
   aiAutosaveInterval: number;
+  /** When on, a prompt sent while the agent is still working (or while a queue
+   * is already waiting) is queued instead of sent — edit, remove, reorder or
+   * send it immediately from the queue list above the input. Off by default. */
+  queueMode: boolean;
 }
 
 export const AUTOSAVE_MIN = 10;
@@ -42,6 +46,7 @@ let defaults: AiDefaults = {
   sendMode: "button",
   activityCollapse: "auto",
   aiAutosaveInterval: AUTOSAVE_DEFAULT,
+  queueMode: false,
 };
 
 export const getAiDefaults = (): AiDefaults => defaults;
@@ -60,12 +65,15 @@ export const normalizeAutosaveInterval = (raw: unknown): number => {
   return Math.min(AUTOSAVE_MAX, Math.max(AUTOSAVE_MIN, Math.round(n)));
 };
 
+const normalizeQueueMode = (raw: unknown): boolean => raw === true;
+
 export const setAiDefaults = (raw: {
   agent?: unknown;
   mode?: unknown;
   sendMode?: unknown;
   activityCollapse?: unknown;
   aiAutosaveInterval?: unknown;
+  queueMode?: unknown;
 }): void => {
   defaults = {
     agent: isKnownBackend(raw.agent) ? raw.agent : DEFAULT_AI_BACKEND,
@@ -73,5 +81,6 @@ export const setAiDefaults = (raw: {
     sendMode: normalizeSendMode(raw.sendMode),
     activityCollapse: normalizeActivityCollapse(raw.activityCollapse),
     aiAutosaveInterval: normalizeAutosaveInterval(raw.aiAutosaveInterval),
+    queueMode: normalizeQueueMode(raw.queueMode),
   };
 };

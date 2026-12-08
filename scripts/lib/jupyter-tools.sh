@@ -79,6 +79,22 @@ kuusi_require_commands() {
   fi
 }
 
+kuusi_fix_core_meta_package_json() {
+  # @jupyterlab/builder reads a `package.json` in its `--core-path` dir for
+  # JupyterLab's core singleton/dependency data, but newer jupyter_builder
+  # (jupyterlab >=4.6) only ever hands it @jupyterlab/core-meta's directory,
+  # whose own npm package.json (metadata, not core data) already exists there
+  # — so jupyter_builder's copy-if-missing step silently keeps the wrong file
+  # and the build fails with "Cannot read properties of undefined (reading
+  # 'singletonPackages')". No @jupyterlab/builder release understands the
+  # newer --core-package-file flag yet (only 4.6.0-alpha.* on npm), so until
+  # one ships, overwrite the npm metadata with the real core data ourselves.
+  local core_meta_dir="node_modules/@jupyterlab/core-meta"
+  if [[ -f "$core_meta_dir/core.package.json" ]]; then
+    cp "$core_meta_dir/core.package.json" "$core_meta_dir/package.json"
+  fi
+}
+
 kuusi_remove_stale_labextension_symlink() {
   local python="$1"
   local prefix labext_dir

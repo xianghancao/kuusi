@@ -44,6 +44,15 @@
   "Move right": [
     "右移"
   ],
+  "View switching": [
+    "视图切换"
+  ],
+  "Open views beside the editor": [
+    "在编辑器旁打开视图"
+  ],
+  "Switching to a view (Article, Book, Mind Map, Slides) splits the pane, with the view opening beside the editor. Off opens the view as a plain tab next to the editor instead. The Launcher's “Kuusi” entry and “Toggle split editor and view” always split either way.": [
+    "切换到某个视图（文章、书籍、思维导图、幻灯片）时会拆分面板，视图在编辑器旁打开。关闭后，视图会作为编辑器旁边的普通标签页打开，不再拆分。启动器里的“Kuusi”入口和“切换分屏编辑器与视图”命令始终会拆分，不受此开关影响。"
+  ],
   "Notebooks (.ipynb)": [
     "笔记本 (.ipynb)"
   ],
@@ -620,6 +629,12 @@
   "Every column gets the same width": [
     "所有列宽度相同"
   ],
+  "Table width": [
+    "表格宽度"
+  ],
+  "Overall table width as a percent of the content column": [
+    "表格整体宽度，相对内容栏的百分比"
+  ],
   "Auto": [
     "自动"
   ],
@@ -779,8 +794,8 @@
   "Formatting is available for markdown cells only": [
     "仅 Markdown 单元格可设置格式"
   ],
-  "H1–H3 outline chrome or Body; nesting persists to depth 20 with Body style": [
-    "H1–H3 为大纲外观，或使用正文；嵌套可到 20 层，更深层级用正文样式"
+  "H1–H6 outline headings or Body; Kuusi nests no deeper than Markdown's own 6 levels": [
+    "H1–H6 均为大纲标题，或使用正文；Kuusi 的嵌套深度不超过 Markdown 自身的 6 级上限"
   ],
   "Formatting notes": [
     "格式说明"
@@ -791,8 +806,8 @@
   "Guide": [
     "指南"
   ],
-  "Outline heading H1–H3 or Body (nesting to depth 20; deeper levels use Body style)": [
-    "大纲标题 H1–H3 或正文（嵌套到 20 层；更深层级用正文样式）"
+  "Outline heading H1–H6 or Body": [
+    "大纲标题 H1–H6 或正文"
   ],
   "Keyboard shortcuts": [
     "键盘快捷键"
@@ -2288,6 +2303,63 @@
   "Accuracy": [
     "正确率"
   ],
+  "Shape": [
+    "形状"
+  ],
+  "Corner radius": [
+    "圆角"
+  ],
+  "No shadow — a flat card": [
+    "无阴影——扁平卡片"
+  ],
+  "A subtle shadow": [
+    "轻微阴影"
+  ],
+  "The default shadow": [
+    "默认阴影"
+  ],
+  "A bolder, deeper shadow": [
+    "更明显、更深的阴影"
+  ],
+  "Card width": [
+    "卡片宽度"
+  ],
+  "Show stats": [
+    "显示统计"
+  ],
+  "Show the Correct / Incorrect / Accuracy line below the deck": [
+    "在卡组下方显示正确/错误/正确率这一行"
+  ],
+  "Show flip hint": [
+    "显示翻面提示"
+  ],
+  "Show the \"Flip\" hint in the corner of an unflipped card": [
+    "在未翻面的卡片角上显示“翻面”提示"
+  ],
+  "Flip effect": [
+    "翻面效果"
+  ],
+  "Reveal": [
+    "展开"
+  ],
+  "The back expands below the front": [
+    "背面在正面下方展开"
+  ],
+  "Fade": [
+    "淡入"
+  ],
+  "Same as Reveal, but the back fades in": [
+    "与“展开”相同，但背面是淡入显示的"
+  ],
+  "The whole card rotates — the back replaces the front": [
+    "整张卡片旋转——背面取代正面"
+  ],
+  "Reset appearance": [
+    "重置外观"
+  ],
+  "Reset the background, card shape, and display options": [
+    "重置背景、卡片形状和显示选项"
+  ],
   "Slide type": [
     "幻灯片类型"
   ],
@@ -2299,6 +2371,12 @@
   ],
   "Show the slide header bar": [
     "显示幻灯片顶栏"
+  ],
+  "Show the header from the first slide": [
+    "从第 1 页开始显示页眉"
+  ],
+  "Hide the header on the first slide; show it from slide 2": [
+    "第 1 页不显示页眉，从第 2 页起显示"
   ],
   "Header text": [
     "页眉文字"
@@ -2348,6 +2426,12 @@
   "Roomier padding inside the slide stage": [
     "舞台内边距更宽"
   ],
+  "Title page": [
+    "首页"
+  ],
+  "Margins for the title page. Page numbers and the progress bar stay hidden on it.": [
+    "调整首页上下左右页边距。首页不显示页码和进度条。"
+  ],
   "Buttons": [
     "按钮"
   ],
@@ -2393,6 +2477,36 @@
   "Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block.": [
     "在启动器和命令面板中显示 Kuusi AI Agent。通过 ACP 与 Claude、Cursor、Gemini 或 Codex 对话，并按块将回复插入文档。"
   ],
+  "Agent & session": [
+    "代理与会话"
+  ],
+  "Activity & history": [
+    "活动与历史记录"
+  ],
+  "Insert button": [
+    "插入按钮"
+  ],
+  "Reply block frame": [
+    "回复块外框"
+  ],
+  "Sent message": [
+    "发送的消息"
+  ],
+  "Reply text colors": [
+    "回复文字颜色"
+  ],
+  "Chat input box": [
+    "聊天输入框"
+  ],
+  "Pop-up menus": [
+    "弹出菜单"
+  ],
+  "Auto-reload & auto-save": [
+    "自动重载与自动保存"
+  ],
+  "Cell bar colors": [
+    "单元格侧栏颜色"
+  ],
   "AI agent": [
     "AI 代理"
   ],
@@ -2413,6 +2527,12 @@
   ],
   "Cmd/Ctrl + Enter": [
     "Cmd/Ctrl + Enter"
+  ],
+  "Queue messages while the agent is busy": [
+    "代理繁忙时将消息排队"
+  ],
+  "Send a message while the agent is still working (or while one is already waiting) and it joins a queue above the input instead. Edit, remove, send immediately, or drag to reorder a queued message. Off by default.": [
+    "在代理仍在处理上一个任务时（或已有消息在等待时）发送消息，它会加入输入框上方的队列，而不是立即发出。可以编辑、删除、立即发送某条排队消息，或拖拽调整顺序。默认关闭。"
   ],
   "Activities after a turn": [
     "回合结束后的执行过程"
@@ -2480,6 +2600,30 @@
   "Colors for bold and italic text in AI replies. Empty inherits the body color.": [
     "AI 回复中加粗与斜体文字的颜色。留空则继承正文颜色。"
   ],
+  "Input box border color": [
+    "输入框边框颜色"
+  ],
+  "Input box background color": [
+    "输入框背景颜色"
+  ],
+  "Input box background opacity": [
+    "输入框背景透明度"
+  ],
+  "Border and background color of the chat input box. Background opacity (10–100%) only fades the background — the border and what you type stay fully visible. Empty color keeps the theme default.": [
+    "聊天输入框的边框和背景颜色。背景透明度（10–100%）只影响背景——边框和你输入的文字始终保持清晰可见。颜色留空则使用主题默认值。"
+  ],
+  "Menu border color": [
+    "菜单边框颜色"
+  ],
+  "Menu background color": [
+    "菜单背景颜色"
+  ],
+  "Menu text color": [
+    "菜单文字颜色"
+  ],
+  "Border, background, and text color of the pop-up menus above the chat input — the agent switcher and the @-mention file list. Set a text color here if the default reads too faint against a custom background. Empty keeps the theme default.": [
+    "聊天输入框上方弹出菜单（代理切换器、@ 提及文件列表）的边框、背景和文字颜色。如果默认颜色在自定义背景下显得太浅不易看清，可在此设置文字颜色。留空则使用主题默认值。"
+  ],
   "Notebook auto-save": [
     "Notebook 自动保存"
   ],
@@ -2525,8 +2669,8 @@
   "Footer text": [
     "页脚文字"
   ],
-  "Tokens: {title} {chapter} {section} {subsection} {page} {total} {date}. Empty shows the deck title.": [
-    "可用变量：{title} {chapter} {section} {subsection} {page} {total} {date}。留空则显示文档标题。"
+  "Tokens: {title} {chapter} {section} {subsection} {page} {total} {date}. Leave all three empty to show the deck title on the left.": [
+    "可用变量：{title} {chapter} {section} {subsection} {page} {total} {date}。三个位置都留空时，左侧显示文档标题。"
   ],
   "Slide overview": [
     "幻灯片总览"
@@ -2543,6 +2687,12 @@
   "Show the slide footer bar": [
     "显示幻灯片页脚栏"
   ],
+  "Show the footer from the first slide": [
+    "从第 1 页开始显示页脚"
+  ],
+  "Hide the footer on the first slide; show it from slide 2": [
+    "第 1 页不显示页脚，从第 2 页起显示"
+  ],
   "Progress": [
     "进度"
   ],
@@ -2551,9 +2701,6 @@
   ],
   "Drop shadow around the slide stage": [
     "舞台周围投下阴影"
-  ],
-  "Corner radius": [
-    "圆角"
   ],
   "Stage corner roundness (0px = sharp / Beamer-like)": [
     "舞台圆角（0px = 尖角 / Beamer 风格）"
@@ -2614,6 +2761,12 @@
   ],
   "Show the number of mind map nodes in the bottom-right corner": [
     "在右下角显示思维导图节点数量"
+  ],
+  "H1–H3 outline chrome or Body; nesting persists to depth 20 with Body style": [
+    "H1–H3 为大纲外观，或使用正文；嵌套可到 20 层，更深层级用正文样式"
+  ],
+  "Outline heading H1–H3 or Body (nesting to depth 20; deeper levels use Body style)": [
+    "大纲标题 H1–H3 或正文（嵌套到 20 层；更深层级用正文样式）"
   ],
   "Fit content": [
     "适应内容"
@@ -2704,6 +2857,9 @@
   ],
   "Open this notebook beside Kuusi (left: notebook, right: mind map)": [
     "在 Kuusi 旁打开此笔记本（左：笔记本，右：思维导图）"
+  ],
+  "Tokens: {title} {chapter} {section} {subsection} {page} {total} {date}. Empty shows the deck title.": [
+    "可用变量：{title} {chapter} {section} {subsection} {page} {total} {date}。留空则显示文档标题。"
   ],
   "Close the second pane": [
     "关闭分屏"

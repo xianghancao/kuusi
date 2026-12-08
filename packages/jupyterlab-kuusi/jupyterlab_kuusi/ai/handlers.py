@@ -24,6 +24,7 @@ from jupyter_server.base.handlers import JupyterHandler
 from jupyter_server.base.websocket import WebSocketMixin
 from tornado.websocket import WebSocketHandler
 
+from .agent_bundle import peek_manifest
 from .chat_session import ChatSession
 
 # Allowlisted ACP agent backends. The frontend sends only a backend *id* (e.g.
@@ -66,6 +67,7 @@ class KuusiAiChatHandler(WebSocketMixin, WebSocketHandler, JupyterHandler):
             agent_path=agent_path,
             executable=executable,
             title=self.get_query_argument("title", default="Untitled"),
+            agent_id=agent_id,
         )
         self._ready = asyncio.ensure_future(self._session.start())
         self.log.info("Kuusi AI chat session opened (cwd=%s, agent=%s, backend=%s)",
@@ -93,3 +95,30 @@ class KuusiAiChatHandler(WebSocketMixin, WebSocketHandler, JupyterHandler):
         session = getattr(self, "_session", None)
         if session is not None:
             asyncio.ensure_future(session.close())
+
+
+class KuusiAiManifestHandler(JupyterHandler):
+    """Peek a `.agent` file's manifest before the websocket connects, so the
+    frontend can open on the same backend/model this chat last used instead of
+    the globally configured default. Read-only; never spawns an agent."""
+
+    async def get(self) -> None:
+        root = getattr(self.contents_manager, "root_dir", None) or os.getcwd()
+        agent_path = self.get_query_argument("agent", default=None)
+        if not agent_path:
+            self.set_status(400)
+            self.finish(json.dumps({"error": "missing 'agent' query argument"}))
+            return
+        if not os.path.isabs(agent_path):
+            agent_path = os.path.join(root, agent_path)
+        if not os.path.isfile(agent_path):
+            self.finish(json.dumps({}))
+            return
+        try:
+            manifest = peek_manifest(agent_path)
+        except Exception:  # noqa: BLE001 — a bad/partial zip must not 500 the open
+            manifest = {}
+        self.finish(json.dumps({
+            "agent_id": manifest.get("agent_id"),
+            "model": manifest.get("model"),
+        }))

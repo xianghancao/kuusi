@@ -1,5 +1,5 @@
 import type { DocumentRegistry } from "@jupyterlab/docregistry";
-import type { PartialJSONValue } from "@lumino/coreutils";
+import type { PartialJSONObject } from "@lumino/coreutils";
 import { NotebookModel, type INotebookModel } from "@jupyterlab/notebook";
 import {
   cellsToMarkdownDocument,
@@ -22,23 +22,93 @@ export const writeTextModelSource = (model: TextModel, markdown: string): void =
   model.sharedModel.setSource(markdown);
 };
 
-/** Load `.md` source into an in-memory notebook used by the mind map canvas. */
+type MindMapCellSnapshot = {
+  source: string;
+  metadata: Record<string, unknown>;
+};
+
+/** Deterministic (key-order independent) JSON so metadata equality survives Y.Map iteration order. */
+const stableStringify = (value: unknown): string => {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(stableStringify).join(",")}]`;
+  }
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).sort();
+  return `{${keys.map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`).join(",")}}`;
+};
+
+const cellsMatch = (a: MindMapCellSnapshot, b: MindMapCellSnapshot): boolean =>
+  a.source === b.source && stableStringify(a.metadata) === stableStringify(b.metadata);
+
+/**
+ * Load `.md` source into an in-memory notebook used by the mind map canvas.
+ *
+ * Diffs against the notebook's current cells and only deletes/inserts the
+ * changed range, instead of replacing every cell via `fromJSON()`: a full
+ * reset gives every surviving cell a new model id, which misses the mind
+ * map's per-cell dimension cache and forces every node's cell widget to be
+ * torn down and rebuilt — visible as the whole canvas flashing on each edit.
+ */
 export const loadMarkdownIntoNotebookModel = (
   markdown: string,
   notebookModel: INotebookModel,
 ): void => {
-  const cells = markdownDocumentToCells(markdown).map((cell) => ({
-    cell_type: "markdown" as const,
-    metadata: cell.metadata ?? {},
+  const nextCells: MindMapCellSnapshot[] = markdownDocumentToCells(markdown).map((cell) => ({
     source: joinSource(cell.source),
+    metadata: cell.metadata ?? {},
   }));
 
-  notebookModel.fromJSON({
-    cells,
-    metadata: {},
-    nbformat: 4,
-    nbformat_minor: 5,
-  } as PartialJSONValue);
+  const shared = notebookModel.sharedModel;
+  const prevCells = shared.cells;
+  const prevSnapshot = (index: number): MindMapCellSnapshot => ({
+    source: prevCells[index].getSource(),
+    metadata: (prevCells[index].getMetadata() ?? {}) as Record<string, unknown>,
+  });
+
+  const maxCommon = Math.min(prevCells.length, nextCells.length);
+
+  let prefix = 0;
+  while (prefix < maxCommon && cellsMatch(prevSnapshot(prefix), nextCells[prefix])) {
+    prefix += 1;
+  }
+
+  let suffix = 0;
+  const maxSuffix = maxCommon - prefix;
+  while (
+    suffix < maxSuffix &&
+    cellsMatch(
+      prevSnapshot(prevCells.length - 1 - suffix),
+      nextCells[nextCells.length - 1 - suffix],
+    )
+  ) {
+    suffix += 1;
+  }
+
+  const deleteFrom = prefix;
+  const deleteTo = prevCells.length - suffix;
+  const insertedCells = nextCells
+    .slice(prefix, nextCells.length - suffix)
+    .map((cell) => ({
+      cell_type: "markdown" as const,
+      metadata: cell.metadata as PartialJSONObject,
+      source: cell.source,
+    }));
+
+  if (deleteTo === deleteFrom && insertedCells.length === 0) {
+    return;
+  }
+
+  shared.transact(() => {
+    if (deleteTo > deleteFrom) {
+      shared.deleteCellRange(deleteFrom, deleteTo);
+    }
+    if (insertedCells.length > 0) {
+      shared.insertCells(deleteFrom, insertedCells);
+    }
+  });
 };
 
 /** Write the current mind map notebook back to markdown text. */

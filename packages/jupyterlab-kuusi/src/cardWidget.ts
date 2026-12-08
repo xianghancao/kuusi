@@ -26,6 +26,7 @@ import {
 import { ensureKuusiCardChrome } from "./cardCapsule";
 import {
   applyCardAppearance,
+  applyCardChrome,
   CardSettingsManager,
   type CardSettings,
 } from "./cardSettings";
@@ -86,6 +87,11 @@ export class CardViewer extends Widget {
   private readonly _deck: HTMLElement;
 
   private readonly _stage: HTMLElement;
+
+  /** Rotates as a whole for the "flip3d" effect; a plain passthrough wrapper
+   * for "reveal"/"fade" (see cards.css, keyed off `data-kuusi-card-flip-effect`
+   * on the `CardViewer` root). */
+  private readonly _flipInner: HTMLElement;
 
   private readonly _front: HTMLElement;
 
@@ -178,7 +184,11 @@ export class CardViewer extends Widget {
     this._flipHint.textContent = t.cardFlip();
     this._flipHint.setAttribute("aria-hidden", "true");
 
-    this._stage.append(this._front, this._back, this._flipHint);
+    this._flipInner = document.createElement("div");
+    this._flipInner.className = "jp-KuusiCard-flipInner";
+    this._flipInner.append(this._front, this._back);
+
+    this._stage.append(this._flipInner, this._flipHint);
 
     this._actions = document.createElement("div");
     this._actions.className = "jp-KuusiCard-actions";
@@ -230,8 +240,10 @@ export class CardViewer extends Widget {
     this.node.append(this._deck, this._nav, this._statsEl);
 
     applyCardAppearance(this._back, this._settings.settings);
+    applyCardChrome(this.node, this._settings.settings);
     const typographyConn = this._settings.changed.connect((settings) => {
       applyCardAppearance(this._back, settings);
+      applyCardChrome(this.node, settings);
     });
     this.disposed.connect(() => typographyConn.disconnect());
 
