@@ -1,6 +1,6 @@
 # Kuusi
 
-*Kuusi* (Finnish for spruce) — Jupyter-native **Article**, **Slides**, and **Mind Map** for `.ipynb` and `.md`. The mind map rearranges cells on a spatial canvas by heading hierarchy, using **Jupyter's own cell renderers** (CodeCell / MarkdownCell — not a custom rich-text editor). PyPI **0.2.x** still ships **core** (Mind Map); the views below are in this source tree.
+*Kuusi* (Finnish for spruce) — Jupyter-native **Article**, **Slides**, and **Mind Map** for `.ipynb` and `.md` (plus experimental **Book** and **Card** views). The mind map rearranges cells on a spatial canvas by heading hierarchy, using **Jupyter's own cell renderers** (CodeCell / MarkdownCell — not a custom rich-text editor).
 
   
 <p align="center">
@@ -19,31 +19,25 @@
   <img src="docs/assets/0.2.6/kuusi-launcher-core.png" alt="Kuusi Launcher (core tier)" width="720"/>
 </p>
 
-<p align="center"><em>Launcher → Kuusi on 0.2.6 PyPI (Mind Map + Settings). Current source shows Notebook, Markdown and Settings (plus an experimental AI Agent tile when enabled in settings).</em></p>
+<p align="center"><em>Launcher → Kuusi on 0.2.6 PyPI (Mind Map + Settings, the core-tier tiles of that release). From 0.3.0, the same spot shows Notebook and Markdown (each opens in the default Kuusi view) and Settings, plus an experimental AI Agent tile when enabled in settings.</em></p>
 
 ## Version
 
 | Component | Version |
 |-----------|---------|
-| **Kuusi** | `0.2.9` |
-| `kuusi-kernel` | `0.2.9` |
-| `jupyterlab-kuusi` | `0.2.9` |
+| **Kuusi** | `0.3.0` |
+| `kuusi-kernel` | `0.3.0` |
+| `jupyterlab-kuusi` | `0.3.0` |
 
 See [CHANGELOG.md](./CHANGELOG.md) for release notes.
 
-## What’s in 0.2.x (core tier)
+## Release tiers
 
-`pip install jupyterlab-kuusi` at **0.2.x** turns on **core** features only:
+From **0.3.0**, `pip install jupyterlab-kuusi` turns on the **full** tier for everyone: Article, Book, Mind Map, Slides, and Card all register, plus export and Markdown preview (Article/Slides/Mind Map are enabled by default in the view switcher; Book/Card are experimental and opt-in — see [Views](#views-article-book-mind-map-slides-card)). Live PDF, Image hub, TeX compile, Voice, transfer-speed monitor, and ZIP live outside Kuusi in `~/Documents/GoogleDrive/Life_OS/academic-toolkit/`.
 
-| Active on core | Description |
-|----------------|-------------|
-| **Mind Map** | Open `.ipynb` files in the Kuusi canvas (**Open With → Kuusi Mind Map**, or toolbar **Kuusi** on the 0.2.6 wheel). |
-| **Launcher → Kuusi** | **0.2.6 wheel:** Mind Map (new notebook) and Settings. **Current source:** Notebook and Markdown (each creates a file and opens it in the default Kuusi view), plus Settings — and an experimental **AI Agent** tile when `enableAiChat` is turned on in Kuusi settings (off by default). Settings: version, PyPI update check, an upgrade guide, community links, repository, about, and default openers. |
-| **Page header (row 2)** | Left **mind map icon** opens the **keyboard shortcuts** guide; appearance and format toolbars behave as in earlier 0.2 releases. |
+**Still on 0.2.x?** That release registered **core** only (Mind Map, plus Settings in the Launcher's Kuusi tiles) — the View stack was bundled in the wheel but did not activate. `pip install -U jupyterlab-kuusi` to move to full tier.
 
-The same wheel also **bundles** Article / Slides views, export, and Markdown preview. Those plugins **do not register** on PyPI **0.2.x** until **0.3.0** (full tier). The **source tree already has them** — use the override below. Live PDF, Image hub, TeX compile, Voice, transfer-speed monitor, and ZIP live outside Kuusi in `~/Documents/GoogleDrive/Life_OS/academic-toolkit/`.
-
-**Maintainers / QA (full tier locally):** in the browser console, run `localStorage.setItem('jupyterlab-kuusi:release-tier-override', 'full')` and reload JupyterLab. Remove the key or set `'core'` to return to PyPI behavior.
+**Maintainers / QA (force a tier locally):** in the browser console, run `localStorage.setItem('jupyterlab-kuusi:release-tier-override', 'core')` (or `'full'`) and reload JupyterLab. Remove the key to go back to the installed version's own tier.
 
 ## Links
 * Feedback: [Discourse](https://discourse.jupyter.org/t/kuusi-jupyterlab-notebook-mind-map-feedback-welcome/38802) 
@@ -54,7 +48,7 @@ The same wheel also **bundles** Article / Slides views, export, and Markdown pre
 
 ## Features
 
-- **Kuusi View** — editor plus a render pane for `.ipynb` and `.md`: **Article**, **Slides**, and **Mind Map** are on by default (full tier / source); **Book** and **Card** are also in the switcher but off by default (experimental — enable them in Settings)
+- **Kuusi View** — editor plus a render pane for `.ipynb` and `.md`: **Article**, **Slides**, and **Mind Map** are on by default; **Book** and **Card** are also in the switcher but off by default (experimental — enable them in Settings)
 - **AI Agent** (experimental, off by default: `enableAiChat`) — chat with Claude, Cursor, Gemini, or Codex via the Agent Client Protocol; a reply's Markdown blocks insert straight into the open document with one click, so the agent edits alongside you instead of staying stuck in a side chat panel
 - **Article** — reading page with Theme / Page / Header & footer / Text / Paragraph / Headings / Code / Image capsules; scroll or paged paper; export PDF and images
 - **Slides** — live deck from the same source (headings or `---`); overflow paginates; same typography and Image capsules
@@ -94,7 +88,7 @@ No Node.js is required for the PyPI install.
 
 ### LaTeX / PDF (optional, full tier from 0.3.0)
 
-On **0.2.x PyPI**, TeX compile and Live PDF are **bundled but inactive** (see [What’s in 0.2.x](#whats-in-02x-core-tier)). From **0.3.0** onward, Kuusi can compile `.tex` files and preview PDFs with SyncTeX jumps. **`pip install jupyterlab-kuusi` never includes a TeX distribution** — install these on the machine that runs `jupyter lab`:
+On **0.2.x PyPI**, TeX compile and Live PDF were **bundled but inactive** (see [Release tiers](#release-tiers)). From **0.3.0** onward, Kuusi can compile `.tex` files and preview PDFs with SyncTeX jumps. **`pip install jupyterlab-kuusi` never includes a TeX distribution** — install these on the machine that runs `jupyter lab`:
 
 | Tool | Used for |
 |------|----------|
@@ -185,7 +179,7 @@ Then open `examples/example.ipynb` or `examples/slides-deck.md` and click **Kuus
 
 ### Views (Article, Book, Mind Map, Slides, Card)
 
-Full tier / source only. After **Kuusi View**, the switcher picks the render. Article, Mind Map and Slides are on by default; Book and Card are experimental — enable them in **Launcher → Kuusi → Settings → Views and order**:
+After **Kuusi View**, the switcher picks the render. Article, Mind Map and Slides are on by default; Book and Card are experimental — enable them in **Launcher → Kuusi → Settings → Views and order**:
 
 | View | Notebook (`.ipynb`) | Markdown (`.md`) |
 |------|---------------------|------------------|
@@ -293,15 +287,9 @@ No Tiptap, React Flow, or separate JSON sidecar in this line.
 
 ## Roadmap
 
-Planned work after `0.2.6`. Source already has the View stack; PyPI still ships core until `0.3.0`.
+Planned work after `0.3.0`.
 
-### `0.3.0`
-
-#### Full tier
-
-Ship the View stack that is already in source (Article / Slides / Mind Map, export, paged Article) for all PyPI installs (today they stay off on 0.2.x — see [What’s in 0.2.x](#whats-in-02x-core-tier)). Restore the extra **Launcher → Kuusi** tiles. Live PDF / Image / TeX / Voice / channel monitor / ZIP stay outside Kuusi (`Life_OS/academic-toolkit`).
-
-#### Collapse branches
+### Collapse branches
 
 Core mind map capability. Much of the kernel and widget plumbing already exists (`collapsedIds` in layout, edges, and navigation); the remaining work is mostly UI and polish.
 
@@ -311,7 +299,7 @@ Core mind map capability. Much of the kernel and widget plumbing already exists 
 - Relayout after collapse so hidden subtrees free space
 - Optional: collapse all / expand all / collapse to level N
 
-#### Style themes
+### Style themes
 
 Theme presets now compose Line / Node / Background / Font settings (Notebook, Soft, Outline, Paper, Board, Black, Minimal). Optional next step: preview swatches in the Theme menu.
 

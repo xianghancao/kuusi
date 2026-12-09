@@ -6,8 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
 ### Changed
 
+- **Full tier**: the View stack (Article, Book, Mind Map, Slides, Card) and export now register on every PyPI install, not just the source tree — PyPI 0.2.x shipped Mind Map only.
 - **Views**: Article and Slides are now enabled by default, alongside Mind Map (previously opt-in); Article opens first when there's no view history yet. Book and Card stay off by default and marked "Experimental".
 
 ### Added
