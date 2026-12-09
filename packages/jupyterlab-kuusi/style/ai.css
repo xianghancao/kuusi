@@ -1611,6 +1611,11 @@ body[data-jp-theme-light="false"] .jp-KuusiAi-agentGuide-docs:hover {
   border-radius: var(--kuusi-ai-radius-control, 8px);
   background: var(--jp-layout-color0);
   cursor: grab;
+  /* A mousedown-drag starting on the label's text would otherwise begin a
+   * text selection instead of (or racing) the native HTML5 drag, which in
+   * practice drops the drag silently — same reason the Mind Map canvas's
+   * draggable nodes turn this off too (mind-map.css). */
+  user-select: none;
 }
 
 .jp-KuusiAi-queueItem:active {

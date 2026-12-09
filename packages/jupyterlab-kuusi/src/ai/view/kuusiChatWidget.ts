@@ -70,10 +70,27 @@ type QueuedPrompt = {
   queuedAt: number;
 };
 
-/** Relative age label for a queued item's right-hand side: `<1h`, `<5h`, `<1d`,
- * then day buckets up to a week, then an absolute short date. */
+/** Relative age label for a queued item's right-hand side: `<1m`, `<5m`,
+ * `<15m`, `<30m`, `<45m`, `<1h`, `<5h`, `<1d`, then day buckets up to a week,
+ * then an absolute short date. */
 const formatQueueAge = (queuedAt: number, now: number = Date.now()): string => {
-  const hours = Math.max(0, now - queuedAt) / 3_600_000;
+  const minutes = Math.max(0, now - queuedAt) / 60_000;
+  if (minutes < 1) {
+    return "<1m";
+  }
+  if (minutes < 5) {
+    return "<5m";
+  }
+  if (minutes < 15) {
+    return "<15m";
+  }
+  if (minutes < 30) {
+    return "<30m";
+  }
+  if (minutes < 45) {
+    return "<45m";
+  }
+  const hours = minutes / 60;
   if (hours < 1) {
     return "<1h";
   }
