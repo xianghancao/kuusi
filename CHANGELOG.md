@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Views**: Article and Slides are now enabled by default, alongside Mind Map (previously opt-in); Article opens first when there's no view history yet. Book and Card stay off by default and marked "Experimental".
+
 ### Added
 
 - **Card View**: appearance/chrome toolbar — desk background, card border/shadow/radius/width, flip effect, and stats/flip-hint visibility.
