@@ -112,59 +112,72 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
     widget.title.icon = aiChatIcon;
 
     const commands = this._commands;
-    widget.toolbar.addItem(
-      "kuusiNew",
-      new ToolbarButton({
-        icon: addIcon,
-        label: "New",
-        tooltip: "Start a new chat",
-        onClick: () => void commands.execute(OPEN_COMMAND),
-      }),
-    );
-    widget.toolbar.addItem(
-      "kuusiSave",
-      new ToolbarButton({
-        icon: saveIcon,
-        label: "Save",
-        tooltip: "Save this conversation to its .agent file",
-        onClick: () => {
-          content.save();
-          // Lab leaves :focus on the button after a mouse click, which paints
-          // it "pressed in"; blur so it returns to the flat toolbar look.
-          (document.activeElement as HTMLElement | null)?.blur();
-        },
-      }),
-    );
-    widget.toolbar.addItem(
-      "kuusiGuide",
-      new ToolbarButton({
-        icon: infoIcon,
-        label: "Guide",
-        tooltip: "How to install Claude, Cursor, Gemini, or Codex for Kuusi AI",
-        onClick: () => void commands.execute(AGENT_GUIDE_COMMAND),
-      }),
-    );
-    widget.toolbar.addItem(
-      "kuusiSearch",
-      new ToolbarButton({
-        icon: searchIcon,
-        label: "Search",
-        tooltip: "Search conversation history",
-        onClick: () => {
-          content.toggleSearch();
-          (document.activeElement as HTMLElement | null)?.blur();
-        },
-      }),
-    );
-    widget.toolbar.addItem(
-      "kuusiSettings",
-      new ToolbarButton({
-        icon: settingsIcon,
-        label: "Settings",
-        tooltip: "Open Kuusi settings",
-        onClick: () => void commands.execute(OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND),
-      }),
-    );
+
+    // `ToolbarButton` toggles its own `pressed` state on every click (meant
+    // for real toggle buttons) regardless of whether the caller asked for
+    // that — left alone, a plain one-shot action button like these stays
+    // visually "pressed in" (aria-pressed="true", inset box-shadow) forever
+    // after its first click. Reset it back to false past the action, and
+    // blur so mouse-click :focus chrome does not look pressed in either.
+    const resetButtonChrome = (button: ToolbarButton): void => {
+      button.pressed = false;
+      (document.activeElement as HTMLElement | null)?.blur();
+    };
+
+    const newBtn: ToolbarButton = new ToolbarButton({
+      icon: addIcon,
+      label: "New",
+      tooltip: "Start a new chat",
+      onClick: () => {
+        void commands.execute(OPEN_COMMAND);
+        resetButtonChrome(newBtn);
+      },
+    });
+    widget.toolbar.addItem("kuusiNew", newBtn);
+
+    const saveBtn: ToolbarButton = new ToolbarButton({
+      icon: saveIcon,
+      label: "Save",
+      tooltip: "Save this conversation to its .agent file",
+      onClick: () => {
+        content.save();
+        resetButtonChrome(saveBtn);
+      },
+    });
+    widget.toolbar.addItem("kuusiSave", saveBtn);
+
+    const guideBtn: ToolbarButton = new ToolbarButton({
+      icon: infoIcon,
+      label: "Guide",
+      tooltip: "How to install Claude, Cursor, Gemini, or Codex for Kuusi AI",
+      onClick: () => {
+        void commands.execute(AGENT_GUIDE_COMMAND);
+        resetButtonChrome(guideBtn);
+      },
+    });
+    widget.toolbar.addItem("kuusiGuide", guideBtn);
+
+    const searchBtn: ToolbarButton = new ToolbarButton({
+      icon: searchIcon,
+      label: "Search",
+      tooltip: "Search conversation history",
+      onClick: () => {
+        content.toggleSearch();
+        resetButtonChrome(searchBtn);
+      },
+    });
+    widget.toolbar.addItem("kuusiSearch", searchBtn);
+
+    const settingsBtn: ToolbarButton = new ToolbarButton({
+      icon: settingsIcon,
+      label: "Settings",
+      tooltip: "Open Kuusi settings",
+      onClick: () => {
+        void commands.execute(OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND);
+        resetButtonChrome(settingsBtn);
+      },
+    });
+    widget.toolbar.addItem("kuusiSettings", settingsBtn);
     // Push Connect / Connected to the far right of the document toolbar.
     widget.toolbar.addItem("kuusiSpacer", Toolbar.createSpacerItem());
     widget.toolbar.addItem("kuusiConnect", content.createConnectToolbarItem());
