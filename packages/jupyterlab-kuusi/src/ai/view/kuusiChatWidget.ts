@@ -575,7 +575,13 @@ export class KuusiChatWidget extends Widget {
   private readonly _drawerBody: HTMLElement;
   private readonly _statusEl: HTMLElement;
   private readonly _drawerMetaEl: HTMLElement;
+  private readonly _modesEl: HTMLElement;
   private readonly _controlsEl: HTMLElement;
+  /** True once a `"modes"` event has reported the agent's real ACP session
+   * modes (the dedicated `session/set_mode` RPC) — an "Auto"-style permission
+   * posture switch like Cursor's lives behind that, not `set_config_option`.
+   * See `_renderModeControl` / `acp_bridge.py`'s `_modes_to_dict`. */
+  private _hasRealModes = false;
   private readonly _activityListEl: HTMLElement;
   private _sessionEmptyEl!: HTMLElement;
   private _drawerCollapsed: Record<DrawerSectionId, boolean> =
@@ -776,6 +782,9 @@ export class KuusiChatWidget extends Widget {
     this._drawerMetaEl.hidden = true;
     this._drawerMetaEl.setAttribute("aria-hidden", "true");
 
+    this._modesEl = document.createElement("div");
+    this._modesEl.className = "jp-KuusiAi-controls";
+
     this._controlsEl = document.createElement("div");
     this._controlsEl.className = "jp-KuusiAi-controls";
 
@@ -805,7 +814,7 @@ export class KuusiChatWidget extends Widget {
       "session",
       "Mode and model for this chat",
     );
-    sessionSection.body.append(this._controlsEl);
+    sessionSection.body.append(this._modesEl, this._controlsEl);
     this._sessionEmptyEl = document.createElement("p");
     this._sessionEmptyEl.className = "jp-KuusiAi-drawerPlaceholder";
     this._sessionEmptyEl.textContent =
@@ -1397,8 +1406,10 @@ export class KuusiChatWidget extends Widget {
       this._log.appendChild(this._emptyEl);
       this._emptyEl.hidden = false;
     }
+    this._modesEl.replaceChildren();
     this._controlsEl.replaceChildren();
     this._selects.clear();
+    this._hasRealModes = false;
     this._sessionEmptyEl.hidden = false;
     this._activityLines.length = 0;
     this._renderActivityList();
@@ -2588,7 +2599,16 @@ export class KuusiChatWidget extends Widget {
           ? (event.files as unknown[]).map(String)
           : [];
         break;
+      case "modes":
+        // The agent's real ACP session modes (Auto / Manual / Plan / …), sent
+        // once on connect — see `_renderModeControl` and acp_bridge.py's
+        // `_modes_to_dict`. Not the same as the "mode" event below.
+        this._renderModeControl(event);
+        this._applyDefaultMode();
+        break;
       case "mode": {
+        // A live `CurrentModeUpdate` — the agent switched its own mode (e.g.
+        // a slash command), reflect it without resending the change.
         const select = this._selects.get("mode");
         if (select && typeof event.current_mode_id === "string") {
           select.value = event.current_mode_id;
@@ -2623,8 +2643,10 @@ export class KuusiChatWidget extends Widget {
           // Intentional disconnect or server-side soft failure — Connect, no PATH banner.
           this._setAgentBanner(null);
           this._setBusy(false);
+          this._modesEl.replaceChildren();
           this._controlsEl.replaceChildren();
           this._selects.clear();
+          this._hasRealModes = false;
           this._sessionEmptyEl.hidden = false;
           this._defaultsApplied = false;
           this._modelDefaultApplied = false;
@@ -3193,9 +3215,22 @@ export class KuusiChatWidget extends Widget {
   private _renderControls(raw: unknown): void {
     const options = Array.isArray(raw) ? (raw as Array<Record<string, unknown>>) : [];
     this._controlsEl.replaceChildren();
+    // The real-mode select (built separately by `_renderModeControl`, in its
+    // own `_modesEl`) shares this map so `_updateDrawerMeta`/`DRAWER_META_IDS`
+    // can find it under "mode" — preserve that entry across the clear instead
+    // of dropping it, there is nothing here to rebuild it from.
+    const modeSelect = this._hasRealModes ? this._selects.get("mode") : undefined;
     this._selects.clear();
+    if (modeSelect) {
+      this._selects.set("mode", modeSelect);
+    }
     for (const opt of options) {
       const id = String(opt.id ?? "");
+      // Likewise: an agent's config option tagged "mode" is redundant (and
+      // would conflict) with the real session mode above, once one exists.
+      if (id === "mode" && this._hasRealModes) {
+        continue;
+      }
       const choices = Array.isArray(opt.options)
         ? (opt.options as Array<Record<string, unknown>>)
         : [];
@@ -3232,7 +3267,53 @@ export class KuusiChatWidget extends Widget {
     this._updateDrawerMeta();
   }
 
-  /** Set the mode select to the user's default once, on the first config event. */
+  /** Build (or refresh) the "mode" select from the agent's real ACP session
+   * modes — the dedicated `session/set_mode` RPC an "Auto"-style permission
+   * posture switch like Cursor's actually lives behind, as opposed to the
+   * generic `set_config_option` mechanism `_renderControls` uses for
+   * everything else (model, effort, …). Lives in its own `_modesEl`, never
+   * touched by `_renderControls`'s clear-and-rebuild, so the two can each
+   * refresh independently (a live `ConfigOptionUpdate` must not wipe this
+   * out, and vice versa). */
+  private _renderModeControl(event: AiEvent): void {
+    const availableModes = Array.isArray(event.available_modes)
+      ? (event.available_modes as Array<Record<string, unknown>>)
+      : [];
+    if (availableModes.length === 0) {
+      return;
+    }
+    this._hasRealModes = true;
+    let select = this._selects.get("mode");
+    if (!select) {
+      const wrap = document.createElement("label");
+      wrap.className = "jp-KuusiAi-control";
+      wrap.textContent = "Mode: ";
+      select = document.createElement("select");
+      select.addEventListener("change", () => {
+        this._client?.setSessionMode(select!.value);
+        this._updateDrawerMeta();
+      });
+      wrap.append(select);
+      this._modesEl.append(wrap);
+      this._selects.set("mode", select);
+    } else {
+      select.replaceChildren();
+    }
+    for (const m of availableModes) {
+      const o = document.createElement("option");
+      o.value = String(m.id ?? "");
+      o.textContent = String(m.name ?? m.id ?? "");
+      select.append(o);
+    }
+    if (typeof event.current_mode_id === "string") {
+      select.value = event.current_mode_id;
+    }
+    this._sessionEmptyEl.hidden = this._selects.size > 0;
+    this._updateDrawerMeta();
+  }
+
+  /** Set the mode select to the user's default once, on the first config/modes
+   * event. */
   private _applyDefaultMode(): void {
     if (this._defaultsApplied) {
       return;
@@ -3244,12 +3325,17 @@ export class KuusiChatWidget extends Widget {
       return;
     }
     // Only apply a mode the agent actually advertises — the default-mode setting's
-    // ids are Claude's (default/plan/acceptEdits/…); another backend (e.g. Cursor)
-    // advertises different ones, so pushing a foreign id would be rejected.
+    // ids cover several backends (default/plan/acceptEdits/auto/bypassPermissions);
+    // another backend may advertise a different subset, so pushing an id it does
+    // not have would be rejected (or, before this existed, silently no-op'd).
     const known = Array.from(select.options).some((o) => o.value === mode);
     if (known && select.value !== mode) {
       select.value = mode;
-      this._client?.setConfigOption("mode", mode);
+      if (this._hasRealModes) {
+        this._client?.setSessionMode(mode);
+      } else {
+        this._client?.setConfigOption("mode", mode);
+      }
       this._updateDrawerMeta();
     }
   }

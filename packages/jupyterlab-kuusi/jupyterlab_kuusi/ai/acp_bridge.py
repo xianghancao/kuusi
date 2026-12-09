@@ -67,6 +67,26 @@ def _content_text(content: Any) -> str:
     return content.text if isinstance(content, TextContentBlock) else f"<{type(content).__name__}>"
 
 
+def _modes_to_dict(modes: Any) -> Optional[dict]:
+    """Serialize the agent's real ACP session modes — the dedicated permission
+    posture switch (Auto / Manual / Plan / …) set via the `session/set_mode`
+    RPC — to a plain dict. Distinct from `_config_to_dicts`: `config_options`
+    is a separate, unrelated ACP mechanism for arbitrary agent settings, and an
+    agent is free to expose neither, either, or both (one may even tag a
+    config option's `category` as "mode" without it being this one)."""
+    if modes is None:
+        return None
+    try:
+        return {
+            "current_mode_id": modes.current_mode_id,
+            "available_modes": [
+                {"id": m.id, "name": m.name} for m in (modes.available_modes or [])
+            ],
+        }
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _config_to_dicts(options: Any) -> list[dict]:
     """Serialize agent config options (mode / model / effort / …) to plain dicts
     for the websocket: each has id, name, current_value, options[{value,name,description}]."""
@@ -247,11 +267,25 @@ class AcpBridge:
             client_info=Implementation(name=self._client_name, version=self._client_version),
         )
         session = await self._open_session()
-        # Advertise the agent's mode / model / effort options so the UI can offer them.
+        # Real ACP session modes (Auto / Manual / Plan / …) first, if the agent
+        # has them — this is the RPC an "Auto mode" switch like Cursor's
+        # actually lives behind, see `_modes_to_dict`.
+        modes = _modes_to_dict(getattr(session, "modes", None))
+        if modes:
+            self._emit({"type": "modes", "session_id": self._session_id, **modes})
+        # Advertise the agent's other options (model / effort / …) so the UI can
+        # offer them. A config option whose id is "mode" is the only way "mode"
+        # reaches the UI for an agent that *only* implements this mechanism, but
+        # would otherwise show a second, conflicting "mode" control alongside the
+        # real one above — drop it once real modes exist.
         config_options = getattr(session, "config_options", None)
         if config_options:
-            self._emit({"type": "config", "session_id": self._session_id,
-                        "config_options": _config_to_dicts(config_options)})
+            dicts = _config_to_dicts(config_options)
+            if modes:
+                dicts = [d for d in dicts if d.get("id") != "mode"]
+            if dicts:
+                self._emit({"type": "config", "session_id": self._session_id,
+                            "config_options": dicts})
         return self
 
     async def _open_session(self) -> Any:
@@ -320,10 +354,20 @@ class AcpBridge:
             await self._conn.cancel(self._session_id)
 
     async def set_config_option(self, config_id: str, value: Any) -> None:
-        """Set an agent config option (e.g. config_id='mode' value='plan', or
-        config_id='model' value='sonnet')."""
+        """Set an agent config option (e.g. config_id='model' value='sonnet')."""
         if self._conn is None or self._session_id is None:
             raise RuntimeError("AcpBridge not started")
         await self._conn.set_config_option(
             config_id=config_id, session_id=self._session_id, value=value,
+        )
+
+    async def set_session_mode(self, mode_id: str) -> None:
+        """Switch the agent's real ACP session mode (see `_modes_to_dict`) via
+        the dedicated `session/set_mode` RPC — not `set_config_option`, which an
+        agent that only implements that generic mechanism may silently ignore
+        for an id it does not actually treat as a mode switch."""
+        if self._conn is None or self._session_id is None:
+            raise RuntimeError("AcpBridge not started")
+        await self._conn.set_session_mode(
+            session_id=self._session_id, mode_id=mode_id,
         )

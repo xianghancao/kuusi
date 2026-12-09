@@ -42,6 +42,7 @@ class _StreamConn:
         self.new_session_calls = 0
         self.load_session_kwargs = None
         self.set_config_calls = []
+        self.set_session_mode_calls = []
 
     async def initialize(self, **kw):
         return SimpleNamespace(protocol_version=1)
@@ -63,6 +64,9 @@ class _StreamConn:
 
     async def set_config_option(self, config_id, session_id, value, **kw):
         self.set_config_calls.append((config_id, value))
+
+    async def set_session_mode(self, session_id, mode_id, **kw):
+        self.set_session_mode_calls.append(mode_id)
 
     async def prompt(self, session_id, prompt, **kw):
         await self._c.session_update(session_id, _amc("Hello "))
@@ -180,6 +184,28 @@ def test_config_action_sets_option_on_agent() -> None:
 
         asyncio.run(run())
         assert made[0].set_config_calls == [("mode", "plan")]
+
+
+def test_mode_action_calls_set_session_mode_not_set_config_option() -> None:
+    """The real ACP session-mode RPC (what an "Auto" switch like Cursor's lives
+    behind) is a separate action from `config` / `set_config_option` — see
+    `acp_bridge.AcpBridge.set_session_mode`."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        wd = Path(d) / "wd"
+        spawn, made = _spawn_of(_StreamConn)
+
+        async def run():
+            s = ChatSession(lambda e: None, cwd=d, working_dir=str(wd), spawn=spawn)
+            await s.start()
+            await s.handle({"action": "prompt", "text": "hi"})  # spawns the agent
+            await s._prompt_task
+            await s.handle({"action": "mode", "mode_id": "auto"})
+            await s.close()
+
+        asyncio.run(run())
+        assert made[0].set_session_mode_calls == ["auto"]
+        assert made[0].set_config_calls == []
 
 
 def test_config_action_records_model_in_manifest() -> None:

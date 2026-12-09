@@ -298,6 +298,10 @@ class ChatSession:
                 await self._bridge.set_config_option(config_id, value)
             if config_id == "model" and isinstance(value, str) and value:
                 set_model(self._working_dir, value)
+        elif action == "mode":
+            mode_id = msg.get("mode_id")
+            if mode_id and self._agent_started:
+                await self._bridge.set_session_mode(mode_id)
         elif action == "save":
             if self._agent_path:
                 if "queue" in msg or "queue_hold" in msg:

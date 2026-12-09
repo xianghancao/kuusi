@@ -97,6 +97,14 @@ export class AiSessionClient {
     this._send({ action: "config", config_id: configId, value });
   }
 
+  /** Change the agent's real ACP session mode (the dedicated `session/set_mode`
+   * RPC — the permission posture an agent like Cursor's Auto/Manual switch
+   * actually lives behind), as opposed to `setConfigOption`, which is a
+   * separate, unrelated ACP mechanism for arbitrary agent settings. */
+  setSessionMode(modeId: string): void {
+    this._send({ action: "mode", mode_id: modeId });
+  }
+
   /** `silent` saves (autosave) suppress the "Saved." note in the UI. `queue`/
    * `queueHold` are optional so a caller with nothing new to report can still
    * just save the transcript — the server keeps whatever it already has. */

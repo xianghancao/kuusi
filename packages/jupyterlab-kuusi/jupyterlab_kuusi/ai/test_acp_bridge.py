@@ -95,6 +95,7 @@ class _FakeConn:
         self.cancelled = False
         self.new_session_called = False
         self.load_session_kwargs = None
+        self.set_session_mode_kwargs = None
 
     async def initialize(self, **kwargs):
         self.initialized = True
@@ -120,6 +121,9 @@ class _FakeConn:
 
     async def cancel(self, session_id, **kwargs):
         self.cancelled = True
+
+    async def set_session_mode(self, **kwargs):
+        self.set_session_mode_kwargs = kwargs
 
 
 def _fake_spawn_factory():
@@ -214,6 +218,119 @@ def test_bridge_prompt_attaches_resource_links() -> None:
     assert len(links) == 1
     assert links[0].uri == "file:///w/a.py" and links[0].name == "a.py"
     assert links[0].type == "resource_link"
+
+
+def test_bridge_reports_real_session_modes_and_filters_redundant_config_option() -> None:
+    """Session modes (the dedicated `session/set_mode` RPC — what an "Auto"
+    switch like Cursor's lives behind) are their own ACP mechanism, separate
+    from `config_options`. When an agent reports both, a config option whose
+    id is "mode" is redundant with — and would otherwise show a second,
+    conflicting control next to — the real one, so the bridge drops it."""
+    from acp.schema import (
+        SessionConfigOptionSelect,
+        SessionConfigSelectOption,
+        SessionMode,
+        SessionModeState,
+    )
+
+    events: list[dict] = []
+
+    @asynccontextmanager
+    async def spawn(client, executable, cwd):
+        conn = _FakeConn(client)
+
+        async def new_session(**kwargs):
+            conn.new_session_called = True
+            return SimpleNamespace(
+                session_id="sess-1",
+                modes=SessionModeState(
+                    current_mode_id="manual",
+                    available_modes=[
+                        SessionMode(id="manual", name="Manual"),
+                        SessionMode(id="auto", name="Auto"),
+                    ],
+                ),
+                config_options=[
+                    SessionConfigOptionSelect(
+                        id="mode", name="Mode", current_value="default",
+                        options=[SessionConfigSelectOption(value="default", name="Default")],
+                    ),
+                    SessionConfigOptionSelect(
+                        id="model", name="Model", current_value="sonnet",
+                        options=[SessionConfigSelectOption(value="sonnet", name="Sonnet")],
+                    ),
+                ],
+            )
+
+        conn.new_session = new_session  # type: ignore[assignment]
+        yield conn, None
+
+    async def run() -> None:
+        async with AcpBridge(events.append, executable=["fake-agent"], cwd=".", spawn=spawn):
+            pass
+
+    asyncio.run(run())
+
+    modes_evts = [e for e in events if e["type"] == "modes"]
+    assert modes_evts, "no modes event emitted"
+    assert modes_evts[0]["current_mode_id"] == "manual"
+    assert [m["id"] for m in modes_evts[0]["available_modes"]] == ["manual", "auto"]
+
+    config_evts = [e for e in events if e["type"] == "config"]
+    assert config_evts, "no config event emitted"
+    config_ids = [o["id"] for o in config_evts[0]["config_options"]]
+    assert config_ids == ["model"]  # "mode" dropped — the real modes event covers it
+
+
+def test_bridge_no_real_modes_keeps_mode_config_option() -> None:
+    """An agent with no real session modes (e.g. the committed fixture in
+    test_chat_session.py) still gets its "mode" config option through — the
+    filter above must not fire when there is nothing for it to be redundant
+    with."""
+    from acp.schema import SessionConfigOptionSelect, SessionConfigSelectOption
+
+    events: list[dict] = []
+
+    @asynccontextmanager
+    async def spawn(client, executable, cwd):
+        conn = _FakeConn(client)
+
+        async def new_session(**kwargs):
+            return SimpleNamespace(
+                session_id="sess-1",
+                config_options=[
+                    SessionConfigOptionSelect(
+                        id="mode", name="Mode", current_value="default",
+                        options=[SessionConfigSelectOption(value="default", name="Default")],
+                    ),
+                ],
+            )
+
+        conn.new_session = new_session  # type: ignore[assignment]
+        yield conn, None
+
+    async def run() -> None:
+        async with AcpBridge(events.append, executable=["fake-agent"], cwd=".", spawn=spawn):
+            pass
+
+    asyncio.run(run())
+
+    assert not [e for e in events if e["type"] == "modes"]
+    config_evts = [e for e in events if e["type"] == "config"]
+    assert [o["id"] for o in config_evts[0]["config_options"]] == ["mode"]
+
+
+def test_bridge_set_session_mode_calls_connection() -> None:
+    events: list[dict] = []
+    fake_spawn, conns = _fake_spawn_factory()
+
+    async def run() -> None:
+        async with AcpBridge(events.append, executable=["fake-agent"], cwd=".",
+                             spawn=fake_spawn) as bridge:
+            await bridge.set_session_mode("auto")
+
+    asyncio.run(run())
+    assert conns[0].set_session_mode_kwargs == {"session_id": "sess-1", "mode_id": "auto"}
 
 
 def test_bridge_prompt_before_start_raises() -> None:
