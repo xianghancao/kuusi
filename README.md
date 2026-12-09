@@ -54,14 +54,16 @@ The same wheel also **bundles** Article / Slides views, export, and Markdown pre
 
 ## Features
 
-- **Kuusi View** — editor plus a render pane for `.ipynb` and `.md`: **Article**, **Slides**, and **Mind Map** (full tier / source)
+- **Kuusi View** — editor plus a render pane for `.ipynb` and `.md`: **Article**, **Slides**, and **Mind Map** are on by default (full tier / source); **Book** and **Card** are also in the switcher but off by default (experimental — enable them in Settings)
 - **AI Agent** (experimental, off by default: `enableAiChat`) — chat with Claude, Cursor, Gemini, or Codex via the Agent Client Protocol; a reply's Markdown blocks insert straight into the open document with one click, so the agent edits alongside you instead of staying stuck in a side chat panel
 - **Article** — reading page with Theme / Page / Header & footer / Text / Paragraph / Headings / Code / Image capsules; scroll or paged paper; export PDF and images
 - **Slides** — live deck from the same source (headings or `---`); overflow paginates; same typography and Image capsules
+- **Book** (experimental) — the Article page with page-turn navigation instead of continuous scroll
+- **Card** (experimental) — headings become flashcards; Sequential / Shuffle / Priority (weakest-first) review order
 - **Native Jupyter cells** on a pannable, zoomable mind-map canvas
 - **Heading-driven tree** — `#`–`###` roots/branches, nesting to depth 20 (levels 4+ keep Body chrome via metadata), other cells attach as Body under the current frame
 - **Edit & structure** — Tab/Enter insert nodes, drag-and-drop reorder; editor ↔ view position sync when both panes are open
-- **Appearance** — shared Text / Paragraph / Headings / Code / Image capsules on all three views; mind map also has Theme / Line / Node / Background
+- **Appearance** — shared Text / Paragraph / Headings / Code / Image capsules across views; mind map also has Theme / Line / Node / Background
 - **Format toolbar** (edit mode) — headings, inline styles, lists, tables, images, links
 - **Shortcuts, zoom, fullscreen** — XMind-style navigation; shortcuts from the page-header mind map icon; version and community links in **Launcher → Kuusi → Settings**
 - **Language** — Kuusi chrome follows JupyterLab (`jupyterlab_kuusi` catalogs; Simplified Chinese included)
@@ -181,19 +183,21 @@ Then open `examples/example.ipynb` or `examples/slides-deck.md` and click **Kuus
 
 ## Using Kuusi
 
-### Views (Article, Slides, Mind Map)
+### Views (Article, Book, Mind Map, Slides, Card)
 
-Full tier / source only. After **Kuusi View**, the switcher picks the render:
+Full tier / source only. After **Kuusi View**, the switcher picks the render. Article, Mind Map and Slides are on by default; Book and Card are experimental — enable them in **Launcher → Kuusi → Settings → Views and order**:
 
 | View | Notebook (`.ipynb`) | Markdown (`.md`) |
 |------|---------------------|------------------|
 | **Article** | Cells flattened into one reading page | Markdown preview |
-| **Slides** | Same source as a live deck | Split on headings or `---` |
+| **Book** *(experimental)* | Article's page, with page-turn navigation | Article's page, with page-turn navigation |
 | **Mind Map** | Heading tree on the canvas | Heading tree on the canvas |
+| **Slides** | Same source as a live deck | Split on headings or `---` |
+| **Card** *(experimental)* | Headings become flashcards | Headings become flashcards |
 
 Moving the editor caret (or the notebook’s active cell) scrolls or pages an open view. Clicking Article, changing slide, or selecting a mind-map node moves the editor to the matching place.
 
-**Shared capsules** (Article / Slides / Mind Map): Text · Paragraph · Headings · Code · Image. Article / Slides also have Theme · Page · Header & footer. Mind Map keeps Tree · Layout · Theme · Line · Node · Background.
+**Shared capsules** (Article / Book / Mind Map / Slides / Card): Text · Paragraph · Headings · Code · Image. Article / Book / Slides also have Theme · Page · Header & footer. Mind Map keeps Tree · Layout · Theme · Line · Node · Background. Card also has its own deck/appearance chrome (background, border, shadow, flip effect) and a Sequential / Shuffle / Priority review order.
 
 | Capsule | What it does |
 |---------|----------------|
