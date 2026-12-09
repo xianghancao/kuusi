@@ -3,6 +3,7 @@
 
 import { MainAreaWidget } from "@jupyterlab/apputils";
 import type { JupyterFrontEnd } from "@jupyterlab/application";
+import type { Terminal } from "@jupyterlab/services";
 import { Widget } from "@lumino/widgets";
 
 import { AI_BACKENDS, backendIcon, isKnownBackend } from "../aiBackends";
@@ -169,7 +170,45 @@ const appendParagraph = (parent: HTMLElement, text: string): void => {
   parent.appendChild(p);
 };
 
-const appendCommand = (parent: HTMLElement, command: string): void => {
+/** One terminal, reused across every "Run" click in a guide session — so
+ * working through several steps opens one tab the user can watch, not a new
+ * one per command. Recreated if the user closed it (or it shut down). */
+let sharedSetupTerminal: Widget | null = null;
+
+/** Duck-types the `.content.session` (or `.session`) a terminal widget
+ * exposes — avoids depending on `@jupyterlab/terminal` just for this shape. */
+const terminalSession = (widget: Widget): Terminal.ITerminalConnection | null => {
+  const content = (widget as unknown as { content?: unknown }).content ?? widget;
+  const session = (content as { session?: unknown }).session;
+  return (session as Terminal.ITerminalConnection | undefined) ?? null;
+};
+
+/** Open (or reuse) a terminal and type `command` into it followed by Enter —
+ * same trust model as the user pasting it themselves: it runs as them, in
+ * their own shell, and they watch it happen. */
+const runCommandInTerminal = async (
+  app: JupyterFrontEnd,
+  command: string,
+): Promise<void> => {
+  if (!sharedSetupTerminal || sharedSetupTerminal.isDisposed) {
+    sharedSetupTerminal = (await app.commands.execute(
+      "terminal:create-new",
+    )) as Widget;
+  } else {
+    app.shell.activateById(sharedSetupTerminal.id);
+  }
+  const session = terminalSession(sharedSetupTerminal);
+  if (!session) {
+    throw new Error("Terminal session unavailable");
+  }
+  session.send({ type: "stdin", content: [`${command}\r`] });
+};
+
+const appendCommand = (
+  parent: HTMLElement,
+  command: string,
+  app: JupyterFrontEnd,
+): void => {
   const wrap = document.createElement("div");
   wrap.className = "jp-KuusiAi-agentGuide-cmdWrap";
 
@@ -202,7 +241,30 @@ const appendCommand = (parent: HTMLElement, command: string): void => {
     })();
   });
 
-  wrap.append(pre, copy);
+  const run = document.createElement("button");
+  run.type = "button";
+  run.className = "jp-KuusiAi-agentGuide-run";
+  run.textContent = "Run";
+  run.title = "Open a terminal and run this command";
+  run.setAttribute("aria-label", "Open a terminal and run this command");
+  run.addEventListener("click", () => {
+    void (async () => {
+      try {
+        await runCommandInTerminal(app, command);
+      } catch {
+        run.textContent = "Failed";
+        window.setTimeout(() => {
+          run.textContent = "Run";
+        }, 1500);
+      }
+    })();
+  });
+
+  const actions = document.createElement("div");
+  actions.className = "jp-KuusiAi-agentGuide-cmdActions";
+  actions.append(run, copy);
+
+  wrap.append(pre, actions);
   parent.appendChild(wrap);
 };
 
@@ -237,6 +299,7 @@ const scrollToAgentCard = (host: HTMLElement, agentId: string): void => {
 /** Build the scrollable guide body (English, matches the chat banner). */
 export const fillAgentGuide = (
   host: HTMLElement,
+  app: JupyterFrontEnd,
   focusAgent?: string,
 ): void => {
   host.replaceChildren();
@@ -290,7 +353,7 @@ export const fillAgentGuide = (
     li.appendChild(strong);
     appendParagraph(li, item.body);
     if ("command" in item && item.command) {
-      appendCommand(li, item.command);
+      appendCommand(li, item.command, app);
     }
     if ("link" in item && item.link) {
       appendDocsLink(li, item.link.href, item.link.label);
@@ -353,7 +416,7 @@ export const fillAgentGuide = (
       li.appendChild(strong);
       appendParagraph(li, step.body);
       if (step.command) {
-        appendCommand(li, step.command);
+        appendCommand(li, step.command, app);
       }
       if (step.link) {
         appendDocsLink(li, step.link.href, step.link.label);
@@ -435,11 +498,11 @@ class AgentGuideNavToolbar extends Widget {
 class AgentGuideContent extends Widget {
   private _nav: AgentGuideNavToolbar | null = null;
 
-  constructor(focusAgent?: string) {
+  constructor(app: JupyterFrontEnd, focusAgent?: string) {
     super();
     this.addClass("jp-KuusiAi-agentGuide");
     this.node.tabIndex = -1;
-    fillAgentGuide(this.node, focusAgent);
+    fillAgentGuide(this.node, app, focusAgent);
   }
 
   attachNav(nav: AgentGuideNavToolbar): void {
@@ -473,7 +536,7 @@ export const openAgentGuide = (
     return;
   }
 
-  const content = new AgentGuideContent(focusAgent);
+  const content = new AgentGuideContent(app, focusAgent);
   const widget = new MainAreaWidget({ content });
   widget.id = GUIDE_ID;
   widget.title.label = "Add an agent";

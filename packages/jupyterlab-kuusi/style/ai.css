@@ -1336,7 +1336,7 @@ mark.jp-KuusiAi-searchHit.is-current {
 
 .jp-KuusiAi-agentGuide-cmd {
   margin: 0;
-  padding: 8px 64px 8px 8px;
+  padding: 8px 112px 8px 8px;
   border: 1px solid var(--jp-border-color2);
   border-radius: 4px;
   background: var(--jp-layout-color2);
@@ -1349,10 +1349,16 @@ mark.jp-KuusiAi-searchHit.is-current {
   font: inherit;
 }
 
-.jp-KuusiAi-agentGuide-copy {
+.jp-KuusiAi-agentGuide-cmdActions {
   position: absolute;
   top: 4px;
   right: 4px;
+  display: flex;
+  gap: 4px;
+}
+
+.jp-KuusiAi-agentGuide-copy,
+.jp-KuusiAi-agentGuide-run {
   padding: 2px 8px;
   border: 1px solid var(--jp-border-color2);
   border-radius: 4px;
@@ -1364,9 +1370,16 @@ mark.jp-KuusiAi-searchHit.is-current {
   opacity: 0.85;
 }
 
-.jp-KuusiAi-agentGuide-copy:hover {
+.jp-KuusiAi-agentGuide-copy:hover,
+.jp-KuusiAi-agentGuide-run:hover {
   opacity: 1;
   background: var(--jp-layout-color2);
+}
+
+/* Distinct from Copy — this one has a side effect (opens/uses a terminal). */
+.jp-KuusiAi-agentGuide-run {
+  border-color: var(--kuusi-ai-accent, var(--jp-brand-color1));
+  color: var(--kuusi-ai-accent, var(--jp-brand-color1));
 }
 
 .jp-KuusiAi-agentGuide-linkRow {

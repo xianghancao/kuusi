@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Kuusi AI**: the "Add an agent" setup guide has a **Run** button next to each install/sign-in/PATH-check command, alongside Copy — opens (or reuses) a terminal and types the command in for you, so you don't have to switch windows and paste it yourself.
+
 ## [0.3.0] - 2026-12-09
 
 ### Changed
