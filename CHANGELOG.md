@@ -8,10 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Card View**: appearance/chrome toolbar — desk background, card border/shadow/radius/width, flip effect, and stats/flip-hint visibility.
+- **Card View**: the back face now shares the Text / Paragraph / Elements typography capsule with Article/Book/Slides/Mind Map, so a typography change applies across all views the same way Book's does.
+- **Card View**: deck order is Sequential / Shuffle / **Priority** (new) — Priority reviews the weakest cards first (most net mistakes), tie-broken by least-recently-seen, recomputed each lap.
+- **Slides**: independent title-page margins (Title page section); a Table font size slider; separate "Slide header/footer start" (first/second page); the footer is now left/center/right text instead of one field (old single-footer setting still migrates automatically).
+- **Kuusi AI**: a `.agent` chat now remembers which backend (Claude/Cursor/Gemini/Codex) and model it last used and restores both on reopen, instead of always falling back to the global defaults.
 - **Kuusi AI**: the Queue card and session ("Ready") drawer background color and opacity are now adjustable (Settings → Kuusi AI → Queue & session panel), defaulting to the same green/20% as the chat input box.
 
 ### Fixed
 
+- **Mind Map**: Markdown ↔ notebook sync is now an incremental cell diff instead of a full reset, so unchanged nodes keep their identity and the canvas no longer flashes on every edit (e.g. the AI "+" insert).
+- **Mind Map / Notebook outline**: dragging a Body cell to a heading level (or pasting a subtree with changed levels) now actually adds the `#` marker to its Markdown source — previously a non-heading cell could look promoted in the outline while its source stayed plain text.
+- **Slides export/print**: exported and printed PDFs now render at a fixed design size per aspect ratio (16:9/4:3/1:1) instead of following the canvas's current on-screen zoom, so the page proportions no longer drift after you've zoomed the deck; printing uses a real popup window (falls back to a hidden iframe if the popup is blocked); the saved PDF's filename now follows the deck's title.
+- **Format toolbar** (Notebook / Mind Map editors): dropdown menus (text style, color, math, table) sometimes did nothing on click — a brief focus loss while clicking was mistaken for leaving edit mode, which closed the menu first. Clicks on menu items, swatches, and table cells no longer steal focus.
+- **Article (paged layout)**: the page sheet no longer occasionally collapses to a few pixels wide when switching into paged mode.
+- **Kuusi AI**: copying from a "Show Markdown source" block no longer wraps the copied text in code-fence markers.
 - **Kuusi AI**: the top toolbar buttons (New / Save / Guide / Search / Settings) no longer stay visually "pressed in" after a click.
 - **Kuusi AI**: Queue items can be dragged to reorder again (a mousedown on the row's text was starting a text selection instead of the drag); queued-item age now shows `<1m`/`<5m`/`<15m`/`<30m`/`<45m` before falling back to `<1h`.
 - **Kuusi AI**: switching "Mode" in the chat drawer now calls ACP's real `session/set_mode` instead of the unrelated `set_config_option` mechanism — fixes Cursor's Agent/Plan/Ask switch (and any "Auto"-style permission posture) silently doing nothing.
