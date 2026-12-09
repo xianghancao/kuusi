@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-12-07\n"
-"PO-Revision-Date: 2026-12-07\n"
+"POT-Creation-Date: 2026-12-08\n"
+"PO-Revision-Date: 2026-12-08\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -2509,6 +2509,9 @@ msgstr "聊天输入框"
 msgid "Pop-up menus"
 msgstr "弹出菜单"
 
+msgid "Queue & session panel"
+msgstr "队列与会话面板"
+
 msgid "Auto-reload & auto-save"
 msgstr "自动重载与自动保存"
 
@@ -2631,6 +2634,15 @@ msgstr "菜单文字颜色"
 
 msgid "Border, background, and text color of the pop-up menus above the chat input — the agent switcher and the @-mention file list. Set a text color here if the default reads too faint against a custom background. Empty keeps the theme default."
 msgstr "聊天输入框上方弹出菜单（代理切换器、@ 提及文件列表）的边框、背景和文字颜色。如果默认颜色在自定义背景下显得太浅不易看清，可在此设置文字颜色。留空则使用主题默认值。"
+
+msgid "Panel background color"
+msgstr "面板背景颜色"
+
+msgid "Panel background opacity"
+msgstr "面板背景透明度"
+
+msgid "Background color and opacity of the Queue card and the session (\"Ready\") drawer above the chat input — the two share one setting. Empty color keeps the theme default."
+msgstr "输入框上方“队列”卡片与“会话”（Ready）抽屉的背景颜色与透明度——两者共用同一个设置。颜色留空则使用主题默认值。"
 
 msgid "Notebook auto-save"
 msgstr "Notebook 自动保存"

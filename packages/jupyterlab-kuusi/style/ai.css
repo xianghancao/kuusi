@@ -841,7 +841,14 @@ mark.jp-KuusiAi-searchHit.is-current {
   margin: 0 12px 4px;
   border: 1px solid var(--jp-border-color3);
   border-radius: var(--kuusi-ai-radius-shell, 12px);
-  background: var(--jp-layout-color1);
+  /* Opacity applies to the background only (via color-mix), same mechanism
+     and shared setting as the Queue card below (.jp-KuusiAi-queueCard). */
+  background: color-mix(
+    in srgb,
+    var(--kuusi-ai-panel-bg-color, var(--jp-layout-color1))
+      var(--kuusi-ai-panel-bg-opacity, 100%),
+    transparent
+  );
   overflow: hidden;
 }
 
@@ -1493,7 +1500,14 @@ body[data-jp-theme-light="false"] .jp-KuusiAi-agentGuide-docs:hover {
   margin: 0 12px 8px;
   border: 1px solid var(--jp-border-color3);
   border-radius: var(--kuusi-ai-radius-shell, 12px);
-  background: var(--jp-layout-color1);
+  /* Same shared background setting as the session drawer above
+     (.jp-KuusiAi-drawer) — see that rule for the color-mix explanation. */
+  background: color-mix(
+    in srgb,
+    var(--kuusi-ai-panel-bg-color, var(--jp-layout-color1))
+      var(--kuusi-ai-panel-bg-opacity, 100%),
+    transparent
+  );
   overflow: hidden;
 }
 

@@ -310,6 +310,33 @@ const applyAiMenuBackgroundColor = (color: unknown): void =>
 const applyAiMenuTextColor = (color: unknown): void =>
   applyAiCssColor(AI_MENU_TEXT_COLOR_VAR, color);
 
+const AI_PANEL_BG_COLOR_VAR = "--kuusi-ai-panel-bg-color";
+const AI_PANEL_BG_OPACITY_VAR = "--kuusi-ai-panel-bg-opacity";
+const AI_PANEL_BG_OPACITY_DEFAULT = 20;
+
+const clampAiPanelBgOpacity = (value: unknown): number => {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) {
+    return AI_PANEL_BG_OPACITY_DEFAULT;
+  }
+  return Math.max(10, Math.min(100, Math.round(n)));
+};
+
+/** Colour of the background of the Queue card and the session ("Ready")
+ * drawer above the chat input — same card idiom, one shared setting. ""
+ * keeps the theme layout color. */
+const applyAiPanelBackgroundColor = (color: unknown): void =>
+  applyAiCssColor(AI_PANEL_BG_COLOR_VAR, color);
+
+/** Opacity of that same background, fed as a percentage into ai.css's
+ * color-mix() — same mechanism as the chat input's own background opacity. */
+const applyAiPanelBackgroundOpacity = (value: unknown): void => {
+  document.documentElement.style.setProperty(
+    AI_PANEL_BG_OPACITY_VAR,
+    `${clampAiPanelBgOpacity(value)}%`,
+  );
+};
+
 /** Point JupyterLab's document autosave at the Kuusi interval (seconds), so the
  * same slider governs notebook / Markdown saves as the AI chat autosave. */
 const applyDocAutosaveInterval = (
@@ -852,6 +879,48 @@ export class DefaultOpenersManager {
     }
   }
 
+  get aiPanelBackgroundColor(): string {
+    const value = this._kuusiSettings?.composite.aiPanelBackgroundColor;
+    return typeof value === "string" ? value : "";
+  }
+
+  async setAiPanelBackgroundColor(color: string): Promise<void> {
+    await this._ready;
+    applyAiPanelBackgroundColor(color);
+    this._updating = true;
+    try {
+      await this._registry.set(
+        DEFAULT_OPENERS_PLUGIN_ID,
+        "aiPanelBackgroundColor",
+        color,
+      );
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiPanelBackgroundOpacity(): number {
+    return clampAiPanelBgOpacity(
+      this._kuusiSettings?.composite.aiPanelBackgroundOpacity,
+    );
+  }
+
+  async setAiPanelBackgroundOpacity(opacity: number): Promise<void> {
+    await this._ready;
+    const value = clampAiPanelBgOpacity(opacity);
+    applyAiPanelBackgroundOpacity(value);
+    this._updating = true;
+    try {
+      await this._registry.set(
+        DEFAULT_OPENERS_PLUGIN_ID,
+        "aiPanelBackgroundOpacity",
+        value,
+      );
+    } finally {
+      this._updating = false;
+    }
+  }
+
   get cellBarEditColor(): string {
     const value = this._kuusiSettings?.composite.cellBarEditColor;
     return typeof value === "string" ? value : "";
@@ -1018,6 +1087,10 @@ export class DefaultOpenersManager {
     applyAiMenuBorderColor(this._kuusiSettings.composite.aiMenuBorderColor);
     applyAiMenuBackgroundColor(this._kuusiSettings.composite.aiMenuBackgroundColor);
     applyAiMenuTextColor(this._kuusiSettings.composite.aiMenuTextColor);
+    applyAiPanelBackgroundColor(this._kuusiSettings.composite.aiPanelBackgroundColor);
+    applyAiPanelBackgroundOpacity(
+      this._kuusiSettings.composite.aiPanelBackgroundOpacity,
+    );
     setNotebookAutoReloadDefault(this.autoReloadDefault);
     setMarkdownAutoReloadDefault(this.markdownAutoReloadDefault);
 
@@ -1075,6 +1148,12 @@ export class DefaultOpenersManager {
         this._kuusiSettings!.composite.aiMenuBackgroundColor,
       );
       applyAiMenuTextColor(this._kuusiSettings!.composite.aiMenuTextColor);
+      applyAiPanelBackgroundColor(
+        this._kuusiSettings!.composite.aiPanelBackgroundColor,
+      );
+      applyAiPanelBackgroundOpacity(
+        this._kuusiSettings!.composite.aiPanelBackgroundOpacity,
+      );
       applyDocAutosaveInterval(this._docManagerSettings, this.autosaveInterval);
       setNotebookAutoReloadDefault(this.autoReloadDefault);
       setMarkdownAutoReloadDefault(this.markdownAutoReloadDefault);

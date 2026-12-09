@@ -262,6 +262,20 @@
       "type": "string",
       "default": ""
     },
+    "aiPanelBackgroundColor": {
+      "title": "Kuusi AI: Queue / session panel background color",
+      "description": "CSS hex color of the background of the Queue card and the session (\"Ready\") drawer above the chat input. Empty keeps the theme layout color. Default matches the chat input box's own default background.",
+      "type": "string",
+      "default": "#2d6a4f"
+    },
+    "aiPanelBackgroundOpacity": {
+      "title": "Kuusi AI: Queue / session panel background opacity",
+      "description": "Opacity of the Queue card / session drawer background in percent (10–100). Default 20.",
+      "type": "number",
+      "minimum": 10,
+      "maximum": 100,
+      "default": 20
+    },
     "viewOrder": {
       "title": "View button order",
       "description": "Left-to-right order of the Article / Book / Mind Map / Slides / Card buttons in the view menu. The first one opens by default.",

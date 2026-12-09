@@ -1243,6 +1243,7 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   aiSectionReplyColors: () => t.__("Reply text colors"),
   aiSectionInputBox: () => t.__("Chat input box"),
   aiSectionMenus: () => t.__("Pop-up menus"),
+  aiSectionPanels: () => t.__("Queue & session panel"),
   autoReloadSaveSection: () => t.__("Auto-reload & auto-save"),
   cellColorsSection: () => t.__("Cell bar colors"),
   aiAgent: () => t.__("AI agent"),
@@ -1307,6 +1308,12 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   aiMenuAppearanceHint: () =>
     t.__(
       "Border, background, and text color of the pop-up menus above the chat input — the agent switcher and the @-mention file list. Set a text color here if the default reads too faint against a custom background. Empty keeps the theme default.",
+    ),
+  aiPanelBackgroundColor: () => t.__("Panel background color"),
+  aiPanelBackgroundOpacity: () => t.__("Panel background opacity"),
+  aiPanelAppearanceHint: () =>
+    t.__(
+      "Background color and opacity of the Queue card and the session (\"Ready\") drawer above the chat input — the two share one setting. Empty color keeps the theme default.",
     ),
   autosaveNotebook: () => t.__("Notebook auto-save"),
   autosaveMarkdown: () => t.__("Markdown auto-save"),

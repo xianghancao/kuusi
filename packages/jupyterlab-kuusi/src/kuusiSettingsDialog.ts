@@ -502,6 +502,45 @@ const createSettingsShell = (
   renderAiMenuAppearance();
   aiPanel.appendChild(aiMenuAppearance.section);
 
+  // Queue card + session ("Ready") drawer above the input: one shared
+  // background color/opacity setting, same card idiom for both.
+  const aiPanelAppearance = createRenderableSection(t.aiSectionPanels());
+  const renderAiPanelAppearance = (): void => {
+    aiPanelAppearance.body.replaceChildren();
+    const intro = document.createElement("p");
+    intro.className = "jp-KuusiDefaultOpeners-intro";
+    intro.textContent = t.aiPanelAppearanceHint();
+    aiPanelAppearance.body.appendChild(intro);
+    appendColorPickerSection(
+      aiPanelAppearance.body,
+      t.aiPanelBackgroundColor(),
+      manager.aiPanelBackgroundColor,
+      (color) => {
+        void manager.setAiPanelBackgroundColor(color).then(renderAiPanelAppearance);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+    renderPanelWidgets(aiPanelAppearance.body, [
+      {
+        kind: "slider",
+        label: t.aiPanelBackgroundOpacity(),
+        value: manager.aiPanelBackgroundOpacity,
+        min: 10,
+        max: 100,
+        step: 1,
+        valueSuffix: "%",
+        editable: true,
+        inputStep: 1,
+        onChange: (value: number) => {
+          void manager.setAiPanelBackgroundOpacity(value);
+        },
+      },
+    ]);
+  };
+  renderAiPanelAppearance();
+  aiPanel.appendChild(aiPanelAppearance.section);
+
   const notebookPanel = document.createElement("div");
   const renderNotebookPanel = (): void => {
     notebookPanel.replaceChildren();
