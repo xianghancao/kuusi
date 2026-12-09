@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Kuusi AI**: the Queue card and session ("Ready") drawer background color and opacity are now adjustable (Settings → Kuusi AI → Queue & session panel), defaulting to the same green/20% as the chat input box.
+
+### Fixed
+
+- **Kuusi AI**: the top toolbar buttons (New / Save / Guide / Search / Settings) no longer stay visually "pressed in" after a click.
+- **Kuusi AI**: Queue items can be dragged to reorder again (a mousedown on the row's text was starting a text selection instead of the drag); queued-item age now shows `<1m`/`<5m`/`<15m`/`<30m`/`<45m` before falling back to `<1h`.
+- **Kuusi AI**: switching "Mode" in the chat drawer now calls ACP's real `session/set_mode` instead of the unrelated `set_config_option` mechanism — fixes Cursor's Agent/Plan/Ask switch (and any "Auto"-style permission posture) silently doing nothing.
+- **Kuusi AI**: a short (≤3 line) referenced cell/selection in a sent message was illegible under the "bubble" sent-message style (its text had no color of its own and inherited one that matched its own card background).
+
 ## [0.2.9] - 2026-11-08
 
 ### Added
