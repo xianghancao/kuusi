@@ -476,6 +476,13 @@ mark.jp-KuusiAi-searchHit.is-current {
 
 .jp-KuusiAi-userCodeBody {
   padding: 6px 8px;
+  /* Unlike .jp-KuusiAi-userCodePreview just above, this had no color of its
+   * own and fell back to whatever ambient color cascaded in — under the
+   * "bubble" sent-message style that is .jp-KuusiAi-user's white bubble text,
+   * invisible against this card's own always-light/-dark (not bubble-colour)
+   * background (same background as .jp-KuusiAi-attachment in the composer).
+   * Match that card's own preview text color instead of inheriting. */
+  color: var(--jp-content-font-color2);
 }
 
 .jp-KuusiAi-userCodeSummary + .jp-KuusiAi-userCodeBody {
