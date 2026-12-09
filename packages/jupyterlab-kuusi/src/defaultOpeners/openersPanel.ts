@@ -8,11 +8,9 @@ import {
   normalizeEnabledRenderViews,
 } from "../renderViewOrder";
 
-/** Maturity of the views that are not finished yet (Mind Map is stable). */
+/** Maturity of the views that are not finished yet (Article, Mind Map and Slides are stable). */
 const VIEW_STAGES: Record<string, "beta" | "experimental" | undefined> = {
-  article: "beta",
   book: "experimental",
-  slides: "experimental",
   card: "experimental",
 };
 

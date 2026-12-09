@@ -55,7 +55,7 @@
     },
     "enabledViews": {
       "title": "Enabled views",
-      "description": "Views shown in the view menu. Article, Book, Slides and Card are off by default (still in testing); turn them on here.",
+      "description": "Views shown in the view menu. Book and Card are off by default (still experimental); turn them on here.",
       "type": "array",
       "items": {
         "type": "string",
@@ -68,7 +68,9 @@
         ]
       },
       "default": [
-        "mindmap"
+        "article",
+        "mindmap",
+        "slides"
       ]
     },
     "splitViewOnOpen": {

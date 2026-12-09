@@ -13,6 +13,7 @@ describe("render view order", () => {
       "book",
       "article",
       "mindmap",
+      "card",
     ]);
   });
 
@@ -22,12 +23,13 @@ describe("render view order", () => {
       "book",
       "mindmap",
       "slides",
+      "card",
     ]);
   });
 
   it("never leaves the switcher empty", () => {
-    assert.deepEqual(normalizeEnabledRenderViews([]), ["article", "mindmap"]);
+    assert.deepEqual(normalizeEnabledRenderViews([]), ["article", "mindmap", "slides"]);
     assert.deepEqual(normalizeEnabledRenderViews(["slides"]), ["slides"]);
-    assert.deepEqual(normalizeEnabledRenderViews("nope"), ["article", "mindmap"]);
+    assert.deepEqual(normalizeEnabledRenderViews("nope"), ["article", "mindmap", "slides"]);
   });
 });
