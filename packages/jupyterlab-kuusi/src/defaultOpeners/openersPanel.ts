@@ -1,4 +1,5 @@
 import { getKuusiBundle } from "../kuusiI18n";
+import { renderPanelWidgets } from "../panelWidgets";
 import type { DefaultOpenersManager } from "./defaultOpenersManager";
 import type { DefaultOpenersState } from "./defaultOpenersState";
 import { effectiveDefaultOpenersState } from "./openersStateForRelease";
@@ -157,6 +158,39 @@ const createSplitViewOnOpenSection = (
   return section;
 };
 
+const createOutlineMenuOpacitySection = (
+  manager: DefaultOpenersManager,
+): HTMLElement => {
+  const trans = getKuusiBundle();
+  const section = createSection(trans.__("Outline menu"));
+
+  const hint = document.createElement("p");
+  hint.className = "jp-KuusiDefaultOpeners-intro";
+  hint.textContent = trans.__(
+    "Background opacity of the Outline dropdown (Article/Markdown view, Notebook and Editor toolbars share this one setting).",
+  );
+  section.appendChild(hint);
+
+  renderPanelWidgets(section, [
+    {
+      kind: "slider",
+      label: trans.__("Background opacity"),
+      value: manager.outlineMenuOpacity,
+      min: 10,
+      max: 100,
+      step: 1,
+      valueSuffix: "%",
+      editable: true,
+      inputStep: 1,
+      onChange: (value: number) => {
+        void manager.setOutlineMenuOpacity(value);
+      },
+    },
+  ]);
+
+  return section;
+};
+
 type OpenerRow = {
   key: keyof DefaultOpenersState;
   label: string;
@@ -274,6 +308,7 @@ export const createDefaultOpenersPanel = (
 
   wrap.appendChild(createViewOrderSection(manager));
   wrap.appendChild(createSplitViewOnOpenSection(manager));
+  wrap.appendChild(createOutlineMenuOpacitySection(manager));
 
   return wrap;
 };

@@ -1,15 +1,58 @@
 /**
  * Shared body for every "Outline" dropdown (Article/Markdown capsule,
- * Notebook and Editor toolbars): a sticky H1–H6 depth filter row, then the
- * heading list below it. Selecting a level shows headings down to and
- * including that level (like Word's outline-navigation levels) and hides
- * anything deeper; the row stays pinned while the list scrolls.
+ * Notebook and Editor toolbars): a drag handle and a H1–H6 depth filter row,
+ * both pinned to the top while the list below scrolls, then the heading list
+ * itself. Selecting a level shows headings down to and including that level
+ * (like Word's outline-navigation levels) and hides anything deeper. The
+ * drag handle lets the menu float free of its trigger — see
+ * `data-kuusi-dragged` in formatToolbar.ts, which stops the normal
+ * anchor-under-trigger repositioning once the user has moved it.
  */
 import type { KuusiTranslator } from "./kuusiI18n";
 
 export type OutlineMenuHeading = { title: string; level: number };
 
 const MAX_OUTLINE_LEVEL = 6;
+
+/** Pointer-drag the menu to anywhere on screen; released with the pointer. */
+const createDragHandle = (menu: HTMLElement, t: KuusiTranslator): HTMLElement => {
+  const handle = document.createElement("div");
+  handle.className = "jp-KuusiOutlineMenu-dragHandle";
+  handle.title = t.outlineMenuDragHandle();
+  handle.setAttribute("aria-label", t.outlineMenuDragHandle());
+
+  let startX = 0;
+  let startY = 0;
+  let startLeft = 0;
+  let startTop = 0;
+
+  const onPointerMove = (event: PointerEvent): void => {
+    menu.style.left = `${startLeft + (event.clientX - startX)}px`;
+    menu.style.top = `${startTop + (event.clientY - startY)}px`;
+    menu.style.right = "auto";
+    menu.style.bottom = "auto";
+  };
+
+  const onPointerUp = (): void => {
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+  };
+
+  handle.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = menu.getBoundingClientRect();
+    startX = event.clientX;
+    startY = event.clientY;
+    startLeft = rect.left;
+    startTop = rect.top;
+    menu.dataset.kuusiDragged = "true";
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp, { once: true });
+  });
+
+  return handle;
+};
 
 const createLevelFilterBar = (
   maxLevel: number,
@@ -36,7 +79,7 @@ const createLevelFilterBar = (
   return bar;
 };
 
-/** Renders the filter bar and the (filtered) heading list into `menu`, replacing its contents. */
+/** Renders the drag handle, filter bar and the (filtered) heading list into `menu`, replacing its contents. */
 export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
   menu: HTMLElement,
   t: KuusiTranslator,
@@ -46,7 +89,11 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
   onLevelChange: (level: number) => void,
 ): void => {
   menu.replaceChildren();
-  menu.appendChild(createLevelFilterBar(maxLevel, onLevelChange));
+
+  const header = document.createElement("div");
+  header.className = "jp-KuusiOutlineMenu-header";
+  header.append(createDragHandle(menu, t), createLevelFilterBar(maxLevel, onLevelChange));
+  menu.appendChild(header);
 
   const visible = headings.filter((h) => h.level <= maxLevel);
 

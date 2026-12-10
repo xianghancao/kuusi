@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Kuusi AI**: the "Add an agent" guide's Node.js prerequisite now has an actual install command (nvm on macOS/Linux, winget on Windows) with Run/Copy, not just a check command and a link to nodejs.org.
 - **Outline button**: the classic Notebook and plain Markdown Editor toolbars get an "Outline" button at the far left (before Save) listing the document's headings; click one to jump to its cell or line. Article and Markdown rendered views get the same button in their own toolbar, jumping to the heading in the page.
 - **Outline button**: a sticky H1–H6 row at the top of the list sets how deep it goes (H1 by default, like Word's outline levels); the panel is narrower and each level indents by 4 characters instead of a fixed 14px.
+- **Outline button**: a drag handle at the top lets the menu float free of its toolbar button to anywhere on screen; Settings → Default files → Outline menu adds a background opacity slider (10–100%, default 100), shared by the Article/Markdown view, the Notebook toolbar and the Editor toolbar.
 
 ## [0.3.0] - 2026-12-09
 

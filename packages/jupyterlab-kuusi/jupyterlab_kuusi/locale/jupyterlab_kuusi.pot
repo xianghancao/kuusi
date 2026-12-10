@@ -64,6 +64,15 @@ msgstr ""
 msgid "Switching to a view (Article, Book, Mind Map, Slides) splits the pane, with the view opening beside the editor. Off opens the view as a plain tab next to the editor instead. The Launcher's “Kuusi” entry and “Toggle split editor and view” always split either way."
 msgstr ""
 
+msgid "Outline menu"
+msgstr ""
+
+msgid "Background opacity of the Outline dropdown (Article/Markdown view, Notebook and Editor toolbars share this one setting)."
+msgstr ""
+
+msgid "Background opacity"
+msgstr ""
+
 msgid "Notebooks (.ipynb)"
 msgstr ""
 
@@ -437,6 +446,9 @@ msgid "Thumbnails"
 msgstr ""
 
 msgid "No headings"
+msgstr ""
+
+msgid "Drag to move"
 msgstr ""
 
 msgid "Connector line appearance"

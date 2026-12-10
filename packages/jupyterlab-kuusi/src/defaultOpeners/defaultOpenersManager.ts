@@ -337,6 +337,27 @@ const applyAiPanelBackgroundOpacity = (value: unknown): void => {
   );
 };
 
+const OUTLINE_MENU_BG_OPACITY_VAR = "--kuusi-outline-menu-bg-opacity";
+const OUTLINE_MENU_BG_OPACITY_DEFAULT = 100;
+
+const clampOutlineMenuBgOpacity = (value: unknown): number => {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) {
+    return OUTLINE_MENU_BG_OPACITY_DEFAULT;
+  }
+  return Math.max(10, Math.min(100, Math.round(n)));
+};
+
+/** Opacity of the Outline dropdown's background (Article/Markdown capsule,
+ * Notebook and Editor toolbars share one setting), fed as a percentage into
+ * chrome.css's color-mix() — same mechanism as the AI panel's own opacity. */
+const applyOutlineMenuBgOpacity = (value: unknown): void => {
+  document.documentElement.style.setProperty(
+    OUTLINE_MENU_BG_OPACITY_VAR,
+    `${clampOutlineMenuBgOpacity(value)}%`,
+  );
+};
+
 /** Point JupyterLab's document autosave at the Kuusi interval (seconds), so the
  * same slider governs notebook / Markdown saves as the AI chat autosave. */
 const applyDocAutosaveInterval = (
@@ -921,6 +942,28 @@ export class DefaultOpenersManager {
     }
   }
 
+  get outlineMenuOpacity(): number {
+    return clampOutlineMenuBgOpacity(
+      this._kuusiSettings?.composite.outlineMenuOpacity,
+    );
+  }
+
+  async setOutlineMenuOpacity(opacity: number): Promise<void> {
+    await this._ready;
+    const value = clampOutlineMenuBgOpacity(opacity);
+    applyOutlineMenuBgOpacity(value);
+    this._updating = true;
+    try {
+      await this._registry.set(
+        DEFAULT_OPENERS_PLUGIN_ID,
+        "outlineMenuOpacity",
+        value,
+      );
+    } finally {
+      this._updating = false;
+    }
+  }
+
   get cellBarEditColor(): string {
     const value = this._kuusiSettings?.composite.cellBarEditColor;
     return typeof value === "string" ? value : "";
@@ -1091,6 +1134,7 @@ export class DefaultOpenersManager {
     applyAiPanelBackgroundOpacity(
       this._kuusiSettings.composite.aiPanelBackgroundOpacity,
     );
+    applyOutlineMenuBgOpacity(this._kuusiSettings.composite.outlineMenuOpacity);
     setNotebookAutoReloadDefault(this.autoReloadDefault);
     setMarkdownAutoReloadDefault(this.markdownAutoReloadDefault);
 
@@ -1154,6 +1198,7 @@ export class DefaultOpenersManager {
       applyAiPanelBackgroundOpacity(
         this._kuusiSettings!.composite.aiPanelBackgroundOpacity,
       );
+      applyOutlineMenuBgOpacity(this._kuusiSettings!.composite.outlineMenuOpacity);
       applyDocAutosaveInterval(this._docManagerSettings, this.autosaveInterval);
       setNotebookAutoReloadDefault(this.autoReloadDefault);
       setMarkdownAutoReloadDefault(this.markdownAutoReloadDefault);

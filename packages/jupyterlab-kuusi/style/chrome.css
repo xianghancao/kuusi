@@ -490,6 +490,19 @@ body[data-jp-theme-light="false"] .jp-KuusiFormatDropdown-menu {
   min-width: 180px;
 }
 
+/* Background opacity (Settings → Default files → Outline menu) applies to
+   every Outline dropdown and its sticky header alike, so the header reads as
+   part of the same surface once scrolled content passes behind it. */
+.jp-KuusiArticleTocMenu,
+.jp-KuusiEditorOutline-menu,
+.jp-KuusiOutlineMenu-header {
+  background: color-mix(
+    in srgb,
+    var(--jp-layout-color1) var(--kuusi-outline-menu-bg-opacity, 100%),
+    transparent
+  );
+}
+
 .jp-KuusiArticleTocMenu {
   max-height: 60vh;
   min-width: 144px;
@@ -497,17 +510,42 @@ body[data-jp-theme-light="false"] .jp-KuusiFormatDropdown-menu {
   padding: 0;
 }
 
-/* Sticky H1–H6 depth filter, shared by every Outline menu (Article/Markdown
-   capsule, Notebook and Editor toolbars) — see outlineMenuList.ts. */
-.jp-KuusiOutlineMenu-filterBar {
-  background: var(--jp-layout-color1);
+/* Pinned while the list below scrolls: drag handle, then the H1–H6 filter —
+   shared by every Outline menu (Article/Markdown capsule, Notebook and
+   Editor toolbars). See outlineMenuList.ts. */
+.jp-KuusiOutlineMenu-header {
   border-bottom: 1px solid var(--jp-border-color2);
-  display: flex;
-  gap: 2px;
-  padding: 6px;
   position: sticky;
   top: 0;
   z-index: 1;
+}
+
+/* Drag the menu free of its trigger (data-kuusi-dragged, formatToolbar.ts). */
+.jp-KuusiOutlineMenu-dragHandle {
+  align-items: center;
+  cursor: move;
+  display: flex;
+  height: 12px;
+  justify-content: center;
+  touch-action: none;
+}
+
+.jp-KuusiOutlineMenu-dragHandle::before {
+  background: var(--jp-border-color1);
+  border-radius: 2px;
+  content: "";
+  height: 3px;
+  width: 28px;
+}
+
+.jp-KuusiOutlineMenu-dragHandle:hover::before {
+  background: var(--jp-ui-font-color2);
+}
+
+.jp-KuusiOutlineMenu-filterBar {
+  display: flex;
+  gap: 2px;
+  padding: 2px 6px 6px;
 }
 
 .jp-KuusiOutlineMenu-filterButton {

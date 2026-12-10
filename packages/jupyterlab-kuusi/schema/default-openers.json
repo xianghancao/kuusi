@@ -278,6 +278,14 @@
       "maximum": 100,
       "default": 20
     },
+    "outlineMenuOpacity": {
+      "title": "Outline menu background opacity",
+      "description": "Opacity of the Outline dropdown's background in percent (10–100), shared by the Article/Markdown view, the Notebook toolbar and the Editor toolbar. Default 100.",
+      "type": "number",
+      "minimum": 10,
+      "maximum": 100,
+      "default": 100
+    },
     "viewOrder": {
       "title": "View button order",
       "description": "Left-to-right order of the Article / Book / Mind Map / Slides / Card buttons in the view menu. The first one opens by default.",

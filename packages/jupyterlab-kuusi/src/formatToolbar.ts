@@ -187,16 +187,26 @@ const clearKuusiDropdownMenuPosition = (menu: HTMLElement): void => {
   menu.style.maxHeight = "";
   menu.style.overflowY = "";
   menu.style.width = "";
+  delete menu.dataset.kuusiDragged;
 };
 
 /**
  * Keep toolbar secondary menus inside the Kuusi panel. Narrow split views
  * otherwise clip `92vw`-wide menus that open past the widget edge.
+ *
+ * Skips a menu the user has dragged (`data-kuusi-dragged`, set by a drag
+ * handle such as the Outline menu's — see outlineMenuList.ts): once the user
+ * has taken control of where it sits, a resize or reflow should not snap it
+ * back under its trigger. Clearing the menu's position on close resets this.
  */
 export const positionKuusiDropdownMenu = (
   menu: HTMLElement,
   root: HTMLElement,
 ): void => {
+  if (menu.dataset.kuusiDragged === "true") {
+    return;
+  }
+
   if (!menu.classList.contains("is-open")) {
     return;
   }
