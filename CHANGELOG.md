@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **Kuusi AI**: the "Add an agent" setup guide has a **Run** button next to each install/sign-in/PATH-check command, alongside Copy — opens (or reuses) a terminal and types the command in for you, so you don't have to switch windows and paste it yourself.
+- **Settings → Version → Upgrade**: the pip-upgrade commands now have the same **Run** button, and the primary install command names the exact Python running this Jupyter server (e.g. `/opt/miniconda3/bin/python3.14 -m pip install -U jupyterlab-kuusi`) instead of plain `pip`, which can resolve to a different environment in the terminal it runs in.
 
 ## [0.3.0] - 2026-12-09
 

@@ -1,4 +1,5 @@
 import { Dialog, showDialog } from "@jupyterlab/apputils";
+import type { JupyterFrontEnd } from "@jupyterlab/application";
 import type { LabIcon } from "@jupyterlab/ui-components";
 import { Widget } from "@lumino/widgets";
 import type { DefaultOpenersManager } from "./defaultOpeners/defaultOpenersManager";
@@ -85,6 +86,7 @@ const createRenderableSection = (
 const createSettingsShell = (
   manager: DefaultOpenersManager,
   t: KuusiTranslator,
+  app: JupyterFrontEnd,
 ): { widget: Widget; dispose: () => void } => {
   const card = document.createElement("div");
   card.className = "jp-KuusiSettings-card";
@@ -705,7 +707,7 @@ const createSettingsShell = (
     versionCard.appendChild(versionRefs.panel.firstChild);
   }
   // Version now also carries Upgrade and Repository (their own tabs are gone).
-  const upgradeSection = createKuusiUpgradePanel(t);
+  const upgradeSection = createKuusiUpgradePanel(t, app);
   const repositorySection = createKuusiRepositoryPanel(t);
   versionRefs.panel.append(
     versionCard,
@@ -870,10 +872,11 @@ const createSettingsShell = (
 export const showKuusiSettingsDialog = async (
   manager: DefaultOpenersManager,
   t: KuusiTranslator,
+  app: JupyterFrontEnd,
 ): Promise<void> => {
   await manager.ready();
 
-  const { widget, dispose } = createSettingsShell(manager, t);
+  const { widget, dispose } = createSettingsShell(manager, t, app);
 
   try {
     await showDialog({

@@ -7,8 +7,23 @@ Life_OS/academic-toolkit, `server/tex_compile/`.)
 from __future__ import annotations
 
 import inspect
+import json
+import sys
 
+from jupyter_server.base.handlers import JupyterHandler
 from jupyter_server.utils import url_path_join
+
+
+class KuusiEnvInfoHandler(JupyterHandler):
+    """Read-only: the Python executable running this Jupyter server.
+
+    Lets the frontend build an unambiguous upgrade command (`<this> -m pip
+    install -U jupyterlab-kuusi`) instead of relying on whatever `pip`
+    resolves to in the terminal the command runs in, which may be a
+    different environment (conda base vs. an activated env, etc.)."""
+
+    def get(self) -> None:
+        self.finish(json.dumps({"executable": sys.executable}))
 
 
 def _guard_agent_contents_save(serverapp) -> None:
@@ -67,6 +82,8 @@ def _load_jupyter_server_extension(serverapp) -> None:
     base_url = web_app.settings["base_url"]
     route = url_path_join(base_url, "kuusi-ai", "session")
     manifest_route = url_path_join(base_url, "kuusi-ai", "manifest")
+    env_info_route = url_path_join(base_url, "kuusi", "env-info")
+    web_app.add_handlers(".*$", [(env_info_route, KuusiEnvInfoHandler)])
 
     try:
         from .ai.handlers import KuusiAiChatHandler, KuusiAiManifestHandler

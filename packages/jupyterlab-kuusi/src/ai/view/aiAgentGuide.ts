@@ -3,11 +3,11 @@
 
 import { MainAreaWidget } from "@jupyterlab/apputils";
 import type { JupyterFrontEnd } from "@jupyterlab/application";
-import type { Terminal } from "@jupyterlab/services";
 import { Widget } from "@lumino/widgets";
 
 import { AI_BACKENDS, backendIcon, isKnownBackend } from "../aiBackends";
 import { aiChatIcon } from "../aiIcon";
+import { runCommandInTerminal } from "../../kuusiTerminalRun";
 
 export const AGENT_GUIDE_COMMAND = "kuusi-ai:agent-guide";
 
@@ -168,40 +168,6 @@ const appendParagraph = (parent: HTMLElement, text: string): void => {
   const p = document.createElement("p");
   p.textContent = text;
   parent.appendChild(p);
-};
-
-/** One terminal, reused across every "Run" click in a guide session — so
- * working through several steps opens one tab the user can watch, not a new
- * one per command. Recreated if the user closed it (or it shut down). */
-let sharedSetupTerminal: Widget | null = null;
-
-/** Duck-types the `.content.session` (or `.session`) a terminal widget
- * exposes — avoids depending on `@jupyterlab/terminal` just for this shape. */
-const terminalSession = (widget: Widget): Terminal.ITerminalConnection | null => {
-  const content = (widget as unknown as { content?: unknown }).content ?? widget;
-  const session = (content as { session?: unknown }).session;
-  return (session as Terminal.ITerminalConnection | undefined) ?? null;
-};
-
-/** Open (or reuse) a terminal and type `command` into it followed by Enter —
- * same trust model as the user pasting it themselves: it runs as them, in
- * their own shell, and they watch it happen. */
-const runCommandInTerminal = async (
-  app: JupyterFrontEnd,
-  command: string,
-): Promise<void> => {
-  if (!sharedSetupTerminal || sharedSetupTerminal.isDisposed) {
-    sharedSetupTerminal = (await app.commands.execute(
-      "terminal:create-new",
-    )) as Widget;
-  } else {
-    app.shell.activateById(sharedSetupTerminal.id);
-  }
-  const session = terminalSession(sharedSetupTerminal);
-  if (!session) {
-    throw new Error("Terminal session unavailable");
-  }
-  session.send({ type: "stdin", content: [`${command}\r`] });
 };
 
 const appendCommand = (

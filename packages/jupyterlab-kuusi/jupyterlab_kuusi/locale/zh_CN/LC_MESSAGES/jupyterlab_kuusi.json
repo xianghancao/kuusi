@@ -395,6 +395,15 @@
   "Copied": [
     "已复制"
   ],
+  "Run": [
+    "运行"
+  ],
+  "Open a terminal and run this command": [
+    "打开终端并运行此命令"
+  ],
+  "Failed": [
+    "失败"
+  ],
   "Previous page": [
     "上一页"
   ],

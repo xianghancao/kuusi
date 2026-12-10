@@ -1,4 +1,8 @@
+import type { JupyterFrontEnd } from "@jupyterlab/application";
+
 import type { KuusiTranslator } from "./kuusiI18n";
+import { ensureKuusiPythonExecutable, getKuusiPythonExecutable } from "./kuusiEnvInfo";
+import { runCommandInTerminal } from "./kuusiTerminalRun";
 import {
   KUUSI_COMMUNITY_EMAIL,
   KUUSI_DISCOURSE_URL,
@@ -155,10 +159,15 @@ const writeClipboard = async (text: string): Promise<boolean> => {
   }
 };
 
-/** A shell command in a monospace row with a Copy button. */
+/** A shell command in a monospace row with Run and Copy buttons. `app` is
+ * optional so callers without one (if any ever show up) still get Copy; omit
+ * it and Run is left out rather than rendered broken. A command containing a
+ * placeholder like `<env>` isn't runnable as written, so it gets no Run
+ * button either — only Copy, to edit before pasting. */
 export const createCommandBlock = (
   command: string,
   t: KuusiTranslator,
+  app?: JupyterFrontEnd,
 ): HTMLElement => {
   const row = document.createElement("div");
   row.className = "jp-KuusiUpgrade-command";
@@ -166,31 +175,54 @@ export const createCommandBlock = (
   const code = document.createElement("code");
   code.textContent = command;
 
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "jp-KuusiUpgrade-copy";
-  button.textContent = t.copy();
-  button.setAttribute("aria-label", `${t.copy()}: ${command}`);
+  const copy = document.createElement("button");
+  copy.type = "button";
+  copy.className = "jp-KuusiUpgrade-copy";
+  copy.textContent = t.copy();
+  copy.setAttribute("aria-label", `${t.copy()}: ${command}`);
 
   let timer = 0;
-  button.addEventListener("click", (event) => {
+  copy.addEventListener("click", (event) => {
     event.stopPropagation();
     void writeClipboard(command).then((ok) => {
       if (!ok) {
         return;
       }
 
-      button.textContent = t.copied();
-      button.classList.add("is-copied");
+      copy.textContent = t.copied();
+      copy.classList.add("is-copied");
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        button.textContent = t.copy();
-        button.classList.remove("is-copied");
+        copy.textContent = t.copy();
+        copy.classList.remove("is-copied");
       }, 1600);
     });
   });
 
-  row.append(code, button);
+  const isPlaceholder = command.includes("<");
+  if (app && !isPlaceholder) {
+    const run = document.createElement("button");
+    run.type = "button";
+    run.className = "jp-KuusiUpgrade-run";
+    run.textContent = t.run();
+    run.title = t.runInTerminalTitle();
+    run.setAttribute("aria-label", `${t.runInTerminalTitle()}: ${command}`);
+    let runTimer = 0;
+    run.addEventListener("click", (event) => {
+      event.stopPropagation();
+      void runCommandInTerminal(app, command).catch(() => {
+        run.textContent = t.runFailed();
+        window.clearTimeout(runTimer);
+        runTimer = window.setTimeout(() => {
+          run.textContent = t.run();
+        }, 1500);
+      });
+    });
+    row.append(code, run, copy);
+  } else {
+    row.append(code, copy);
+  }
+
   return row;
 };
 
@@ -255,8 +287,14 @@ const createDetails = (
 
 export const KUUSI_PIP_UPGRADE = "pip install -U jupyterlab-kuusi";
 
-/** Settings → Upgrade: how to update Kuusi, step by step. */
-export const createKuusiUpgradePanel = (t: KuusiTranslator): HTMLElement => {
+/** Settings → Upgrade: how to update Kuusi, step by step. `app` lets every
+ * command get a Run button, and lets the primary install command name the
+ * exact Python running this Jupyter server instead of plain `pip` (which may
+ * resolve to a different environment in the terminal it runs in). */
+export const createKuusiUpgradePanel = (
+  t: KuusiTranslator,
+  app: JupyterFrontEnd,
+): HTMLElement => {
   const panel = document.createElement("div");
   panel.className = "jp-KuusiUpgrade";
 
@@ -267,43 +305,49 @@ export const createKuusiUpgradePanel = (t: KuusiTranslator): HTMLElement => {
 
   const isMac = /mac/i.test(navigator.platform || navigator.userAgent);
 
+  void ensureKuusiPythonExecutable();
+  const pythonExecutable = getKuusiPythonExecutable();
+  const pipCommand = pythonExecutable
+    ? `${pythonExecutable} -m pip install -U jupyterlab-kuusi`
+    : KUUSI_PIP_UPGRADE;
+
   panel.append(
     createUpgradeStep(
       1,
       t.upgradeInstall(),
       t.upgradeInstallHint(),
-      createCommandBlock(KUUSI_PIP_UPGRADE, t),
+      createCommandBlock(pipCommand, t, app),
       createDetails(
         t.upgradeOthers(),
         t.upgradeCondaHint(),
-        createCommandBlock("conda activate <env>", t),
-        createCommandBlock(KUUSI_PIP_UPGRADE, t),
+        createCommandBlock("conda activate <env>", t, app),
+        createCommandBlock(KUUSI_PIP_UPGRADE, t, app),
         t.upgradeUvHint(),
-        createCommandBlock("uv pip install -U jupyterlab-kuusi", t),
+        createCommandBlock("uv pip install -U jupyterlab-kuusi", t, app),
       ),
     ),
     createUpgradeStep(
       2,
       t.upgradeRestart(),
       t.upgradeRestartBody(),
-      createCommandBlock("jupyter lab", t),
+      createCommandBlock("jupyter lab", t, app),
       isMac ? t.upgradeHardRefreshMac() : t.upgradeHardRefreshOther(),
     ),
     createUpgradeStep(
       3,
       t.upgradeVerify(),
-      createCommandBlock("jupyter labextension list", t),
+      createCommandBlock("jupyter labextension list", t, app),
       t.upgradeVerifyBody(),
       createDetails(
         t.upgradeTrouble(),
         t.upgradeTroubleBody(),
-        createCommandBlock("pip show jupyterlab-kuusi", t),
+        createCommandBlock("pip show jupyterlab-kuusi", t, app),
       ),
       createDetails(
         t.upgradeSource(),
         t.upgradeSourceBody(),
-        createCommandBlock("git pull", t),
-        createCommandBlock("npm run jlab:install", t),
+        createCommandBlock("git pull", t, app),
+        createCommandBlock("npm run jlab:install", t, app),
       ),
     ),
   );

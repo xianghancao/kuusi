@@ -451,6 +451,29 @@ button.jp-KuusiUpgrade-copy.is-copied {
   color: var(--jp-success-color1);
 }
 
+/* Distinct from Copy — this one has a side effect (opens/uses a terminal). */
+button.jp-KuusiUpgrade-run {
+  align-items: center;
+  background: var(--kuusi-settings-card);
+  display: inline-flex;
+  justify-content: center;
+  line-height: 1;
+  min-height: 28px;
+  border: 1px solid var(--kuusi-ai-accent, var(--jp-brand-color1));
+  border-radius: 6px;
+  color: var(--kuusi-ai-accent, var(--jp-brand-color1));
+  cursor: pointer;
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 56px;
+  padding: 0 10px;
+}
+
+button.jp-KuusiUpgrade-run:hover {
+  background: var(--kuusi-settings-card-hover);
+}
+
 .jp-KuusiUpgrade-details {
   border: 1px solid var(--kuusi-settings-border);
   border-radius: var(--kuusi-settings-radius);

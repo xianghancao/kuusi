@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-12-08\n"
-"PO-Revision-Date: 2026-12-08\n"
+"POT-Creation-Date: 2026-12-10\n"
+"PO-Revision-Date: 2026-12-10\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -404,6 +404,15 @@ msgid "Copy"
 msgstr ""
 
 msgid "Copied"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "Open a terminal and run this command"
+msgstr ""
+
+msgid "Failed"
 msgstr ""
 
 msgid "Previous page"
