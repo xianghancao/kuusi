@@ -21,7 +21,9 @@ import {
 import { FACTORY_EDITOR, FACTORY_NOTEBOOK } from "./defaultOpeners/constants";
 import { closeKuusiDropdownMenus, openKuusiDropdownMenu } from "./formatToolbar";
 import { createKuusiTranslator, type KuusiTranslator } from "./kuusiI18n";
+import { rebuildMenuPreservingState } from "./menuRebuild";
 import { snapshotNotebookCells } from "./notebookCells";
+import { renderOutlineMenuList } from "./outlineMenuList";
 
 type FlatHeading = { title: string; level: number; cellIndex: number };
 
@@ -39,10 +41,16 @@ const flattenOutline = (node: OutlineNode, out: FlatHeading[] = []): FlatHeading
 abstract class EditorOutlineWidget extends Widget {
   protected menu: HTMLElement;
 
+  /** How deep the list goes (H1–H6); survives a rebuild while the menu is open. */
+  protected maxLevel = 1;
+
+  protected t: KuusiTranslator;
+
   private trigger: HTMLButtonElement;
 
   constructor(t: KuusiTranslator) {
     super();
+    this.t = t;
     // Same pill-button-opens-a-portaled-menu chrome as the Export/Sync
     // buttons beside it on these same toolbars (renderExportButton.ts).
     this.addClass("jp-KuusiRenderExport");
@@ -80,47 +88,30 @@ abstract class EditorOutlineWidget extends Widget {
   }
 
   protected renderHeadings(
-    t: KuusiTranslator,
     headings: FlatHeading[],
     onPick: (heading: FlatHeading) => void,
   ): void {
-    this.menu.replaceChildren();
-
-    if (headings.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "jp-KuusiArticle-sidebarEmpty";
-      empty.textContent = t.sidebarNoHeadings();
-      this.menu.appendChild(empty);
-      return;
-    }
-
-    const top = Math.min(...headings.map((h) => h.level));
-
-    headings.forEach((heading) => {
-      const row = document.createElement("button");
-      row.type = "button";
-      row.className = "jp-KuusiFormatDropdown-item";
-      row.setAttribute("role", "menuitem");
-      row.style.paddingLeft = `${10 + (heading.level - top) * 14}px`;
-      row.textContent = heading.title;
-      row.title = heading.title;
-      row.addEventListener("click", (event) => {
-        event.stopPropagation();
+    renderOutlineMenuList(
+      this.menu,
+      this.t,
+      headings,
+      this.maxLevel,
+      (heading) => {
         closeKuusiDropdownMenus(this.node);
         onPick(heading);
-      });
-      this.menu.appendChild(row);
-    });
+      },
+      (level) => {
+        this.maxLevel = level;
+        rebuildMenuPreservingState(this.menu, () => this.buildMenu());
+      },
+    );
   }
 
   protected abstract buildMenu(): void;
 }
 
 class NotebookOutlineWidget extends EditorOutlineWidget {
-  constructor(
-    private panel: NotebookPanel,
-    private t: KuusiTranslator,
-  ) {
+  constructor(private panel: NotebookPanel, t: KuusiTranslator) {
     super(t);
   }
 
@@ -130,7 +121,7 @@ class NotebookOutlineWidget extends EditorOutlineWidget {
       ? flattenOutline(buildNotebookOutline(snapshotNotebookCells(model)))
       : [];
 
-    this.renderHeadings(this.t, headings, (heading) => {
+    this.renderHeadings(headings, (heading) => {
       this.panel.content.activeCellIndex = heading.cellIndex;
       void this.panel.content.scrollToItem?.(heading.cellIndex, "smart");
     });
@@ -140,7 +131,7 @@ class NotebookOutlineWidget extends EditorOutlineWidget {
 class MarkdownEditorOutlineWidget extends EditorOutlineWidget {
   constructor(
     private widget: IDocumentWidget<FileEditor>,
-    private t: KuusiTranslator,
+    t: KuusiTranslator,
   ) {
     super(t);
 
@@ -158,7 +149,7 @@ class MarkdownEditorOutlineWidget extends EditorOutlineWidget {
     const headings = flattenOutline(buildNotebookOutline(cells));
     const starts = markdownCellStartLines(source);
 
-    this.renderHeadings(this.t, headings, (heading) => {
+    this.renderHeadings(headings, (heading) => {
       const position = { line: starts[heading.cellIndex] ?? 0, column: 0 };
       editor.setCursorPosition(position);
       editor.revealPosition(position);
