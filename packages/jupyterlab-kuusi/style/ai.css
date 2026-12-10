@@ -1342,7 +1342,8 @@ mark.jp-KuusiAi-searchHit.is-current {
   background: var(--jp-layout-color2);
   font-family: var(--jp-code-font-family);
   font-size: var(--jp-code-font-size);
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .jp-KuusiAi-agentGuide-cmd code {

@@ -296,15 +296,31 @@ export const fillAgentGuide = (
   );
   const prereqList = document.createElement("ul");
   prereqList.className = "jp-KuusiAi-agentGuide-prereqList";
-  const bullets = [
+
+  const isWindows = /win/i.test(navigator.platform || navigator.userAgent);
+  const nodeInstallCommand = isWindows
+    ? "winget install OpenJS.NodeJS.LTS"
+    : 'curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash && \\. "$HOME/.nvm/nvm.sh" && nvm install 22';
+
+  type PrereqItem = {
+    title: string;
+    body: string;
+    commands?: { label: string; command: string }[];
+    link?: { href: string; label: string };
+  };
+
+  const bullets: PrereqItem[] = [
     {
       title: "Same environment as JupyterLab",
       body: "Install CLIs into the PATH that runs `jupyter lab` (conda env `bin`, Homebrew, etc.). A missing binary usually means Jupyter cannot see it.",
     },
     {
       title: "Node.js 20+ (Claude, Gemini, Codex)",
-      body: "Those agents ship as npm packages. Cursor’s CLI does not require Node.",
-      command: "node -v && which node",
+      body: "Those agents ship as npm packages — Cursor’s CLI does not need Node. Skip ahead if `node -v` already reports 20 or newer.",
+      commands: [
+        { label: "Install:", command: nodeInstallCommand },
+        { label: "Then check it's on PATH:", command: "node -v && which node" },
+      ],
       link: { href: "https://nodejs.org/", label: "nodejs.org" },
     },
     {
@@ -318,10 +334,11 @@ export const fillAgentGuide = (
     strong.textContent = item.title;
     li.appendChild(strong);
     appendParagraph(li, item.body);
-    if ("command" in item && item.command) {
-      appendCommand(li, item.command, app);
+    for (const { label, command } of item.commands ?? []) {
+      appendParagraph(li, label);
+      appendCommand(li, command, app);
     }
-    if ("link" in item && item.link) {
+    if (item.link) {
       appendDocsLink(li, item.link.href, item.link.label);
     }
     prereqList.appendChild(li);
