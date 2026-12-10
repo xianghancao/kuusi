@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Kuusi AI**: the "Add an agent" setup guide has a **Run** button next to each install/sign-in/PATH-check command, alongside Copy — opens (or reuses) a terminal and types the command in for you, so you don't have to switch windows and paste it yourself.
 - **Settings → Version → Upgrade**: the pip-upgrade commands now have the same **Run** button, and the primary install command names the exact Python running this Jupyter server (e.g. `/opt/miniconda3/bin/python3.14 -m pip install -U jupyterlab-kuusi`) instead of plain `pip`, which can resolve to a different environment in the terminal it runs in.
 - **Kuusi AI**: the "Add an agent" guide's Node.js prerequisite now has an actual install command (nvm on macOS/Linux, winget on Windows) with Run/Copy, not just a check command and a link to nodejs.org.
+- **Outline button**: the classic Notebook and plain Markdown Editor toolbars get an "Outline" button at the far left (before Save) listing the document's headings; click one to jump to its cell or line. Article and Markdown rendered views get the same button in their own toolbar, jumping to the heading in the page.
 
 ## [0.3.0] - 2026-12-09
 

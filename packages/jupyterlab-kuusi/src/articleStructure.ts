@@ -206,7 +206,7 @@ export const promoteFrontmatterTitle = (
   }
 };
 
-const headingText = (h: HTMLElement): string =>
+export const headingText = (h: HTMLElement): string =>
   (h.textContent ?? "").replace(/¶\s*$/u, "").replace(/\s+/g, " ").trim();
 
 /** Remove everything a previous structure pass left behind. */
@@ -239,34 +239,43 @@ export const clearStructure = (rendered: HTMLElement): void => {
  * Scroll only the Article desk to `target`. `scrollIntoView` also scrolls
  * every ancestor that can scroll, and shifted the whole Lab shell up (the
  * menu bar ended above the window).
+ *
+ * Deferred two frames: a Kuusi dropdown that was just open (e.g. a capsule
+ * menu the caller closes right before jumping) leaves a ResizeObserver
+ * reflow pending that otherwise lands after `scrollTo` and undoes it. A
+ * caller outside a dropdown pays two harmless animation frames of latency.
  */
-const scrollDeskTo = (target: HTMLElement): void => {
-  const desk = target.closest<HTMLElement>(".jp-KuusiArticle-paper");
+export const scrollDeskTo = (target: HTMLElement): void => {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const desk = target.closest<HTMLElement>(".jp-KuusiArticle-paper");
 
-  if (!desk) {
-    return;
-  }
+      if (!desk) {
+        return;
+      }
 
-  const deskRect = desk.getBoundingClientRect();
-  const rect = target.getBoundingClientRect();
-  const strip =
-    desk.dataset.kuusiArticleFullscreen === "1" &&
-    desk.dataset.kuusiArticlePageScroll !== "vertical";
+      const deskRect = desk.getBoundingClientRect();
+      const rect = target.getBoundingClientRect();
+      const strip =
+        desk.dataset.kuusiArticleFullscreen === "1" &&
+        desk.dataset.kuusiArticlePageScroll !== "vertical";
 
-  if (strip) {
-    desk.scrollTo({
-      left: Math.max(
-        0,
-        desk.scrollLeft + rect.left - deskRect.left - (desk.clientWidth - rect.width) / 2,
-      ),
-      behavior: "smooth",
+      if (strip) {
+        desk.scrollTo({
+          left: Math.max(
+            0,
+            desk.scrollLeft + rect.left - deskRect.left - (desk.clientWidth - rect.width) / 2,
+          ),
+          behavior: "smooth",
+        });
+        return;
+      }
+
+      desk.scrollTo({
+        top: Math.max(0, desk.scrollTop + rect.top - deskRect.top - 24),
+        behavior: "smooth",
+      });
     });
-    return;
-  }
-
-  desk.scrollTo({
-    top: Math.max(0, desk.scrollTop + rect.top - deskRect.top - 24),
-    behavior: "smooth",
   });
 };
 

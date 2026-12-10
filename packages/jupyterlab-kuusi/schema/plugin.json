@@ -7,6 +7,11 @@
   "jupyter.lab.toolbars": {
     "Notebook": [
       {
+        "name": "kuusi-outline",
+        "label": "Outline",
+        "rank": 1
+      },
+      {
         "name": "open-mindmap",
         "label": "Kuusi View",
         "rank": 41
@@ -232,6 +237,11 @@
       }
     ],
     "Editor": [
+      {
+        "name": "kuusi-outline",
+        "label": "Outline",
+        "rank": 1
+      },
       {
         "name": "kuusi-open-render",
         "label": "Kuusi View",

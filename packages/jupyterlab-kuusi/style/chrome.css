@@ -490,6 +490,13 @@ body[data-jp-theme-light="false"] .jp-KuusiFormatDropdown-menu {
   min-width: 180px;
 }
 
+.jp-KuusiArticleTocMenu {
+  max-height: 60vh;
+  min-width: 240px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
 .jp-KuusiFormatDropdown-menu-table {
   min-width: auto;
   padding: 8px 10px 10px;
@@ -2719,6 +2726,14 @@ body[data-jp-theme-light="false"] .jp-KuusiDefaultOpeners-settingsBtn {
 /* Sync menu: one switch row. */
 .jp-KuusiRenderSync-menu {
   min-width: 190px;
+  padding: 6px 4px;
+}
+
+/* Outline menu (Notebook / Editor toolbar): a scrollable heading list. */
+.jp-KuusiEditorOutline-menu {
+  max-height: 60vh;
+  min-width: 220px;
+  overflow-y: auto;
   padding: 6px 4px;
 }
 
