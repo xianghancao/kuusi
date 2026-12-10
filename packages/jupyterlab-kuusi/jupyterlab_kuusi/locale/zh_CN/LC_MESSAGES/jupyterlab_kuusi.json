@@ -2588,14 +2588,20 @@
   "Reply block border": [
     "回复块边框"
   ],
+  "Border thickness": [
+    "边框粗细"
+  ],
+  "Background color": [
+    "背景颜色"
+  ],
   "Reply block shadow": [
     "回复块阴影"
   ],
   "Reply block corner radius": [
     "回复块圆角"
   ],
-  "Optional frame around each AI reply block that has a [+] button. Uses the insert button color. Corner radius goes from sharp (0) to round.": [
-    "可为带 [+] 按钮的每条 AI 回复块加外框。颜色跟随插入按钮颜色。圆角从锐利（0）到圆润可调。"
+  "Appearance of each AI reply block that has a [+] button: an optional border (color, thickness, style), an optional background color, and an optional shadow, all off by default. Corner radius goes from sharp (0) to round and applies whenever border and/or background is on.": [
+    "带 [+] 按钮的每条 AI 回复块的外观：可选的边框（颜色、粗细、样式）、可选的背景颜色、可选的阴影，默认均为关闭。圆角从锐利（0）到圆润可调，只要边框和/或背景开启就会生效。"
   ],
   "Sent message style": [
     "发送消息样式"
@@ -2890,6 +2896,9 @@
   ],
   "Open this notebook beside Kuusi (left: notebook, right: mind map)": [
     "在 Kuusi 旁打开此笔记本（左：笔记本，右：思维导图）"
+  ],
+  "Optional frame around each AI reply block that has a [+] button. Uses the insert button color. Corner radius goes from sharp (0) to round.": [
+    "可为带 [+] 按钮的每条 AI 回复块加外框。颜色跟随插入按钮颜色。圆角从锐利（0）到圆润可调。"
   ],
   "Tokens: {title} {chapter} {section} {subsection} {page} {total} {date}. Empty shows the deck title.": [
     "可用变量：{title} {chapter} {section} {subsection} {page} {total} {date}。留空则显示文档标题。"

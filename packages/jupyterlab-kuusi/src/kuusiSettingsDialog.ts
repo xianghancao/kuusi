@@ -294,7 +294,8 @@ const createSettingsShell = (
   renderAiInsert();
   aiPanel.appendChild(aiInsert.section);
 
-  // Optional frame around each [+]-bearing reply block (border / shadow / radius).
+  // Optional frame around each [+]-bearing reply block: border (color/width/
+  // style), background color, shadow, corner radius — all off/empty by default.
   const aiBlockFrame = createRenderableSection(t.aiSectionReplyFrame());
   const renderAiBlockFrame = (): void => {
     aiBlockFrame.body.replaceChildren();
@@ -311,6 +312,63 @@ const createSettingsShell = (
           void manager.setAiBlockBorder(enabled).then(renderAiBlockFrame);
         },
       },
+    ]);
+    appendColorPickerSection(
+      aiBlockFrame.body,
+      t.aiBlockBorderColor(),
+      manager.aiBlockBorderColor,
+      (color) => {
+        void manager.setAiBlockBorderColor(color).then(renderAiBlockFrame);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+    renderPanelWidgets(aiBlockFrame.body, [
+      {
+        kind: "slider",
+        label: t.aiBlockBorderWidth(),
+        value: manager.aiBlockBorderWidth,
+        min: 1,
+        max: 6,
+        step: 1,
+        valueSuffix: "px",
+        editable: true,
+        inputStep: 1,
+        onChange: (value: number) => {
+          void manager.setAiBlockBorderWidth(value);
+        },
+      },
+      {
+        kind: "select",
+        label: t.aiBlockBorderStyle(),
+        value: manager.aiBlockBorderStyle,
+        groups: [
+          {
+            label: "",
+            options: [
+              { value: "solid", label: "Solid (default)" },
+              { value: "dashed", label: "Dashed" },
+              { value: "dotted", label: "Dotted" },
+              { value: "double", label: "Double" },
+            ],
+          },
+        ],
+        onChange: (value: string) => {
+          void manager.setAiBlockBorderStyle(value).then(renderAiBlockFrame);
+        },
+      },
+    ]);
+    appendColorPickerSection(
+      aiBlockFrame.body,
+      t.aiBlockBackgroundColor(),
+      manager.aiBlockBackgroundColor,
+      (color) => {
+        void manager.setAiBlockBackgroundColor(color).then(renderAiBlockFrame);
+      },
+      APPEARANCE_COLOR_SWATCHES,
+      { includeDefaultSwatch: true },
+    );
+    renderPanelWidgets(aiBlockFrame.body, [
       {
         kind: "toggle",
         label: t.aiBlockShadow(),

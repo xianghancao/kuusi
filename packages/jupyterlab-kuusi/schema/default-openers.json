@@ -173,9 +173,36 @@
     },
     "aiBlockBorder": {
       "title": "Kuusi AI: reply block border",
-      "description": "Draw a border around each AI reply block that has a [+] insert button. Uses the insert button color (or the theme border when that color is empty). Off by default.",
+      "description": "Draw a border around each AI reply block that has a [+] insert button. Off by default.",
       "type": "boolean",
       "default": false
+    },
+    "aiBlockBorderColor": {
+      "title": "Kuusi AI: reply block border color",
+      "description": "CSS hex color of the reply block border. Empty falls back to the insert button color, or the theme border when that is also empty.",
+      "type": "string",
+      "default": ""
+    },
+    "aiBlockBorderWidth": {
+      "title": "Kuusi AI: reply block border thickness",
+      "description": "Thickness of the reply block border in pixels (1–6). Default 1.",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 6,
+      "default": 1
+    },
+    "aiBlockBorderStyle": {
+      "title": "Kuusi AI: reply block border style",
+      "description": "Line style of the reply block border. Default solid.",
+      "type": "string",
+      "enum": ["solid", "dashed", "dotted", "double"],
+      "default": "solid"
+    },
+    "aiBlockBackgroundColor": {
+      "title": "Kuusi AI: reply block background color",
+      "description": "CSS hex color of the reply block background, independent of the border. Empty keeps it transparent (default).",
+      "type": "string",
+      "default": ""
     },
     "aiBlockShadow": {
       "title": "Kuusi AI: reply block shadow",

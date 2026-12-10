@@ -2689,13 +2689,19 @@ msgstr ""
 msgid "Reply block border"
 msgstr ""
 
+msgid "Border thickness"
+msgstr ""
+
+msgid "Background color"
+msgstr ""
+
 msgid "Reply block shadow"
 msgstr ""
 
 msgid "Reply block corner radius"
 msgstr ""
 
-msgid "Optional frame around each AI reply block that has a [+] button. Uses the insert button color. Corner radius goes from sharp (0) to round."
+msgid "Appearance of each AI reply block that has a [+] button: an optional border (color, thickness, style), an optional background color, and an optional shadow, all off by default. Corner radius goes from sharp (0) to round and applies whenever border and/or background is on."
 msgstr ""
 
 msgid "Sent message style"

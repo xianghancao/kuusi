@@ -627,29 +627,40 @@ mark.jp-KuusiAi-searchHit.is-current {
   z-index: 2;
 }
 
-/* Optional frame around each [+]-bearing reply block (Kuusi AI settings).
- * Border / shadow are opt-in; colour follows the insert-button colour. */
+/* Optional frame around each [+]-bearing reply block (Kuusi AI settings):
+ * border, background and shadow are each independently opt-in and off by
+ * default. Border color/width/style and the background color are their own
+ * settings; an unset border color falls back to the insert-button color,
+ * then the theme border. */
 :root[data-kuusi-ai-block-border="1"] .jp-KuusiAi-block,
+:root[data-kuusi-ai-block-bg="1"] .jp-KuusiAi-block,
 :root[data-kuusi-ai-block-shadow="1"] .jp-KuusiAi-block {
   margin: 4px 0;
   padding: 8px 12px 8px calc(var(--kuusi-ai-gutter) + 4px);
-  background: var(--jp-layout-color1);
 }
 
 :root[data-kuusi-ai-block-border="1"] .jp-KuusiAi-block {
-  border: 1px solid var(--kuusi-ai-insert-color, var(--jp-border-color2));
+  border: var(--kuusi-ai-block-border-width, 1px)
+    var(--kuusi-ai-block-border-style, solid)
+    var(--kuusi-ai-block-border-color, var(--kuusi-ai-insert-color, var(--jp-border-color2)));
+}
+
+:root[data-kuusi-ai-block-bg="1"] .jp-KuusiAi-block {
+  background: var(--kuusi-ai-block-bg-color);
 }
 
 :root[data-kuusi-ai-block-shadow="1"] .jp-KuusiAi-block {
   box-shadow: 0 2px 8px
     color-mix(
       in srgb,
-      var(--kuusi-ai-insert-color, var(--jp-shadow-base-color, #000)) 28%,
+      var(--kuusi-ai-block-border-color, var(--kuusi-ai-insert-color, var(--jp-shadow-base-color, #000)))
+        28%,
       transparent
     );
 }
 
 :root[data-kuusi-ai-block-border="1"] .jp-KuusiAi-blockActions,
+:root[data-kuusi-ai-block-bg="1"] .jp-KuusiAi-blockActions,
 :root[data-kuusi-ai-block-shadow="1"] .jp-KuusiAi-blockActions {
   left: 6px;
   top: 8px;

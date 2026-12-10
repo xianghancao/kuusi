@@ -1278,11 +1278,15 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   aiInsertButtonHint: () =>
     t.__("Look and color of the [+] button that inserts an AI reply block into your document. Empty color keeps the neutral default."),
   aiBlockBorder: () => t.__("Reply block border"),
+  aiBlockBorderColor: () => t.__("Border color"),
+  aiBlockBorderWidth: () => t.__("Border thickness"),
+  aiBlockBorderStyle: () => t.__("Border style"),
+  aiBlockBackgroundColor: () => t.__("Background color"),
   aiBlockShadow: () => t.__("Reply block shadow"),
   aiBlockRadius: () => t.__("Reply block corner radius"),
   aiBlockFrameHint: () =>
     t.__(
-      "Optional frame around each AI reply block that has a [+] button. Uses the insert button color. Corner radius goes from sharp (0) to round.",
+      "Appearance of each AI reply block that has a [+] button: an optional border (color, thickness, style), an optional background color, and an optional shadow, all off by default. Corner radius goes from sharp (0) to round and applies whenever border and/or background is on.",
     ),
   aiUserMsgStyle: () => t.__("Sent message style"),
   aiUserMsgColor: () => t.__("Sent message color"),

@@ -150,6 +150,65 @@ const applyAiBlockBorder = (show: unknown): void => {
   }
 };
 
+const AI_BLOCK_BORDER_COLOR_VAR = "--kuusi-ai-block-border-color";
+
+/** Colour of the reply block border. "" falls back to the insert button
+ * color, then the theme border (see ai.css). */
+const applyAiBlockBorderColor = (color: unknown): void =>
+  applyAiCssColor(AI_BLOCK_BORDER_COLOR_VAR, color);
+
+const AI_BLOCK_BORDER_WIDTH_VAR = "--kuusi-ai-block-border-width";
+const AI_BLOCK_BORDER_WIDTH_DEFAULT = 1;
+
+const clampAiBlockBorderWidth = (value: unknown): number => {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) {
+    return AI_BLOCK_BORDER_WIDTH_DEFAULT;
+  }
+  return Math.max(1, Math.min(6, Math.round(n)));
+};
+
+/** Thickness of the reply block border (px). Always written so CSS can read
+ * it whenever the border is on. */
+const applyAiBlockBorderWidth = (value: unknown): void => {
+  document.documentElement.style.setProperty(
+    AI_BLOCK_BORDER_WIDTH_VAR,
+    `${clampAiBlockBorderWidth(value)}px`,
+  );
+};
+
+const AI_BLOCK_BORDER_STYLES = ["solid", "dashed", "dotted", "double"] as const;
+const AI_BLOCK_BORDER_STYLE_VAR = "--kuusi-ai-block-border-style";
+const AI_BLOCK_BORDER_STYLE_DEFAULT = "solid";
+
+/** Line style of the reply block border. */
+const applyAiBlockBorderStyle = (style: unknown): void => {
+  const value =
+    typeof style === "string" &&
+    (AI_BLOCK_BORDER_STYLES as readonly string[]).includes(style)
+      ? style
+      : AI_BLOCK_BORDER_STYLE_DEFAULT;
+  document.documentElement.style.setProperty(AI_BLOCK_BORDER_STYLE_VAR, value);
+};
+
+const AI_BLOCK_BG_COLOR_VAR = "--kuusi-ai-block-bg-color";
+
+/** Background color of the reply block, independent of the border. "" keeps
+ * it transparent — clears the `data-kuusi-ai-block-bg` flag ai.css reads, so
+ * no background layer (and its extra padding) is added at all. */
+const applyAiBlockBackgroundColor = (color: unknown): void => {
+  const value = typeof color === "string" ? color.trim() : "";
+  const root = document.documentElement;
+
+  if (/^#[0-9a-f]{3,8}$/i.test(value)) {
+    root.style.setProperty(AI_BLOCK_BG_COLOR_VAR, value);
+    root.dataset.kuusiAiBlockBg = "1";
+  } else {
+    root.style.removeProperty(AI_BLOCK_BG_COLOR_VAR);
+    delete root.dataset.kuusiAiBlockBg;
+  }
+};
+
 /** Opt-in soft shadow around each AI reply block that has a [+] button. */
 const applyAiBlockShadow = (show: unknown): void => {
   const root = document.documentElement;
@@ -684,6 +743,74 @@ export class DefaultOpenersManager {
     }
   }
 
+  get aiBlockBorderColor(): string {
+    const value = this._kuusiSettings?.composite.aiBlockBorderColor;
+    return typeof value === "string" ? value : "";
+  }
+
+  async setAiBlockBorderColor(color: string): Promise<void> {
+    await this._ready;
+    applyAiBlockBorderColor(color);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiBlockBorderColor", color);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiBlockBorderWidth(): number {
+    return clampAiBlockBorderWidth(this._kuusiSettings?.composite.aiBlockBorderWidth);
+  }
+
+  async setAiBlockBorderWidth(width: number): Promise<void> {
+    await this._ready;
+    const value = clampAiBlockBorderWidth(width);
+    applyAiBlockBorderWidth(value);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiBlockBorderWidth", value);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiBlockBorderStyle(): string {
+    const value = this._kuusiSettings?.composite.aiBlockBorderStyle;
+    return typeof value === "string" ? value : AI_BLOCK_BORDER_STYLE_DEFAULT;
+  }
+
+  async setAiBlockBorderStyle(style: string): Promise<void> {
+    await this._ready;
+    applyAiBlockBorderStyle(style);
+    this._updating = true;
+    try {
+      await this._registry.set(DEFAULT_OPENERS_PLUGIN_ID, "aiBlockBorderStyle", style);
+    } finally {
+      this._updating = false;
+    }
+  }
+
+  get aiBlockBackgroundColor(): string {
+    const value = this._kuusiSettings?.composite.aiBlockBackgroundColor;
+    return typeof value === "string" ? value : "";
+  }
+
+  async setAiBlockBackgroundColor(color: string): Promise<void> {
+    await this._ready;
+    applyAiBlockBackgroundColor(color);
+    this._updating = true;
+    try {
+      await this._registry.set(
+        DEFAULT_OPENERS_PLUGIN_ID,
+        "aiBlockBackgroundColor",
+        color,
+      );
+    } finally {
+      this._updating = false;
+    }
+  }
+
   get aiBlockShadow(): boolean {
     return this._kuusiSettings?.composite.aiBlockShadow === true;
   }
@@ -1115,6 +1242,12 @@ export class DefaultOpenersManager {
     applyAiInsertButtonColor(this._kuusiSettings.composite.aiInsertButtonColor);
     applyAiInsertButtonStyle(this._kuusiSettings.composite.aiInsertButtonStyle);
     applyAiBlockBorder(this._kuusiSettings.composite.aiBlockBorder);
+    applyAiBlockBorderColor(this._kuusiSettings.composite.aiBlockBorderColor);
+    applyAiBlockBorderWidth(this._kuusiSettings.composite.aiBlockBorderWidth);
+    applyAiBlockBorderStyle(this._kuusiSettings.composite.aiBlockBorderStyle);
+    applyAiBlockBackgroundColor(
+      this._kuusiSettings.composite.aiBlockBackgroundColor,
+    );
     applyAiBlockShadow(this._kuusiSettings.composite.aiBlockShadow);
     applyAiBlockRadius(this._kuusiSettings.composite.aiBlockRadius);
     applyAiUserMsgColor(this._kuusiSettings.composite.aiUserMsgColor);
@@ -1173,6 +1306,12 @@ export class DefaultOpenersManager {
       applyAiInsertButtonColor(this._kuusiSettings!.composite.aiInsertButtonColor);
       applyAiInsertButtonStyle(this._kuusiSettings!.composite.aiInsertButtonStyle);
       applyAiBlockBorder(this._kuusiSettings!.composite.aiBlockBorder);
+      applyAiBlockBorderColor(this._kuusiSettings!.composite.aiBlockBorderColor);
+      applyAiBlockBorderWidth(this._kuusiSettings!.composite.aiBlockBorderWidth);
+      applyAiBlockBorderStyle(this._kuusiSettings!.composite.aiBlockBorderStyle);
+      applyAiBlockBackgroundColor(
+        this._kuusiSettings!.composite.aiBlockBackgroundColor,
+      );
       applyAiBlockShadow(this._kuusiSettings!.composite.aiBlockShadow);
       applyAiBlockRadius(this._kuusiSettings!.composite.aiBlockRadius);
       applyAiUserMsgColor(this._kuusiSettings!.composite.aiUserMsgColor);

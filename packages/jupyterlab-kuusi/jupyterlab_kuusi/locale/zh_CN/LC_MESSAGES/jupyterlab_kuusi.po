@@ -2596,14 +2596,20 @@ msgstr "把 AI 回复块插入文档的 [+] 按钮的外观与颜色。颜色留
 msgid "Reply block border"
 msgstr "回复块边框"
 
+msgid "Border thickness"
+msgstr "边框粗细"
+
+msgid "Background color"
+msgstr "背景颜色"
+
 msgid "Reply block shadow"
 msgstr "回复块阴影"
 
 msgid "Reply block corner radius"
 msgstr "回复块圆角"
 
-msgid "Optional frame around each AI reply block that has a [+] button. Uses the insert button color. Corner radius goes from sharp (0) to round."
-msgstr "可为带 [+] 按钮的每条 AI 回复块加外框。颜色跟随插入按钮颜色。圆角从锐利（0）到圆润可调。"
+msgid "Appearance of each AI reply block that has a [+] button: an optional border (color, thickness, style), an optional background color, and an optional shadow, all off by default. Corner radius goes from sharp (0) to round and applies whenever border and/or background is on."
+msgstr "带 [+] 按钮的每条 AI 回复块的外观：可选的边框（颜色、粗细、样式）、可选的背景颜色、可选的阴影，默认均为关闭。圆角从锐利（0）到圆润可调，只要边框和/或背景开启就会生效。"
 
 msgid "Sent message style"
 msgstr "发送消息样式"
@@ -2898,6 +2904,9 @@ msgstr "Kuusi"
 
 msgid "Open this notebook beside Kuusi (left: notebook, right: mind map)"
 msgstr "在 Kuusi 旁打开此笔记本（左：笔记本，右：思维导图）"
+
+msgid "Optional frame around each AI reply block that has a [+] button. Uses the insert button color. Corner radius goes from sharp (0) to round."
+msgstr "可为带 [+] 按钮的每条 AI 回复块加外框。颜色跟随插入按钮颜色。圆角从锐利（0）到圆润可调。"
 
 msgid "Tokens: {title} {chapter} {section} {subsection} {page} {total} {date}. Empty shows the deck title."
 msgstr "可用变量：{title} {chapter} {section} {subsection} {page} {total} {date}。留空则显示文档标题。"
