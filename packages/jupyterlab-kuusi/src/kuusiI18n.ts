@@ -213,6 +213,7 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   sidebarPages: () => t.__("Thumbnails"),
   sidebarNoHeadings: () => t.__("No headings"),
   outlineMenuDragHandle: () => t.__("Drag to move"),
+  outlineMenuClose: () => t.__("Close outline"),
   connectorLineAppearance: () => t.__("Connector line appearance"),
   currentVersion: () => t.__("Local"),
   collapseBranch: () => t.__("Collapse branch"),

@@ -520,11 +520,36 @@ body[data-jp-theme-light="false"] .jp-KuusiFormatDropdown-menu {
   z-index: 1;
 }
 
+/* Close button (top-left) beside the drag handle, which takes the rest of
+   the row so its grip still sits roughly centered. */
+.jp-KuusiOutlineMenu-topRow {
+  align-items: center;
+  display: flex;
+}
+
+.jp-KuusiOutlineMenu-closeButton {
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--jp-ui-font-color2);
+  cursor: pointer;
+  flex: 0 0 auto;
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px 6px;
+}
+
+.jp-KuusiOutlineMenu-closeButton:hover {
+  background: var(--jp-layout-color2);
+  color: var(--jp-ui-font-color1);
+}
+
 /* Drag the menu free of its trigger (data-kuusi-dragged, formatToolbar.ts). */
 .jp-KuusiOutlineMenu-dragHandle {
   align-items: center;
   cursor: move;
   display: flex;
+  flex: 1 1 auto;
   height: 12px;
   justify-content: center;
   touch-action: none;

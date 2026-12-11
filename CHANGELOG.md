@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Outline button**: a sticky H1–H6 row at the top of the list sets how deep it goes (H1 by default, like Word's outline levels); the panel is narrower and each level indents by 4 characters instead of a fixed 14px.
 - **Outline button**: a drag handle at the top lets the menu float free of its toolbar button to anywhere on screen; Settings → Default files → Outline menu adds a background opacity slider (10–100%, default 100), shared by the Article/Markdown view, the Notebook toolbar and the Editor toolbar.
 - **Kuusi AI**: Settings → Kuusi AI → Reply block frame now has a dedicated border color, thickness (1–6px) and style (solid/dashed/dotted/double), plus an independent background color — on top of the existing border/shadow toggles and corner radius. All off/empty by default (no background, no border), so a reply block looks the same as before until you turn one on.
+- **Outline button**: a close button at the top-left of the menu; clicking a heading now jumps without closing the menu — only the close button, Escape, or an outside click does.
 
 ## [0.3.0] - 2026-12-09
 

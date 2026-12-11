@@ -145,6 +145,7 @@ export const ZH_CN: Record<string, string> = {
   "Thumbnails": "缩略图",
   "No headings": "没有标题",
   "Drag to move": "拖动以移动",
+  "Close outline": "关闭目录",
   "Connector line appearance": "连线外观",
   "Local": "本地",
   "Collapse branch": "折叠分支",

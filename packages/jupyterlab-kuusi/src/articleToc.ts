@@ -51,12 +51,14 @@ export const createArticleTocToolbar = (
         headingsIn(root),
         maxLevel,
         (heading) => {
-          closeKuusiDropdownMenus(root);
           scrollDeskTo(heading.el);
         },
         (level) => {
           maxLevel = level;
           rebuild();
+        },
+        () => {
+          closeKuusiDropdownMenus(root);
         },
       );
     },

@@ -96,13 +96,13 @@ abstract class EditorOutlineWidget extends Widget {
       this.t,
       headings,
       this.maxLevel,
-      (heading) => {
-        closeKuusiDropdownMenus(this.node);
-        onPick(heading);
-      },
+      onPick,
       (level) => {
         this.maxLevel = level;
         rebuildMenuPreservingState(this.menu, () => this.buildMenu());
+      },
+      () => {
+        closeKuusiDropdownMenus(this.node);
       },
     );
   }

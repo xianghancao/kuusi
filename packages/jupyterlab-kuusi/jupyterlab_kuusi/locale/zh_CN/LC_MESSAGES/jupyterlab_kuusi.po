@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-12-10\n"
-"PO-Revision-Date: 2026-12-10\n"
+"POT-Creation-Date: 2026-12-11\n"
+"PO-Revision-Date: 2026-12-11\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -447,6 +447,9 @@ msgstr "没有标题"
 
 msgid "Drag to move"
 msgstr "拖动以移动"
+
+msgid "Close outline"
+msgstr "关闭目录"
 
 msgid "Connector line appearance"
 msgstr "连线外观"

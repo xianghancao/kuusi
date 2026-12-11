@@ -1,18 +1,37 @@
 /**
  * Shared body for every "Outline" dropdown (Article/Markdown capsule,
- * Notebook and Editor toolbars): a drag handle and a H1–H6 depth filter row,
- * both pinned to the top while the list below scrolls, then the heading list
- * itself. Selecting a level shows headings down to and including that level
- * (like Word's outline-navigation levels) and hides anything deeper. The
- * drag handle lets the menu float free of its trigger — see
- * `data-kuusi-dragged` in formatToolbar.ts, which stops the normal
- * anchor-under-trigger repositioning once the user has moved it.
+ * Notebook and Editor toolbars): a close button and drag handle, then a
+ * H1–H6 depth filter row, all pinned to the top while the list below
+ * scrolls, then the heading list itself. Selecting a level shows headings
+ * down to and including that level (like Word's outline-navigation levels)
+ * and hides anything deeper. Picking a heading jumps but never closes the
+ * menu — only the close button, Escape, or an outside click does; the drag
+ * handle lets the menu float free of its trigger — see `data-kuusi-dragged`
+ * in formatToolbar.ts, which stops the normal anchor-under-trigger
+ * repositioning once the user has moved it.
  */
 import type { KuusiTranslator } from "./kuusiI18n";
 
 export type OutlineMenuHeading = { title: string; level: number };
 
 const MAX_OUTLINE_LEVEL = 6;
+
+/** Top-left close button — the only click on a heading row ever closes the
+ * menu again is this, Escape, or clicking outside it. */
+const createCloseButton = (t: KuusiTranslator, onClose: () => void): HTMLElement => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "jp-KuusiOutlineMenu-closeButton";
+  button.title = t.outlineMenuClose();
+  button.setAttribute("aria-label", t.outlineMenuClose());
+  button.textContent = "×";
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    onClose();
+  });
+
+  return button;
+};
 
 /** Pointer-drag the menu to anywhere on screen; released with the pointer. */
 const createDragHandle = (menu: HTMLElement, t: KuusiTranslator): HTMLElement => {
@@ -79,7 +98,8 @@ const createLevelFilterBar = (
   return bar;
 };
 
-/** Renders the drag handle, filter bar and the (filtered) heading list into `menu`, replacing its contents. */
+/** Renders the close button, drag handle, filter bar and the (filtered)
+ * heading list into `menu`, replacing its contents. */
 export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
   menu: HTMLElement,
   t: KuusiTranslator,
@@ -87,12 +107,17 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
   maxLevel: number,
   onPick: (heading: H) => void,
   onLevelChange: (level: number) => void,
+  onClose: () => void,
 ): void => {
   menu.replaceChildren();
 
+  const topRow = document.createElement("div");
+  topRow.className = "jp-KuusiOutlineMenu-topRow";
+  topRow.append(createCloseButton(t, onClose), createDragHandle(menu, t));
+
   const header = document.createElement("div");
   header.className = "jp-KuusiOutlineMenu-header";
-  header.append(createDragHandle(menu, t), createLevelFilterBar(maxLevel, onLevelChange));
+  header.append(topRow, createLevelFilterBar(maxLevel, onLevelChange));
   menu.appendChild(header);
 
   const visible = headings.filter((h) => h.level <= maxLevel);
