@@ -1294,6 +1294,52 @@ export class NotebookMindMapWidget extends Widget {
   }
 
   /**
+   * `this._notebook` is `Widget.attach()`ed to a mount point inside our own
+   * node rather than added through a Lumino layout (see
+   * `_ensureNotebookAttached`), so Lumino's own removal of `this` from its
+   * dock never tells `this._notebook` to detach — only us. `DockLayout`
+   * sends every widget `BeforeDetach` before removing its node from the
+   * document (`docklayout.ts`'s `detachWidget`), so handling it here lets us
+   * detach `this._notebook` the normal way, its node still genuinely
+   * connected. Left to `dispose()` alone, this is only noticed after the
+   * fact, once `this.node` — and `this._notebook.node` nested inside it —
+   * is already out of the document; detaching it correctly at that point
+   * needs a synthetic BeforeDetach/AfterDetach that still cascades into
+   * cells (and per-cell auxiliaries, e.g. markdown anchor strips) with
+   * equally stale state, throwing from several layers down — caught and
+   * console-logged by Lumino's own dispatch, not fatal, but still visible
+   * console noise on every view switch away from Mind Map.
+   */
+  protected onBeforeDetach(msg: Message): void {
+    this._detachNotebook();
+    super.onBeforeDetach(msg);
+  }
+
+  /** Shared by `onBeforeDetach` (the normal case: node still connected) and
+   * `dispose()` (a fallback for disposing without going through a normal
+   * close first, where it may already be stale — see `onBeforeDetach`). */
+  private _detachNotebook(): void {
+    if (!this._notebookAttached || !this._notebook.isAttached) {
+      return;
+    }
+
+    try {
+      if (this._notebook.node.isConnected) {
+        Widget.detach(this._notebook);
+      } else {
+        // Stale: already out of the document without us detaching it
+        // properly. Best-effort synthetic detach — see `onBeforeDetach`.
+        MessageLoop.sendMessage(this._notebook, Widget.Msg.BeforeDetach);
+        this._notebook.node.remove();
+        MessageLoop.sendMessage(this._notebook, Widget.Msg.AfterDetach);
+      }
+    } catch {
+      // Already best-effort: the node is out of the document either way.
+    }
+    this._notebookAttached = false;
+  }
+
+  /**
    * Center the given cell after open/startup, and keep correcting pan while
    * the split pane / markdown layout settles.
    */
@@ -1471,18 +1517,11 @@ export class NotebookMindMapWidget extends Widget {
     this._unbindKeyboardEvents();
     this._drag.clearUi();
 
-    if (this._notebookAttached && this._notebook.isAttached) {
-      if (this._notebook.node.isConnected) {
-        Widget.detach(this._notebook);
-      } else {
-        // Closing a tab removes our node first; Widget.detach() would throw and
-        // abort the rest of dispose(), leaking the whole mind map.
-        MessageLoop.sendMessage(this._notebook, Widget.Msg.BeforeDetach);
-        this._notebook.node.remove();
-        MessageLoop.sendMessage(this._notebook, Widget.Msg.AfterDetach);
-      }
-    }
-    this._notebookAttached = false;
+    // Normally already a no-op here: `onBeforeDetach` (above) detaches
+    // `this._notebook` the clean way, while its node is still connected, on
+    // every ordinary close. This call is a fallback for disposing without
+    // going through a close first — same stale-state handling, best effort.
+    this._detachNotebook();
 
     this._addMindMapButton?.dispose();
     this._addMindMapButton = null;

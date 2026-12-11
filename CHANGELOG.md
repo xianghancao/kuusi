@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Kuusi AI**: a prompt no longer gets stuck showing "Working…" forever after the agent's subprocess hangs (most often after the chat has sat idle for a while and its connection to the model provider stalls) — the server now notices when the agent goes silent for too long, surfaces an error, and restarts it so your next message goes through instead of silently landing in the Queue card.
 - **Kuusi AI Queue**: dragging a queued prompt to reorder it is pointer-based now instead of native HTML5 drag-and-drop, which could silently never start on a trackpad gesture (no error, the row just didn't move) — same technique as the Outline menu's drag handle. Hovering a queued prompt now highlights it.
+- **Mind Map**: switching away from it (to Article, Book or Slides) no longer logs an uncaught "Widget is not attached" error — its notebook pane is now detached the normal way, while still genuinely connected, instead of only noticing after the fact that it already isn't.
 
 ## [0.3.0] - 2026-12-09
 
