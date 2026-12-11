@@ -252,6 +252,15 @@ class AcpBridge:
     def session_id(self) -> Optional[str]:
         return self._session_id
 
+    @property
+    def is_alive(self) -> bool:
+        """False only once we have positive evidence the subprocess exited
+        (`returncode` set) — e.g. the agent's own idle timeout ended it without
+        our `prompt()` ever noticing. `None` means no process is tracked (tests
+        inject a fake `spawn` that yields one) and is treated as alive, since
+        that case has no way to check and has always been assumed fine."""
+        return self._process is None or self._process.returncode is None
+
     def set_resume_session_id(self, session_id: Optional[str]) -> None:
         """Ask the next `__aenter__` to resume this agent session via load_session.
         Set before the agent spawns (the bridge is built before the .agent is read)."""

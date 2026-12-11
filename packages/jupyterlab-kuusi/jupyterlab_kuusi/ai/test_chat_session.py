@@ -126,7 +126,9 @@ def test_prompt_streams_to_sink_and_persists_messages() -> None:
         asyncio.run(run())
 
         kinds = [e["type"] for e in sent]
-        assert kinds == ["session", "config", "text", "text", "usage", "done"]
+        # agent_status(available=True) lands between config (end of __aenter__,
+        # which advertises session/config) and the prompt's own stream.
+        assert kinds == ["session", "config", "agent_status", "text", "text", "usage", "done"]
         # the session advertises the agent's config options (mode/model) to the UI
         cfg = next(e for e in sent if e["type"] == "config")
         assert cfg["config_options"][0]["id"] == "mode"
@@ -502,6 +504,90 @@ def test_stop_agent_emits_stopped_and_allows_restart() -> None:
         assert any(e.get("stopped") is True and e.get("available") is False for e in statuses)
         # stop + restart should have spawned twice
         assert len(made) == 2
+
+
+def test_stuck_agent_recovers_instead_of_hanging_forever() -> None:
+    """Reproduces the reported bug: the agent goes completely silent mid-turn
+    (its subprocess hung, typically after the chat sat idle for a while) and
+    never sends done/error, so without this recovery the frontend is stuck on
+    "Working…" forever and every further send silently queues instead of
+    showing in the transcript. `_run_prompt` must notice, surface an error,
+    and tear the bridge down so the next prompt respawns cleanly."""
+    import tempfile
+    import chat_session as cs  # type: ignore[import-not-found]
+
+    class _HangingConn(_StreamConn):
+        async def prompt(self, session_id, prompt, **kw):
+            await asyncio.Future()  # never resolves — a stuck agent
+
+    orig_timeout, orig_poll = cs._STUCK_AGENT_TIMEOUT, cs._STUCK_AGENT_POLL
+    cs._STUCK_AGENT_TIMEOUT = 0.05
+    cs._STUCK_AGENT_POLL = 0.01
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            wd = Path(d) / "wd"
+            sent: list[dict] = []
+            spawn, made = _spawn_of(_HangingConn)
+
+            async def run():
+                s = ChatSession(sent.append, cwd=d, working_dir=str(wd), spawn=spawn)
+                await s.start()
+                await s.handle({"action": "prompt", "text": "hi"})
+                await s._prompt_task
+                return s
+
+            s = asyncio.run(run())
+    finally:
+        cs._STUCK_AGENT_TIMEOUT = orig_timeout
+        cs._STUCK_AGENT_POLL = orig_poll
+
+    assert len(made) == 1  # only the one (hung) agent — no runaway respawns
+    # Recovered: the stale bridge is torn down, so the *next* prompt spawns fresh.
+    assert s._agent_started is False
+    assert any(
+        e["type"] == "error" and "unresponsive" in e.get("message", "")
+        for e in sent
+    )
+    # The turn-ending busy state must clear too (done/error both would on the
+    # frontend; here just confirm the server side reset cleanly).
+    assert s._prompt_task.done()
+
+
+def test_ensure_agent_respawns_when_process_already_exited() -> None:
+    """The agent's own idle timeout can end the subprocess between turns,
+    with nothing telling `_run_prompt` about it (no prompt() call was even in
+    flight). `_ensure_agent` must notice via `AcpBridge.is_alive` and respawn
+    instead of trying to talk to a dead process."""
+    import tempfile
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    process = SimpleNamespace(returncode=None)
+
+    @asynccontextmanager
+    async def spawn(client, executable, cwd):
+        conn = _StreamConn(client)
+        yield conn, process
+
+    with tempfile.TemporaryDirectory() as d:
+        wd = Path(d) / "wd"
+        sent: list[dict] = []
+
+        async def run():
+            s = ChatSession(sent.append, cwd=d, working_dir=str(wd), spawn=spawn)
+            await s.start()
+            await s.handle({"action": "start_agent"})
+            assert s._agent_started is True
+            process.returncode = 1  # the subprocess exited on its own
+            await s.handle({"action": "prompt", "text": "hi"})
+            await s._prompt_task
+            await s.close()
+
+        asyncio.run(run())
+        # Two agent_status(available=True) means two spawns: the stale bridge
+        # was dropped and a fresh one spawned to serve the prompt.
+        spawns = [e for e in sent if e.get("type") == "agent_status" and e.get("available") is True]
+        assert len(spawns) == 2
 
 
 def test_save_action_packs_to_agent() -> None:

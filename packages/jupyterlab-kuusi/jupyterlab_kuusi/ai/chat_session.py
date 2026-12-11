@@ -51,6 +51,17 @@ _ACP_MISSING_MSG = (
     "Install it into the same environment that runs `jupyter lab`, then restart."
 )
 
+# How long the agent may go completely silent mid-turn before `_run_prompt`
+# gives up on it and respawns — catches the ACP subprocess (a long-lived Node
+# CLI) hanging rather than genuinely crashing, most often after the chat sat
+# idle for a while: the subprocess's own connection to the model provider
+# stalls, so neither an event nor an exception ever arrives and the frontend
+# is left showing "Working…" forever (the bug this guards against). Generous
+# on purpose — a single slow tool call can legitimately produce no events for
+# minutes — and reset on every event, see `_on_event`.
+_STUCK_AGENT_TIMEOUT = 240.0
+_STUCK_AGENT_POLL = 5.0
+
 
 def _mid() -> str:
     return f"msg_{uuid4().hex[:8]}"
@@ -95,6 +106,9 @@ class ChatSession:
         self._started = False
         self._agent_started = False
         self._resume_session_id: Optional[str] = None
+        # Refreshed on every bridge event (_on_event) — how `_run_prompt` tells
+        # a genuinely slow turn from a stuck one.
+        self._last_event_at: float = 0.0
 
     def _make_bridge(self) -> Any:
         if AcpBridge is None:
@@ -153,6 +167,11 @@ class ChatSession:
 
     async def _ensure_agent(self) -> None:
         """Spawn the agent lazily on first use, so browsing files doesn't start it."""
+        if self._agent_started and self._bridge is not None and not self._bridge.is_alive:
+            # The subprocess exited on its own (e.g. its own idle timeout) without
+            # our prompt() ever noticing — drop the stale bridge so the spawn
+            # below starts a fresh one instead of talking to a dead process.
+            await self._teardown_bridge()
         if not self._agent_started:
             binary = self._executable[0]
             if AcpBridge is None:
@@ -205,6 +224,26 @@ class ChatSession:
                 set_session_id(self._working_dir, str(sid))
                 self._resume_session_id = str(sid)
 
+    async def _teardown_bridge(self) -> None:
+        """Tear down the ACP subprocess only — no `_prompt_task` cancellation.
+
+        Shared by `_stop_agent` (the explicit Connected → Connect action, which
+        also cancels any in-flight prompt task) and the stuck-agent recovery in
+        `_run_prompt`, which runs *from* that very task: cancelling it there
+        would await a task on itself and deadlock.
+        """
+        if self._agent_started and self._bridge is not None:
+            try:
+                await self._bridge.__aexit__(None, None, None)
+            except Exception:  # noqa: BLE001 — still reset local state
+                pass
+            self._agent_started = False
+            # Carry the last ACP session id onto a fresh bridge so reconnect can resume.
+            resume = self._bridge.session_id
+            if resume:
+                self._resume_session_id = str(resume)
+            self._bridge = None
+
     async def _stop_agent(self) -> None:
         """Tear down the ACP subprocess; keep the Jupyter websocket / .agent file.
 
@@ -218,17 +257,7 @@ class ChatSession:
             except (asyncio.CancelledError, Exception):  # noqa: BLE001
                 pass
             self._prompt_task = None
-        if self._agent_started and self._bridge is not None:
-            try:
-                await self._bridge.__aexit__(None, None, None)
-            except Exception:  # noqa: BLE001 — still reset local state
-                pass
-            self._agent_started = False
-            # Carry the last ACP session id onto a fresh bridge so reconnect can resume.
-            resume = self._bridge.session_id
-            if resume:
-                self._resume_session_id = str(resume)
-            self._bridge = None
+        await self._teardown_bridge()
         self._send({
             "type": "agent_status",
             "available": False,
@@ -359,12 +388,46 @@ class ChatSession:
     async def _run_prompt(self, text: str, resources: Optional[list[dict]] = None) -> None:
         try:
             await self._ensure_agent()
-            await self._bridge.prompt(text, resources)
+        except Exception:  # noqa: BLE001 — already surfaced as agent_status/error
+            return
+        self._last_event_at = time.time()
+        task = asyncio.ensure_future(self._bridge.prompt(text, resources))
+        while not task.done():
+            await asyncio.wait({task}, timeout=_STUCK_AGENT_POLL)
+            if task.done():
+                break
+            if self._pending:
+                # A permission dialog is open — that is waiting on the *user*,
+                # not a stuck agent, and can take arbitrarily long.
+                self._last_event_at = time.time()
+                continue
+            if time.time() - self._last_event_at < _STUCK_AGENT_TIMEOUT:
+                continue
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                pass
+            self._send({
+                "type": "error",
+                "message": (
+                    f"No response from the agent for over {int(_STUCK_AGENT_TIMEOUT)}s — "
+                    "it may have become unresponsive (common after the chat has sat idle "
+                    "for a while). Restarted it; send your message again."
+                ),
+            })
+            # Not _stop_agent: it cancels self._prompt_task, which is the task
+            # running this very coroutine — awaiting it here would deadlock.
+            await self._teardown_bridge()
+            return
+        try:
+            await task  # propagate a prompt() failure; it already emitted "error"
         except Exception:  # noqa: BLE001 — already surfaced as an "error" event
             pass
 
     # -- bridge -> session -> frontend ------------------------------------- #
     def _on_event(self, event: dict) -> None:
+        self._last_event_at = time.time()
         t = event.get("type")
         if t == "text":
             self._asst_text.append(event.get("text", ""))

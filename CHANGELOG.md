@@ -17,6 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Kuusi AI**: Settings → Kuusi AI → Reply block frame now has a dedicated border color, thickness (1–6px) and style (solid/dashed/dotted/double), plus an independent background color — on top of the existing border/shadow toggles and corner radius. All off/empty by default (no background, no border), so a reply block looks the same as before until you turn one on.
 - **Outline button**: a close button at the top-left of the menu; clicking a heading now jumps without closing the menu — only the close button, Escape, or an outside click does.
 
+### Fixed
+
+- **Kuusi AI**: a prompt no longer gets stuck showing "Working…" forever after the agent's subprocess hangs (most often after the chat has sat idle for a while and its connection to the model provider stalls) — the server now notices when the agent goes silent for too long, surfaces an error, and restarts it so your next message goes through instead of silently landing in the Queue card.
+
 ## [0.3.0] - 2026-12-09
 
 ### Changed

@@ -157,6 +157,43 @@ def test_bridge_start_prompt_emits_stream_and_done() -> None:
     assert events[-1]["stop_reason"] == "end_turn"
 
 
+def test_bridge_is_alive_with_no_tracked_process_defaults_true() -> None:
+    """Fakes `yield conn, None` (no process to check) — treated as alive, since
+    that is the only thing every existing fake-driven test has ever assumed."""
+    fake_spawn, _conns = _fake_spawn_factory()
+
+    async def run() -> bool:
+        async with AcpBridge(lambda e: None, executable=["fake-agent"], cwd=".",
+                             spawn=fake_spawn) as bridge:
+            return bridge.is_alive
+
+    assert asyncio.run(run()) is True
+
+
+def test_bridge_is_alive_reflects_process_returncode() -> None:
+    """Once the real subprocess has exited (returncode set), `is_alive` must
+    say so — this is how `ChatSession._ensure_agent` notices an agent that
+    died on its own (e.g. its own idle timeout) and respawns instead of
+    talking to a dead process."""
+    process = SimpleNamespace(returncode=None)
+
+    @asynccontextmanager
+    async def fake_spawn(client, executable, cwd):
+        conn = _FakeConn(client)
+        yield conn, process
+
+    async def run() -> AcpBridge:
+        bridge = AcpBridge(lambda e: None, executable=["fake-agent"], cwd=".",
+                            spawn=fake_spawn)
+        await bridge.__aenter__()
+        return bridge
+
+    bridge = asyncio.run(run())
+    assert bridge.is_alive is True
+    process.returncode = 1
+    assert bridge.is_alive is False
+
+
 def test_bridge_resume_uses_load_session_and_suppresses_replay() -> None:
     events: list[dict] = []
     fake_spawn, conns = _fake_spawn_factory()
