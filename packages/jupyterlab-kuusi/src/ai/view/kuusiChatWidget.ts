@@ -619,6 +619,7 @@ export class KuusiChatWidget extends Widget {
   // `transform` the scoped CSS transition then animates for free.
   private _queueDragFromIndex = -1;
   private _queueSlotSize = 0;
+  private _queueDragStartY = 0;
   // Queue card above the input: collapsed summary ("Queue (N)") + body (Hold
   // switch + the queue list). Hold parks every send regardless of busy state —
   // separate from, and ORed with, the global queueMode condition in `_send()`.
@@ -1950,40 +1951,82 @@ export class KuusiChatWidget extends Widget {
     this._renderQueue();
   }
 
-  private _onQueueDragStart(ev: DragEvent, id: string, row: HTMLElement): void {
-    this._queueDragId = id;
-    ev.dataTransfer?.setData("text/plain", id);
-    if (ev.dataTransfer) {
-      ev.dataTransfer.effectAllowed = "move";
+  /** Pointer-based reorder, not native HTML5 drag-and-drop: a quick trackpad
+   * gesture often never fires `dragstart` at all (observed in practice —
+   * the row would just not move, with no error or feedback), where a
+   * pointerdown/pointermove/pointerup sequence always fires. Same
+   * window-level listener pattern as the Outline menu's drag handle and
+   * resize handles (outlineMenuList.ts). Ignores a pointerdown that starts
+   * on the edit/send-now/remove buttons, so clicking those still works. */
+  private _onQueueRowPointerDown(ev: PointerEvent, id: string, row: HTMLElement): void {
+    if (ev.button !== 0 || (ev.target as HTMLElement).closest(".jp-KuusiAi-queueActions")) {
+      return;
     }
+    ev.preventDefault();
+    this._queueDragId = id;
     this._queueDragFromIndex = this._queue.findIndex((q) => q.id === id);
+    this._queueDragStartY = ev.clientY;
     const gap = parseFloat(getComputedStyle(this._queueEl).rowGap || "0") || 0;
     this._queueSlotSize = row.offsetHeight + gap;
     this._queueEl.classList.add("is-reordering");
     row.classList.add("is-drag-source");
+    window.addEventListener("pointermove", this._onQueueRowPointerMove);
+    window.addEventListener("pointerup", this._onQueueRowPointerUp, { once: true });
+    window.addEventListener("pointercancel", this._onQueueRowPointerCancel, { once: true });
   }
 
-  /** Also used for `dragenter`. Stop the event here — the input bar has its
-   * own native drag listeners (attach a dropped cell / selection) that match
-   * on the same "text/plain" data this reorder drag carries, and would
-   * otherwise show the bar's drop-target outline while a queue row is
-   * dragged. A drag that is not ours (`_queueDragId` unset) is left alone so
-   * dropping a file/cell onto the bar still works as before. `overId`, when
-   * given, also previews the "make way" shift for hovering that row. */
-  private _onQueueDragOver(ev: DragEvent, overId?: string): void {
+  /** Which slot the pointer is over, from how many row-heights it has moved
+   * since pointerdown — not a hit-test against the row under the cursor,
+   * which the preview's own `transform` shifting would otherwise throw off
+   * mid-drag. */
+  private _queueDragTargetIndex(clientY: number): number {
+    const shift =
+      this._queueSlotSize > 0
+        ? Math.round((clientY - this._queueDragStartY) / this._queueSlotSize)
+        : 0;
+    return Math.min(Math.max(this._queueDragFromIndex + shift, 0), this._queue.length - 1);
+  }
+
+  private _detachQueueDragListeners(): void {
+    window.removeEventListener("pointermove", this._onQueueRowPointerMove);
+    window.removeEventListener("pointerup", this._onQueueRowPointerUp);
+    window.removeEventListener("pointercancel", this._onQueueRowPointerCancel);
+  }
+
+  private _onQueueRowPointerMove = (ev: PointerEvent): void => {
     if (!this._queueDragId) {
       return;
     }
-    ev.preventDefault(); // allow drop
-    ev.stopPropagation();
-    if (overId) {
-      this._previewQueueReorder(overId);
+    const overItem = this._queue[this._queueDragTargetIndex(ev.clientY)];
+    if (overItem) {
+      this._previewQueueReorder(overItem.id);
     }
-  }
+  };
+
+  private _onQueueRowPointerUp = (ev: PointerEvent): void => {
+    this._detachQueueDragListeners();
+    const fromId = this._queueDragId;
+    this._queueDragId = null;
+    if (fromId) {
+      const toId = this._queue[this._queueDragTargetIndex(ev.clientY)]?.id;
+      if (toId) {
+        this._reorderQueue(fromId, toId);
+      }
+    }
+    this._onQueueDragEnd();
+  };
+
+  /** Pointer capture lost mid-drag (e.g. a touch interrupted) — same
+   * cleanup as pointerup, but never commits a reorder. */
+  private _onQueueRowPointerCancel = (): void => {
+    this._detachQueueDragListeners();
+    this._queueDragId = null;
+    this._onQueueDragEnd();
+  };
 
   /** Shift every row between the dragged item's original slot and the
    * hovered row by one slot, via `transform: translateY(...)` — the
-   * surrounding `.is-reordering` CSS class (added in `_onQueueDragStart`)
+   * surrounding `.is-reordering` CSS class (added in `_onQueueRowPointerDown`)
    * gives `.jp-KuusiAi-queueItem` a `transition: transform`, so this plain
    * style write animates for free. `_queue` itself is untouched until drop —
    * this is preview-only, exactly the Mind Map node drag's technique. */
@@ -2012,23 +2055,12 @@ export class KuusiChatWidget extends Widget {
       });
   }
 
-  private _onQueueDrop(ev: DragEvent, overId: string): void {
-    const fromId = this._queueDragId;
-    if (!fromId) {
-      return;
-    }
-    ev.preventDefault();
-    ev.stopPropagation();
-    this._queueDragId = null;
-    this._reorderQueue(fromId, overId);
-  }
-
-  /** Always fires after drop or a cancelled drag (Esc, dropped outside any
-   * row) — the one place that undoes `_onQueueDragStart`'s setup regardless
-   * of how the drag ended, same role as the Mind Map drag's `clearUi()`. A
-   * successful drop already rebuilt the rows via `_renderQueue()`, so this
-   * is a no-op on them; a cancelled drag still has the live, offset rows and
-   * needs this to snap them back. */
+  /** Always runs after a pointerup or pointercancel, reorder committed or
+   * not — the one place that undoes `_onQueueRowPointerDown`'s setup
+   * regardless of how the drag ended, same role as the Mind Map drag's
+   * `clearUi()`. A committed reorder already rebuilt the rows via
+   * `_renderQueue()`, so this is a no-op on them; a cancelled or no-op drag
+   * still has the live, offset rows and needs this to snap them back. */
   private _onQueueDragEnd(): void {
     this._queueDragId = null;
     this._queueDragFromIndex = -1;
@@ -2059,7 +2091,7 @@ export class KuusiChatWidget extends Widget {
   }
 
   /** One line per queued message: order, a single-line ellipsized preview,
-   * relative age, and edit / send-now / remove buttons. Draggable to reorder.
+   * relative age, and edit / send-now / remove buttons. Drag to reorder.
    * Also refreshes the Queue card's "Queue (N)" badge. */
   private _renderQueue(): void {
     this._queueEl.replaceChildren();
@@ -2073,19 +2105,10 @@ export class KuusiChatWidget extends Widget {
     this._queue.forEach((item, index) => {
       const row = document.createElement("div");
       row.className = "jp-KuusiAi-queueItem";
-      row.draggable = true;
       row.dataset.queueId = item.id;
-      row.addEventListener("dragstart", (ev) =>
-        this._onQueueDragStart(ev as DragEvent, item.id, row),
+      row.addEventListener("pointerdown", (ev) =>
+        this._onQueueRowPointerDown(ev, item.id, row),
       );
-      row.addEventListener("dragenter", (ev) =>
-        this._onQueueDragOver(ev as DragEvent, item.id),
-      );
-      row.addEventListener("dragover", (ev) =>
-        this._onQueueDragOver(ev as DragEvent, item.id),
-      );
-      row.addEventListener("drop", (ev) => this._onQueueDrop(ev as DragEvent, item.id));
-      row.addEventListener("dragend", () => this._onQueueDragEnd());
 
       const order = document.createElement("span");
       order.className = "jp-KuusiAi-queueOrder";
@@ -2210,12 +2233,10 @@ export class KuusiChatWidget extends Widget {
   }
 
   private _onNativeDragOver(ev: DragEvent): void {
-    // A queue row reorder is also a native drag carrying "text/plain" (the
-    // row's id) — the per-row dragover guard (`_onQueueDragOver`) stops it
-    // from bubbling here most of the time, but not from the gaps between
-    // items or the rest of the card, which aren't rows. Bail out by this
-    // session's own `_queueDragId` instead of relying on propagation alone,
-    // so the bar never flashes its "drop a file here" outline mid-reorder.
+    // A queue row reorder is pointer-based, not a native drag (see
+    // _onQueueRowPointerDown), so this guard should never matter in
+    // practice — kept defensively so the bar can never flash its "drop a
+    // file here" outline while `_queueDragId` happens to be set.
     if (this._queueDragId) {
       return;
     }

@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - **Kuusi AI**: a prompt no longer gets stuck showing "Working…" forever after the agent's subprocess hangs (most often after the chat has sat idle for a while and its connection to the model provider stalls) — the server now notices when the agent goes silent for too long, surfaces an error, and restarts it so your next message goes through instead of silently landing in the Queue card.
+- **Kuusi AI Queue**: dragging a queued prompt to reorder it is pointer-based now instead of native HTML5 drag-and-drop, which could silently never start on a trackpad gesture (no error, the row just didn't move) — same technique as the Outline menu's drag handle. Hovering a queued prompt now highlights it.
 
 ## [0.3.0] - 2026-12-09
 

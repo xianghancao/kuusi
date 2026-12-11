@@ -1650,6 +1650,11 @@ body[data-jp-theme-light="false"] .jp-KuusiAi-agentGuide-docs:hover {
   user-select: none;
 }
 
+.jp-KuusiAi-queueItem:hover {
+  background: var(--jp-layout-color2);
+  border-color: var(--jp-border-color1);
+}
+
 .jp-KuusiAi-queueItem:active {
   cursor: grabbing;
 }
