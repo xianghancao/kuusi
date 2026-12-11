@@ -42,7 +42,7 @@ abstract class EditorOutlineWidget extends Widget {
   protected menu: HTMLElement;
 
   /** How deep the list goes (H1–H6); survives a rebuild while the menu is open. */
-  protected maxLevel = 1;
+  protected maxLevel = 2;
 
   protected t: KuusiTranslator;
 

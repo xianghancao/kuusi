@@ -58,7 +58,7 @@ class ArticleOutlineToolbarWidget extends Widget {
   private menu: HTMLElement;
 
   /** How deep the list goes (H1-H6); survives a rebuild while open. */
-  private maxLevel = 1;
+  private maxLevel = 2;
 
   constructor(
     private articleRoot: HTMLElement,
