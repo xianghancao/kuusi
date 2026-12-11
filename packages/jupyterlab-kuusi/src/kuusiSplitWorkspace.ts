@@ -155,12 +155,35 @@ const tabAfterOf = (
   activate,
 });
 
+/** How long to wait for `close()` to actually finish tearing a widget down
+ * before giving up and proceeding anyway — see the comment in
+ * `closeRenderWidget` for why this wait exists at all. Generous, since the
+ * failure mode of waiting too long is just a slower switch, not a bug. */
+const CLOSE_RENDER_WIDGET_TIMEOUT_MS = 3000;
+
 const closeRenderWidget = async (widget: Widget | null): Promise<void> => {
   if (!widget || widget.isDisposed) {
     return;
   }
 
-  await widget.close();
+  // `widget.close()` returning is not the same as the widget actually being
+  // torn down — observed directly: for these document widgets, isAttached
+  // stayed true right after an awaited close(). A plain `await widget.close()`
+  // was trusting that false signal and moving on regardless. `disposed` is
+  // the one signal Lumino guarantees fires exactly once teardown has
+  // actually finished, so wait for that instead — bounded, in case it never
+  // fires (e.g. an unexpected confirmation prompt), so a stuck widget delays
+  // rather than hangs the whole switch.
+  const disposal = new Promise<void>((resolve) => {
+    widget.disposed.connect(() => resolve());
+  });
+  widget.close();
+  await Promise.race([
+    disposal,
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, CLOSE_RENDER_WIDGET_TIMEOUT_MS);
+    }),
+  ]);
 };
 
 const closeOtherRenderViews = async (
