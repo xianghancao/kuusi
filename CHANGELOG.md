@@ -18,6 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Outline button**: a close button at the top-left of the menu; clicking a heading now jumps without closing the menu — only the close button, Escape, or an outside click does.
 - **Outline button**: drag the menu's bottom or right edge to resize it manually; the chosen size survives switching H1–H6 depth and stays put on the next reposition, the same way a dragged-free position already does.
 
+### Changed
+
+- **Article**: the Outline button moved off the capsule's "appearance" cluster (behind Theme/Desk/Page) and onto the render-view toolbar itself, right next to the Article/Mind Map/Slides switcher — reachable in one click instead of two.
+
 ### Fixed
 
 - **Kuusi AI**: a prompt no longer gets stuck showing "Working…" forever after the agent's subprocess hangs (most often after the chat has sat idle for a while and its connection to the model provider stalls) — the server now notices when the agent goes silent for too long, surfaces an error, and restarts it so your next message goes through instead of silently landing in the Queue card.

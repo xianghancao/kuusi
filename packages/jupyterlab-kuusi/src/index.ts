@@ -118,6 +118,7 @@ import {
 } from "./kuusiSplitWorkspace";
 import { registerKuusiEditorRenderToolbars } from "./editorRenderButton";
 import { registerKuusiEditorOutlineToolbars } from "./editorOutlineButton";
+import { registerKuusiArticleOutlineToolbars } from "./articleToc";
 import {
   bindNotebookEditorFormatBars,
 } from "./markdownEditorFormatBar";
@@ -247,6 +248,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
     );
     registerKuusiEditorRenderToolbars(app, docManager, toolbarRegistry);
     registerKuusiEditorOutlineToolbars(toolbarRegistry);
+    registerKuusiArticleOutlineToolbars(toolbarRegistry);
     const renderToolbarFactories = [
       FACTORY_KUUSI_NOTEBOOK,
       FACTORY_KUUSI_NOTEBOOK_ARTICLE,

@@ -9,7 +9,6 @@ import {
   createArticleThemeToolbar,
   createArticleTypographyModel,
 } from "./articleMenus";
-import { createArticleTocToolbar } from "./articleToc";
 import { bindArticlePagedLayout, setStructureWords } from "./articlePaged";
 import {
   applyArticleAppearance,
@@ -75,12 +74,6 @@ const mountArticleHeader = (
           root: widget.node,
           t,
         }),
-      },
-      {
-        id: "toc",
-        group: "appearance",
-        order: 5,
-        create: () => createArticleTocToolbar(widget.node, t),
       },
       {
         id: "theme",

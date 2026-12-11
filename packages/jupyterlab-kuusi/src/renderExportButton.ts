@@ -1,4 +1,8 @@
 import { paperDimensions } from "./articlePaper";
+import {
+  ensureKuusiArticleOutlineOnToolbar,
+  KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM,
+} from "./articleToc";
 import type { JupyterFrontEnd } from "@jupyterlab/application";
 import { Notification, type IToolbarWidgetRegistry } from "@jupyterlab/apputils";
 import { PathExt } from "@jupyterlab/coreutils";
@@ -998,8 +1002,14 @@ export const ensureKuusiRenderExportOnToolbar = (
     return;
   }
 
+  // After the switcher, and after Outline too when Article put one there
+  // (ensureKuusiArticleOutlineOnToolbar runs first in
+  // ensureKuusiRenderToolbarChrome) — otherwise this would land between the
+  // switcher and Outline instead of after both.
   const switcherIndex = names.indexOf(KUUSI_RENDER_VIEW_SWITCHER_ITEM);
-  const index = switcherIndex >= 0 ? switcherIndex + 1 : 1;
+  const outlineIndex = names.indexOf(KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM);
+  const afterIndex = Math.max(switcherIndex, outlineIndex);
+  const index = afterIndex >= 0 ? afterIndex + 1 : 1;
   widget.toolbar.insertItem(
     index,
     KUUSI_RENDER_EXPORT_ITEM,
@@ -1012,7 +1022,8 @@ export const ensureKuusiRenderExportOnToolbar = (
   );
 };
 
-/** Switcher at the far left, Export immediately after it. One deferred relayout. */
+/** Switcher at the far left, then (Article only) Outline, then Export
+ * immediately after whichever of those is last. One deferred relayout. */
 export const ensureKuusiRenderToolbarChrome = (
   app: JupyterFrontEnd,
   widget: IDocumentWidget,
@@ -1023,6 +1034,7 @@ export const ensureKuusiRenderToolbarChrome = (
   }
 
   ensureKuusiRenderViewSwitcherOnToolbar(app, widget, factoryName, 0);
+  ensureKuusiArticleOutlineOnToolbar(widget, factoryName);
   ensureKuusiRenderExportOnToolbar(app, widget, factoryName);
   scheduleDocumentToolbarRelayout(widget);
 };
