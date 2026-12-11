@@ -443,6 +443,12 @@
   "Close outline": [
     "关闭目录"
   ],
+  "Drag to resize width": [
+    "拖动以调整宽度"
+  ],
+  "Drag to resize height": [
+    "拖动以调整高度"
+  ],
   "Connector line appearance": [
     "连线外观"
   ],

@@ -596,7 +596,35 @@ body[data-jp-theme-light="false"] .jp-KuusiFormatDropdown-menu {
 }
 
 .jp-KuusiOutlineMenu-list {
-  padding: 6px;
+  padding: 6px 10px 10px 6px;
+}
+
+/* Bottom/right edge drag strips to resize the menu manually (outlineMenuList.ts). */
+.jp-KuusiOutlineMenu-resizeHandle {
+  position: absolute;
+  z-index: 2;
+}
+
+.jp-KuusiOutlineMenu-resizeHandle--right {
+  bottom: 10px;
+  cursor: ew-resize;
+  right: 0;
+  top: 0;
+  touch-action: none;
+  width: 6px;
+}
+
+.jp-KuusiOutlineMenu-resizeHandle--bottom {
+  bottom: 0;
+  cursor: ns-resize;
+  height: 6px;
+  left: 0;
+  right: 10px;
+  touch-action: none;
+}
+
+.jp-KuusiOutlineMenu-resizeHandle:hover {
+  background: color-mix(in srgb, var(--jp-brand-color1) 35%, transparent);
 }
 
 .jp-KuusiFormatDropdown-menu-table {

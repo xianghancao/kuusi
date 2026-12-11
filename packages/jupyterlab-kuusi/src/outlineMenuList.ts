@@ -15,6 +15,8 @@ import type { KuusiTranslator } from "./kuusiI18n";
 export type OutlineMenuHeading = { title: string; level: number };
 
 const MAX_OUTLINE_LEVEL = 6;
+const MIN_OUTLINE_MENU_WIDTH = 160;
+const MIN_OUTLINE_MENU_HEIGHT = 120;
 
 /** Top-left close button — the only click on a heading row ever closes the
  * menu again is this, Escape, or clicking outside it. */
@@ -73,6 +75,62 @@ const createDragHandle = (menu: HTMLElement, t: KuusiTranslator): HTMLElement =>
   return handle;
 };
 
+/** Drag the menu's bottom (height) or right (width) edge to resize it; marks
+ * it dragged (shared with the drag handle) so the next reposition pass
+ * (formatToolbar.ts's positionKuusiDropdownMenu) leaves the chosen size alone. */
+const createResizeHandle = (
+  menu: HTMLElement,
+  axis: "width" | "height",
+  t: KuusiTranslator,
+): HTMLElement => {
+  const handle = document.createElement("div");
+  handle.className =
+    axis === "width"
+      ? "jp-KuusiOutlineMenu-resizeHandle jp-KuusiOutlineMenu-resizeHandle--right"
+      : "jp-KuusiOutlineMenu-resizeHandle jp-KuusiOutlineMenu-resizeHandle--bottom";
+  const label =
+    axis === "width" ? t.outlineMenuResizeWidth() : t.outlineMenuResizeHeight();
+  handle.title = label;
+  handle.setAttribute("aria-label", label);
+
+  let startPos = 0;
+  let startSize = 0;
+
+  const onPointerMove = (event: PointerEvent): void => {
+    const delta =
+      axis === "width" ? event.clientX - startPos : event.clientY - startPos;
+    const min = axis === "width" ? MIN_OUTLINE_MENU_WIDTH : MIN_OUTLINE_MENU_HEIGHT;
+    const next = Math.max(min, startSize + delta);
+
+    if (axis === "width") {
+      menu.style.width = `${next}px`;
+      menu.style.maxWidth = "none";
+    } else {
+      menu.style.height = `${next}px`;
+      menu.style.maxHeight = "none";
+      menu.style.overflowY = "auto";
+    }
+  };
+
+  const onPointerUp = (): void => {
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+  };
+
+  handle.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = menu.getBoundingClientRect();
+    startPos = axis === "width" ? event.clientX : event.clientY;
+    startSize = axis === "width" ? rect.width : rect.height;
+    menu.dataset.kuusiDragged = "true";
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp, { once: true });
+  });
+
+  return handle;
+};
+
 const createLevelFilterBar = (
   maxLevel: number,
   onSelect: (level: number) => void,
@@ -110,6 +168,10 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
   onClose: () => void,
 ): void => {
   menu.replaceChildren();
+  menu.append(
+    createResizeHandle(menu, "width", t),
+    createResizeHandle(menu, "height", t),
+  );
 
   const topRow = document.createElement("div");
   topRow.className = "jp-KuusiOutlineMenu-topRow";

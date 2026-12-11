@@ -451,6 +451,12 @@ msgstr "拖动以移动"
 msgid "Close outline"
 msgstr "关闭目录"
 
+msgid "Drag to resize width"
+msgstr "拖动以调整宽度"
+
+msgid "Drag to resize height"
+msgstr "拖动以调整高度"
+
 msgid "Connector line appearance"
 msgstr "连线外观"
 

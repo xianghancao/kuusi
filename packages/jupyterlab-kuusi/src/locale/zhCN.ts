@@ -146,6 +146,8 @@ export const ZH_CN: Record<string, string> = {
   "No headings": "没有标题",
   "Drag to move": "拖动以移动",
   "Close outline": "关闭目录",
+  "Drag to resize width": "拖动以调整宽度",
+  "Drag to resize height": "拖动以调整高度",
   "Connector line appearance": "连线外观",
   "Local": "本地",
   "Collapse branch": "折叠分支",

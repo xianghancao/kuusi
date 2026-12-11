@@ -454,6 +454,12 @@ msgstr ""
 msgid "Close outline"
 msgstr ""
 
+msgid "Drag to resize width"
+msgstr ""
+
+msgid "Drag to resize height"
+msgstr ""
+
 msgid "Connector line appearance"
 msgstr ""
 
