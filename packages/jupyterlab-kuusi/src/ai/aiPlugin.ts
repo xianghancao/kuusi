@@ -27,6 +27,7 @@ import {
   saveIcon,
   searchIcon,
   settingsIcon,
+  tocIcon,
 } from "@jupyterlab/ui-components";
 import { CommandRegistry } from "@lumino/commands";
 import { IDisposable } from "@lumino/disposable";
@@ -167,6 +168,17 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
       },
     });
     widget.toolbar.addItem("kuusiSearch", searchBtn);
+
+    const outlineBtn: ToolbarButton = new ToolbarButton({
+      icon: tocIcon,
+      label: "Outline",
+      tooltip: "Jump to a prompt sent earlier in this chat",
+      onClick: () => {
+        content.toggleOutline();
+        resetButtonChrome(outlineBtn);
+      },
+    });
+    widget.toolbar.addItem("kuusiOutline", outlineBtn);
 
     const settingsBtn: ToolbarButton = new ToolbarButton({
       icon: settingsIcon,

@@ -230,6 +230,105 @@ body[data-jp-theme-light="false"] .jp-KuusiAi-codexMark {
   white-space: nowrap;
 }
 
+/* Prompt outline (toolbar Outline button) — inline, not a floating dropdown:
+ * a jump list of every prompt sent, in normal flow above the transcript. */
+.jp-KuusiAi-outlineBar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  max-height: 220px;
+  border-bottom: 1px solid var(--jp-border-color2);
+  background: var(--jp-layout-color1);
+}
+
+.jp-KuusiAi-outlineBar[hidden] {
+  display: none !important;
+}
+
+.jp-KuusiAi-outlineHead {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+}
+
+.jp-KuusiAi-outlineTitle {
+  color: var(--jp-ui-font-color2);
+  font-size: var(--jp-ui-font-size0);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.jp-KuusiAi-outlineClose {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--jp-ui-font-color2);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.jp-KuusiAi-outlineClose:hover {
+  background: var(--jp-layout-color2);
+  color: var(--jp-ui-font-color1);
+}
+
+.jp-KuusiAi-outlineList {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 0 6px 6px;
+}
+
+.jp-KuusiAi-outlineEmpty {
+  padding: 0 12px 10px;
+  color: var(--jp-ui-font-color2);
+  font-size: var(--jp-ui-font-size0);
+}
+
+.jp-KuusiAi-outlineItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--kuusi-ai-radius-control, 8px);
+  background: transparent;
+  color: var(--jp-content-font-color1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.jp-KuusiAi-outlineItem:hover {
+  background: var(--jp-layout-color2);
+}
+
+.jp-KuusiAi-outlineOrder {
+  flex: 0 0 auto;
+  min-width: 1.4em;
+  font-family: var(--kuusi-ai-mono, var(--jp-code-font-family));
+  font-size: var(--kuusi-ai-mono-size, var(--jp-ui-font-size0));
+  color: var(--jp-ui-font-color2);
+  text-align: right;
+}
+
+.jp-KuusiAi-outlineLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--jp-ui-font-size0);
+}
+
 mark.jp-KuusiAi-searchHit {
   background: color-mix(
     in srgb,

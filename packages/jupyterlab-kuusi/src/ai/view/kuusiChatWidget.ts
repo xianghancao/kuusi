@@ -570,6 +570,17 @@ export class KuusiChatWidget extends Widget {
   private _searchHits: HTMLElement[] = [];
   private _searchIndex = -1;
   private _searchRefreshTimer: number | null = null;
+  /** Inline (not floating) jump list of every prompt sent in this chat, in
+   * normal document flow above the transcript — same toggle/placement idiom
+   * as `_searchBar`, not an absolutely-positioned dropdown like the Article
+   * Outline menu, since this sits beside live-streaming content rather than
+   * over a static document. One entry per `_appendUser` call, so it covers
+   * both newly sent prompts and ones replayed from saved history. */
+  private readonly _outlineBar: HTMLElement;
+  private readonly _outlineList: HTMLElement;
+  private readonly _outlineEmpty: HTMLElement;
+  private _outlineOpen = false;
+  private _promptOutline: Array<{ el: HTMLElement; text: string }> = [];
   private readonly _drawer: HTMLElement;
   private readonly _drawerToggle: HTMLButtonElement;
   private readonly _drawerBody: HTMLElement;
@@ -773,6 +784,31 @@ export class KuusiChatWidget extends Widget {
       this._searchMeta,
       closeBtn,
     );
+
+    // Prompt outline (toggled from the document toolbar's Outline button).
+    this._outlineBar = document.createElement("div");
+    this._outlineBar.className = "jp-KuusiAi-outlineBar";
+    this._outlineBar.hidden = true;
+    const outlineHead = document.createElement("div");
+    outlineHead.className = "jp-KuusiAi-outlineHead";
+    const outlineTitle = document.createElement("span");
+    outlineTitle.className = "jp-KuusiAi-outlineTitle";
+    outlineTitle.textContent = "Prompts";
+    const outlineCloseBtn = document.createElement("button");
+    outlineCloseBtn.type = "button";
+    outlineCloseBtn.className = "jp-KuusiAi-outlineClose";
+    outlineCloseBtn.textContent = "×";
+    outlineCloseBtn.title = "Close prompt outline";
+    outlineCloseBtn.setAttribute("aria-label", "Close prompt outline");
+    outlineCloseBtn.addEventListener("click", () => this.toggleOutline(false));
+    outlineHead.append(outlineTitle, outlineCloseBtn);
+    this._outlineList = document.createElement("div");
+    this._outlineList.className = "jp-KuusiAi-outlineList";
+    this._outlineList.setAttribute("role", "list");
+    this._outlineEmpty = document.createElement("div");
+    this._outlineEmpty.className = "jp-KuusiAi-outlineEmpty";
+    this._outlineEmpty.textContent = "No prompts sent yet.";
+    this._outlineBar.append(outlineHead, this._outlineList, this._outlineEmpty);
 
     this._statusEl = document.createElement("div");
     this._statusEl.className = "jp-KuusiAi-status";
@@ -1000,6 +1036,7 @@ export class KuusiChatWidget extends Widget {
 
     this.node.append(
       this._searchBar,
+      this._outlineBar,
       this._logWrap,
       this._drawer,
       this._queueCard,
@@ -1034,6 +1071,41 @@ export class KuusiChatWidget extends Widget {
     this._searchInput.focus();
     this._searchInput.select();
     this._applySearch();
+  }
+
+  /** Show or hide the prompt outline (toolbar Outline button). */
+  toggleOutline(force?: boolean): void {
+    const open = force ?? !this._outlineOpen;
+    this._outlineOpen = open;
+    this._outlineBar.hidden = !open;
+  }
+
+  /** Rebuild the prompt outline list from `_promptOutline` — one row per
+   * prompt sent (or replayed from history), click to scroll the transcript
+   * to it. Cheap enough to call on every `_appendUser`, same as the Queue
+   * card re-rendering in full on every change. */
+  private _renderOutlineList(): void {
+    this._outlineList.replaceChildren();
+    this._outlineEmpty.hidden = this._promptOutline.length > 0;
+
+    this._promptOutline.forEach((entry, index) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "jp-KuusiAi-outlineItem";
+      row.setAttribute("role", "listitem");
+      const order = document.createElement("span");
+      order.className = "jp-KuusiAi-outlineOrder";
+      order.textContent = String(index + 1);
+      const label = document.createElement("span");
+      label.className = "jp-KuusiAi-outlineLabel";
+      label.textContent = entry.text.replace(/\s+/g, " ").trim();
+      label.title = entry.text;
+      row.append(order, label);
+      row.addEventListener("click", () => {
+        entry.el.scrollIntoView({ block: "center", behavior: "smooth" });
+      });
+      this._outlineList.append(row);
+    });
   }
 
   private _sectionLabel(id: DrawerSectionId): string {
@@ -1407,6 +1479,8 @@ export class KuusiChatWidget extends Widget {
       this._log.appendChild(this._emptyEl);
       this._emptyEl.hidden = false;
     }
+    this._promptOutline = [];
+    this._renderOutlineList();
     this._modesEl.replaceChildren();
     this._controlsEl.replaceChildren();
     this._selects.clear();
@@ -2725,6 +2799,8 @@ export class KuusiChatWidget extends Widget {
     el.className = "jp-KuusiAi-msg jp-KuusiAi-user";
     renderUserMessageBody(el, text);
     this._log.append(el);
+    this._promptOutline.push({ el, text });
+    this._renderOutlineList();
     this._scroll(true);
   }
 

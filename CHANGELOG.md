@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Kuusi AI**: Settings → Kuusi AI → Reply block frame now has a dedicated border color, thickness (1–6px) and style (solid/dashed/dotted/double), plus an independent background color — on top of the existing border/shadow toggles and corner radius. All off/empty by default (no background, no border), so a reply block looks the same as before until you turn one on.
 - **Outline button**: a close button at the top-left of the menu; clicking a heading now jumps without closing the menu — only the close button, Escape, or an outside click does.
 - **Outline button**: drag the menu's bottom or right edge to resize it manually; the chosen size survives switching H1–H6 depth and stays put on the next reposition, the same way a dragged-free position already does.
+- **Kuusi AI**: a new "Outline" toolbar button lists every prompt sent in the chat; click one to jump to it in the transcript. Unlike the other Outline menus, this one is inline (pushes the transcript down), not a floating dropdown, since it sits beside live-streaming content rather than over a static document. Covers both newly sent prompts and ones replayed from a reopened `.agent` file's saved history.
 
 ### Changed
 
