@@ -1,4 +1,4 @@
-import type { NotebookCell } from "./types";
+import type { NotebookCell } from "./types.js";
 
 /** Per-node frame overrides stored in cell metadata (`metadata.kuusi`). */
 export type KuusiNodeMetadata = {

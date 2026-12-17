@@ -1,4 +1,4 @@
-import type { OutlineMoveDirection } from "./outline-navigation";
+import type { OutlineMoveDirection } from "./outline-navigation.js";
 
 export type SpatialNodeBounds = {
   nodeId: string;

@@ -1,4 +1,4 @@
-import type { OutlineNode } from "./types";
+import type { OutlineNode } from "./types.js";
 
 /** Node ids that should participate in layout and rendering. */
 export const getVisibleOutlineNodeIds = (

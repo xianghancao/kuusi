@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildNotebookOutline } from "./notebook-outline";
+import { buildNotebookOutline } from "./notebook-outline.js";
 import {
   resolveFocusAfterDelete,
   getInsertIndexForChild,
-} from "./outline-navigation";
-import { md } from "./test-helpers";
+} from "./outline-navigation.js";
+import { md } from "./test-helpers.js";
 
 describe("resolveFocusAfterDelete", () => {
   const visibleAll = (root: ReturnType<typeof buildNotebookOutline>) => {

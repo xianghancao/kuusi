@@ -7,7 +7,7 @@ import type {
   OutlineNode,
   TreeDirection,
   EdgeRouteStyle,
-} from "./types";
+} from "./types.js";
 
 const NODE_WIDTH = 700;
 const NODE_HEIGHT = 160;

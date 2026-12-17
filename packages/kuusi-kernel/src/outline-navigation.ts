@@ -1,5 +1,5 @@
-import { findOutlineNode } from "./notebook-tree";
-import type { OutlineNode } from "./types";
+import { findOutlineNode } from "./notebook-tree.js";
+import type { OutlineNode } from "./types.js";
 
 export type OutlineMoveDirection = "up" | "down" | "left" | "right";
 

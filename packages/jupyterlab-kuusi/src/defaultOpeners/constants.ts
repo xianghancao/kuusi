@@ -20,6 +20,7 @@ export const FACTORY_KUUSI_MARKDOWN_BOOK = "Kuusi Markdown Book";
 export const FACTORY_KUUSI_MARKDOWN_SLIDES = "Kuusi Markdown Slides";
 export const FACTORY_KUUSI_NOTEBOOK_CARD = "Kuusi Notebook Card";
 export const FACTORY_KUUSI_MARKDOWN_CARD = "Kuusi Markdown Card";
+export const FACTORY_KUUSI_MARKDOWN_CELLS = "Kuusi Markdown Cells";
 /** Keep in sync with aiPlugin FACTORY_NAME. */
 export const FACTORY_KUUSI_AI_AGENT = "Kuusi AI Agent";
 

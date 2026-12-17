@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildNotebookOutline } from "./notebook-outline";
-import { collectOutlineSubtreeCellIndices } from "./outline-view";
-import { findOutlineNode } from "./notebook-tree";
-import { md } from "./test-helpers";
+import { buildNotebookOutline } from "./notebook-outline.js";
+import { collectOutlineSubtreeCellIndices } from "./outline-view.js";
+import { findOutlineNode } from "./notebook-tree.js";
+import { md } from "./test-helpers.js";
 
 describe("collectOutlineSubtreeCellIndices", () => {
   it("includes the topic cell and every descendant cell", () => {

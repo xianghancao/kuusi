@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildMindMapEdgePath, collectOutlineEdges, layoutOutlineTree } from "./layout";
-import { buildNotebookOutline } from "./notebook-outline";
-import { md } from "./test-helpers";
+import { buildMindMapEdgePath, collectOutlineEdges, layoutOutlineTree } from "./layout.js";
+import { buildNotebookOutline } from "./notebook-outline.js";
+import { md } from "./test-helpers.js";
 
 describe("layoutOutlineTree", () => {
   it("returns positions for visible outline nodes", () => {

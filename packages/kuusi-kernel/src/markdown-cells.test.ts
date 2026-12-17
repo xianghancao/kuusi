@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildNotebookOutline } from "./notebook-outline";
+import { buildNotebookOutline } from "./notebook-outline.js";
 import {
   cellsToMarkdownDocument,
   markdownCellIndexToLine,
@@ -9,7 +9,7 @@ import {
   markdownDocumentToCells,
   markdownLineToCellIndex,
   splitMarkdownIntoCells,
-} from "./markdown-cells";
+} from "./markdown-cells.js";
 
 describe("splitMarkdownIntoCells", () => {
   it("splits on headings preceded by a blank line", () => {

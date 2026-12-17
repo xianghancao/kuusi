@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getCellHeadingLevel } from "./notebook-outline";
-import { remapSubtreeCellsToRootLevel } from "./subtree-clipboard";
-import { md } from "./test-helpers";
+import { getCellHeadingLevel } from "./notebook-outline.js";
+import { remapSubtreeCellsToRootLevel } from "./subtree-clipboard.js";
+import { md } from "./test-helpers.js";
 
 describe("remapSubtreeCellsToRootLevel", () => {
   it("shifts markdown headings while preserving relative depth", () => {

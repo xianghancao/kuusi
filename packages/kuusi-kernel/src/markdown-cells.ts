@@ -1,6 +1,6 @@
-import { parseMarkdownHeading } from "./notebook-outline";
-import type { NotebookCell } from "./types";
-import { MIND_MAP_ROOT_MARKDOWN } from "./markdown-cells-constants";
+import { parseMarkdownHeading } from "./notebook-outline.js";
+import type { NotebookCell } from "./types.js";
+import { MIND_MAP_ROOT_MARKDOWN } from "./markdown-cells-constants.js";
 
 const joinSource = (source: string | string[]): string =>
   Array.isArray(source) ? source.join("") : source;

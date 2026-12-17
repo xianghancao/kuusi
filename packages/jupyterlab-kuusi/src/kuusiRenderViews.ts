@@ -4,6 +4,7 @@ import {
   FACTORY_EDITOR,
   FACTORY_KUUSI_MARKDOWN_BOOK,
   FACTORY_KUUSI_MARKDOWN_CARD,
+  FACTORY_KUUSI_MARKDOWN_CELLS,
   FACTORY_KUUSI_MARKDOWN_MIND_MAP,
   FACTORY_KUUSI_MARKDOWN_SLIDES,
   FACTORY_KUUSI_NOTEBOOK,
@@ -18,7 +19,13 @@ import { getRenderViewOrder, isRenderViewEnabled } from "./renderViewOrder";
 
 export type KuusiWorkspaceKind = "notebook" | "markdown";
 
-export type KuusiRenderViewId = "article" | "book" | "mindmap" | "slides" | "card";
+export type KuusiRenderViewId =
+  | "article"
+  | "book"
+  | "mindmap"
+  | "slides"
+  | "card"
+  | "cells";
 
 export type KuusiRenderViewSpec = {
   id: KuusiRenderViewId;
@@ -107,6 +114,12 @@ const MARKDOWN_WORKSPACE: KuusiWorkspaceSpec = {
       factory: FACTORY_KUUSI_MARKDOWN_CARD,
       label: "Card",
       title: "Markdown flashcards",
+    },
+    {
+      id: "cells",
+      factory: FACTORY_KUUSI_MARKDOWN_CELLS,
+      label: "Cells",
+      title: "Markdown as a tree of Run/Edit cells",
     },
   ],
 };
@@ -205,6 +218,12 @@ export const translateRenderViewSpec = (
           view.factory === FACTORY_KUUSI_MARKDOWN_CARD
             ? trans.__("Markdown flashcards")
             : trans.__("Notebook flashcards"),
+      };
+    case "cells":
+      return {
+        ...view,
+        label: trans.__("Cells"),
+        title: trans.__("Markdown as a tree of Run/Edit cells"),
       };
   }
 };

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LEGACY_CELL_METADATA_KEY } from "./node-frame";
-import { buildNotebookOutline, parseMarkdownHeading } from "./notebook-outline";
-import { code, md } from "./test-helpers";
+import { LEGACY_CELL_METADATA_KEY } from "./node-frame.js";
+import { buildNotebookOutline, parseMarkdownHeading } from "./notebook-outline.js";
+import { code, md } from "./test-helpers.js";
 
 const collectIds = (node: ReturnType<typeof buildNotebookOutline>): string[] => {
   const ids: string[] = [];

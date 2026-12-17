@@ -1,10 +1,10 @@
-import type { NotebookCell, OutlineNode } from "./types";
+import type { NotebookCell, OutlineNode } from "./types.js";
 import {
   clampOutlineDepth,
   MAX_OUTLINE_DEPTH,
   MAX_OUTLINE_HEADING_LEVEL,
-} from "./types";
-import { getKuusiNodeMetadata } from "./node-frame";
+} from "./types.js";
+import { getKuusiNodeMetadata } from "./node-frame.js";
 
 const joinCellSource = (source: string | string[]) =>
   Array.isArray(source) ? source.join("") : source;

@@ -1,4 +1,4 @@
-import { clampOutlineDepth, MAX_OUTLINE_DEPTH } from "./types";
+import { clampOutlineDepth, MAX_OUTLINE_DEPTH } from "./types.js";
 
 /** One outline topic parsed from external clipboard Markdown. */
 export type ClipboardMarkdownTopic = {

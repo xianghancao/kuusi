@@ -1,17 +1,17 @@
 import {
   getCellHeadingLevel,
   parseMarkdownHeading,
-} from "./notebook-outline";
-import { getKuusiNodeMetadata } from "./node-frame";
+} from "./notebook-outline.js";
+import { getKuusiNodeMetadata } from "./node-frame.js";
 import {
   clearMarkdownHeadingSource,
   updateMarkdownHeadingSource,
-} from "./notebook-tree";
+} from "./notebook-tree.js";
 import {
   clampOutlineDepth,
   MAX_OUTLINE_DEPTH,
   type NotebookCell,
-} from "./types";
+} from "./types.js";
 
 const joinCellSource = (source: string | string[]) =>
   Array.isArray(source) ? source.join("") : source;

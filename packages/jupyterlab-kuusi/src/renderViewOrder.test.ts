@@ -14,6 +14,7 @@ describe("render view order", () => {
       "article",
       "mindmap",
       "card",
+      "cells",
     ]);
   });
 
@@ -24,6 +25,7 @@ describe("render view order", () => {
       "mindmap",
       "slides",
       "card",
+      "cells",
     ]);
   });
 

@@ -8,6 +8,7 @@ export const DEFAULT_RENDER_VIEW_ORDER: readonly KuusiRenderViewId[] = [
   "mindmap",
   "slides",
   "card",
+  "cells",
 ];
 
 let order: KuusiRenderViewId[] = [...DEFAULT_RENDER_VIEW_ORDER];
@@ -55,7 +56,7 @@ export const onRenderViewOrderChanged = (
   return { disconnect: () => changed.disconnect(handler) };
 };
 
-/** Views offered to users by default; Book / Card are opt-in in Settings while they stay experimental. */
+/** Views offered to users by default; Book / Card / Cells are opt-in in Settings while they stay experimental. */
 export const DEFAULT_ENABLED_RENDER_VIEWS: readonly KuusiRenderViewId[] = [
   "article",
   "mindmap",

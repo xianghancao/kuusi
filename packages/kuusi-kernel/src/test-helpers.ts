@@ -1,4 +1,4 @@
-import type { NotebookCell } from "./types";
+import type { NotebookCell } from "./types.js";
 
 export const md = (
   source: string,

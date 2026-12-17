@@ -1,10 +1,10 @@
-import { parseMarkdownHeading } from "./notebook-outline";
-import type { NotebookCell, OutlineNode, TreeDirection } from "./types";
+import { parseMarkdownHeading } from "./notebook-outline.js";
+import type { NotebookCell, OutlineNode, TreeDirection } from "./types.js";
 import {
   clampOutlineDepth,
   MAX_OUTLINE_DEPTH,
   MAX_OUTLINE_HEADING_LEVEL,
-} from "./types";
+} from "./types.js";
 
 const joinCellSource = (source: string | string[]) =>
   Array.isArray(source) ? source.join("") : source;

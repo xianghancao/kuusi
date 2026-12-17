@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildNotebookOutline } from "./notebook-outline";
+import { buildNotebookOutline } from "./notebook-outline.js";
 import {
   collectOutlineSelectionRoots,
   findOutlineNode,
@@ -11,9 +11,9 @@ import {
   normalizeOutlineHeadingLevels,
   resolveDropTarget,
   resolveSiblingGapDrop,
-} from "./notebook-tree";
-import { getInsertIndexAfterSubtree, getInsertIndexForChild } from "./outline-navigation";
-import { code, md } from "./test-helpers";
+} from "./notebook-tree.js";
+import { getInsertIndexAfterSubtree, getInsertIndexForChild } from "./outline-navigation.js";
+import { code, md } from "./test-helpers.js";
 
 const sampleOutline = () =>
   buildNotebookOutline([

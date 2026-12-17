@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import {
   parseClipboardMarkdownOutline,
   remapClipboardTopicsUnderBase,
-} from "./clipboard-markdown";
+} from "./clipboard-markdown.js";
 
 describe("parseClipboardMarkdownOutline", () => {
   it("keeps ATX heading levels and treats other lines as Body", () => {

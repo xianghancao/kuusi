@@ -64,6 +64,7 @@ import {
 } from "./cardWidget";
 import { CardSettingsManager } from "./cardSettings";
 import cardSettingsPlugin from "./cardSettingsPlugin";
+import { MarkdownCellsWidgetFactory } from "./cellsWidget";
 import type { MarkdownDocument } from "@jupyterlab/markdownviewer";
 import { NotebookArticleWidgetFactory } from "./notebookArticleWidget";
 import { NotebookBookWidgetFactory } from "./notebookBookWidget";
@@ -98,6 +99,7 @@ import {
   FACTORY_EDITOR,
   FACTORY_KUUSI_MARKDOWN_BOOK,
   FACTORY_KUUSI_MARKDOWN_CARD,
+  FACTORY_KUUSI_MARKDOWN_CELLS,
   FACTORY_KUUSI_MARKDOWN_MIND_MAP,
   FACTORY_KUUSI_MARKDOWN_SLIDES,
   FACTORY_KUUSI_NOTEBOOK,
@@ -259,6 +261,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       FACTORY_KUUSI_MARKDOWN_BOOK,
       FACTORY_KUUSI_MARKDOWN_SLIDES,
       FACTORY_KUUSI_MARKDOWN_CARD,
+      FACTORY_KUUSI_MARKDOWN_CELLS,
       FACTORY_MARKDOWN_PREVIEW,
     ];
     registerKuusiRenderViewSwitcherToolbars(
@@ -545,6 +548,34 @@ const plugin: JupyterFrontEndPlugin<void> = {
     });
     markdownCardFactory.widgetCreated.connect((_, widget) => {
       bindCardWidget(widget, FACTORY_KUUSI_MARKDOWN_CARD);
+    });
+
+    const markdownCellsToolbarFactory = createToolbarFactory(
+      toolbarRegistry,
+      settingRegistry,
+      FACTORY_KUUSI_MARKDOWN_CELLS,
+      PLUGIN_ID,
+      kuusiTranslator,
+    );
+    const markdownCellsFactory = new MarkdownCellsWidgetFactory(
+      {
+        name: FACTORY_KUUSI_MARKDOWN_CELLS,
+        modelName: "text",
+        fileTypes: ["markdown"],
+        defaultFor: [],
+        readOnly: false,
+        label: "Kuusi Markdown Cells",
+        toolbarFactory: markdownCellsToolbarFactory,
+      },
+      rendermime,
+      contents,
+      contentFactory,
+      editorServices.mimeTypeService,
+    );
+    app.docRegistry.addWidgetFactory(markdownCellsFactory);
+
+    markdownCellsFactory.widgetCreated.connect((_, widget) => {
+      ensureKuusiRenderToolbarChrome(app, widget, FACTORY_KUUSI_MARKDOWN_CELLS);
     });
 
     const markdownToolbarFactory = createToolbarFactory(
