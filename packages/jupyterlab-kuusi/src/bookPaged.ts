@@ -50,6 +50,8 @@ export type BookPagerHandle = {
   refresh: () => void;
   pageCount: () => number;
   spreadIndex: () => number;
+  /** Turn to a spread (clamped to the book), like the page arrows do. */
+  goToSpread: (index: number) => void;
 };
 
 const bound = new WeakSet<Widget>();
@@ -651,6 +653,7 @@ export const bindBookPagedLayout = (
     refresh: schedule,
     pageCount: () => spreads,
     spreadIndex: () => spread,
+    goToSpread: (index) => goToSpread(index),
   };
 
   widget.disposed.connect(() => {

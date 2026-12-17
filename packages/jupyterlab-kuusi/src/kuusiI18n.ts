@@ -216,6 +216,16 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   outlineMenuClose: () => t.__("Close outline"),
   outlineMenuResizeWidth: () => t.__("Drag to resize width"),
   outlineMenuResizeHeight: () => t.__("Drag to resize height"),
+  outlineMenuExpandAll: () => t.__("Expand all"),
+  outlineMenuCollapseAll: () => t.__("Collapse all"),
+  outlineMenuExpand: () => t.__("Expand"),
+  outlineMenuCollapse: () => t.__("Collapse"),
+  outlineMenuDeepestLevel: () => t.__("H4 and deeper"),
+  outlineMenuNumbering: () => t.__("Number headings"),
+  outlineMenuSearch: () => t.__("Search headings"),
+  outlineMenuSearchPlaceholder: () => t.__("Search headings…"),
+  outlineMenuFloat: () => t.__("Float (keep the outline open)"),
+  outlineMenuNoMatches: () => t.__("No matching headings"),
   connectorLineAppearance: () => t.__("Connector line appearance"),
   currentVersion: () => t.__("Local"),
   collapseBranch: () => t.__("Collapse branch"),
@@ -1111,6 +1121,8 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   cardHeadingH2Title: () => t.__("A level-2 heading starts a new card"),
   cardHeadingH3: () => t.__("### heading"),
   cardHeadingH3Title: () => t.__("A level-3 heading starts a new card"),
+  cardHeadingH4: () => t.__("#### heading"),
+  cardHeadingH4Title: () => t.__("A level-4 heading starts a new card"),
   cardOrder: () => t.__("Order"),
   cardOrderSequential: () => t.__("Sequential"),
   cardOrderSequentialTitle: () => t.__("Show cards in document order"),
@@ -1127,17 +1139,25 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   // catalog — "Correct"/"Incorrect" read the same on the button and avoid it.
   cardRight: () => t.__("Correct"),
   cardWrong: () => t.__("Incorrect"),
+  cardAnswerDisabledTitle: () => t.__("Flip the card first to answer"),
   cardPrevious: () => t.__("Previous card"),
   cardNext: () => t.__("Next card"),
+  cardJumpTo: () => t.__("Start from"),
   cardEmpty: () =>
     t.__("No cards yet — add a heading at the chosen level to start one."),
   cardEmptyBack: () => t.__("(nothing under this heading yet)"),
   cardStatsEmpty: () => t.__("No answers yet"),
   cardStatsLine: (correct: number, incorrect: number, accuracyPercent: number) =>
     `${t.__("Correct")}: ${correct}  ${t.__("Incorrect")}: ${incorrect}  ${t.__("Accuracy")}: ${accuracyPercent}%`,
+  /** This card's own tally, shown on the back only — shorter than the deck's
+   * aggregate line since it sits right under the answer. */
+  cardPerCardStatsLine: (correct: number, incorrect: number) =>
+    `${t.__("Correct")}: ${correct} · ${t.__("Incorrect")}: ${incorrect}`,
   cardAppearance: () => t.__("Appearance"),
   cardShapeSection: () => t.__("Shape"),
-  cardDisplaySection: () => t.__("Display"),
+  cardFlipSection: () => t.__("Flip"),
+  cardStatsSection: () => t.__("Stats"),
+  cardDualColumnSection: () => t.__("Dual column"),
   cardBorderColor: () => t.__("Border color"),
   cardBorderWidth: () => t.__("Border width"),
   cardRadius: () => t.__("Corner radius"),
@@ -1150,10 +1170,17 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   cardShadowNormalTitle: () => t.__("The default shadow"),
   cardShadowStrong: () => t.__("Strong"),
   cardShadowStrongTitle: () => t.__("A bolder, deeper shadow"),
+  cardFrontAlign: () => t.__("Front text alignment"),
+  cardBackAlign: () => t.__("Back text alignment"),
   cardWidth: () => t.__("Card width"),
+  cardPaddingY: () => t.__("Card padding (top/bottom)"),
+  cardPaddingX: () => t.__("Card padding (left/right)"),
   cardShowStats: () => t.__("Show stats"),
   cardShowStatsTitle: () =>
     t.__("Show the Correct / Incorrect / Accuracy line below the deck"),
+  cardFlipEnabled: () => t.__("Flip"),
+  cardFlipEnabledTitle: () =>
+    t.__("Off shows the back straight away — a review pass, not a quiz"),
   cardShowFlipHint: () => t.__("Show flip hint"),
   cardShowFlipHintTitle: () =>
     t.__("Show the \"Flip\" hint in the corner of an unflipped card"),
@@ -1167,9 +1194,29 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   cardFlipEffectFlip3d: () => t.__("Flip"),
   cardFlipEffectFlip3dTitle: () =>
     t.__("The whole card rotates — the back replaces the front"),
+  cardFlipEffectDualColumn: () => t.__("Page turn"),
+  cardFlipEffectDualColumnTitle: () =>
+    t.__(
+      "Dual column — the right pane alone turns like a page; the left (front) never moves",
+    ),
+  cardDualColumnEnabled: () => t.__("Dual column"),
+  cardDualColumnEnabledTitle: () =>
+    t.__(
+      "Show the front and back side by side as two fixed columns, instead of one flipping card",
+    ),
+  cardDualColumnDividerColor: () => t.__("Divider color"),
+  cardDualColumnDividerWidth: () => t.__("Divider width"),
+  cardDualColumnDividerStyle: () => t.__("Divider style"),
+  cardDualColumnAxis: () => t.__("Page turn axis"),
+  cardDualColumnAxisVertical: () => t.__("Left/right"),
+  cardDualColumnAxisVerticalTitle: () =>
+    t.__("Hinges down the middle — turns like a book page"),
+  cardDualColumnAxisHorizontal: () => t.__("Top/down"),
+  cardDualColumnAxisHorizontalTitle: () =>
+    t.__("Hinges across the middle — flips like a calendar page"),
   cardResetAppearance: () => t.__("Reset appearance"),
   cardResetAppearanceTitle: () =>
-    t.__("Reset the background, card shape, and display options"),
+    t.__("Reset the background, shape, flip, stats, and dual-column options"),
   slidesBody: () => t.__("Slide type"),
   slidesCode: () => t.__("Code"),
   slidesCodeFrame: () => t.__("Border"),
@@ -1216,7 +1263,10 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
     t.__("Default padding inside the slide stage"),
   slidesPaddingLooseTitle: () =>
     t.__("Roomier padding inside the slide stage"),
+  cellsNumbering: () => t.__("Number cells"),
   slidesTitlePage: () => t.__("Title page"),
+  slidesTitleHeadingAlign: () => t.__("Heading alignment"),
+  slidesTitleBodyAlign: () => t.__("Body alignment"),
   slidesTitlePageTitle: () =>
     t.__("Margins for the title page. Page numbers and the progress bar stay hidden on it."),
   slidesNavButtons: () => t.__("Buttons"),

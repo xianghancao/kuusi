@@ -88,13 +88,15 @@
     },
     "aiAgent": {
       "title": "Kuusi AI: default agent backend",
-      "description": "Which ACP agent a new chat starts on. 'claude' → claude-agent-acp; 'cursor' → cursor-agent acp; 'gemini' → gemini --acp; 'codex' → codex-acp. Each agent must be installed and signed in. You can also switch per chat from the input-bar picker.",
+      "description": "Which ACP agent a new chat starts on. 'claude' → claude-agent-acp; 'cursor' → cursor-agent acp; 'gemini' → gemini --acp; 'codex' → codex-acp; 'copilot' → copilot --acp --stdio; 'opencode' → opencode acp. Each agent must be installed and signed in. You can also switch per chat from the input-bar picker.",
       "type": "string",
       "enum": [
         "claude",
         "cursor",
         "gemini",
-        "codex"
+        "codex",
+        "copilot",
+        "opencode"
       ],
       "default": "claude"
     },

@@ -74,10 +74,10 @@
   "properties": {
     "frontHeadingLevel": {
       "type": "number",
-      "enum": [2, 3],
+      "enum": [2, 3, 4],
       "default": 2,
       "title": "Card front heading level",
-      "description": "Which heading level (## or ###) starts a new card; its text is the front, the content under it is the back."
+      "description": "Which heading level (##, ### or ####) starts a new card; its text is the front, the content under it is the back."
     },
     "order": {
       "type": "string",
@@ -135,15 +135,51 @@
     },
     "cardWidth": {
       "title": "Card width",
-      "description": "Maximum width of the deck, in px (400–900).",
+      "description": "Maximum width of the deck, in px (480–840).",
       "type": "number",
-      "minimum": 400,
-      "maximum": 900,
+      "minimum": 480,
+      "maximum": 840,
       "default": 640
+    },
+    "cardPaddingY": {
+      "title": "Card padding (top/bottom)",
+      "description": "Space above and below the card's text, in px (12–48).",
+      "type": "number",
+      "minimum": 12,
+      "maximum": 48,
+      "default": 28
+    },
+    "cardPaddingX": {
+      "title": "Card padding (left/right)",
+      "description": "Space left and right of the card's text, in px (12–48).",
+      "type": "number",
+      "minimum": 12,
+      "maximum": 48,
+      "default": 32
+    },
+    "frontAlign": {
+      "title": "Card front text alignment",
+      "description": "Horizontal alignment of the text on the front of a card.",
+      "type": "string",
+      "enum": ["left", "center", "right"],
+      "default": "center"
+    },
+    "backAlign": {
+      "title": "Card back text alignment",
+      "description": "Horizontal alignment of the text on the back of a card. Auto follows the paragraph and heading alignment settings.",
+      "type": "string",
+      "enum": ["auto", "left", "center", "right"],
+      "default": "auto"
     },
     "showStats": {
       "title": "Show stats line",
       "description": "Show the Correct / Incorrect / Accuracy line below the deck.",
+      "type": "boolean",
+      "default": true
+    },
+    "flipEnabled": {
+      "title": "Flip",
+      "description": "Off shows the back straight away — a review pass, not a quiz.",
       "type": "boolean",
       "default": true
     },
@@ -155,10 +191,44 @@
     },
     "flipEffect": {
       "title": "Flip effect",
-      "description": "Reveal: the back expands below the front. Fade: the same, cross-faded in. Flip: the whole card rotates, the back replacing the front.",
+      "description": "Reveal: the back expands below the front. Fade: the same, cross-faded in. Flip3d: the whole card rotates, the back replacing the front. DualColumn: Dual column's own page turn, confined to the right pane.",
       "type": "string",
-      "enum": ["reveal", "fade", "flip3d"],
+      "enum": ["reveal", "fade", "flip3d", "dualColumn"],
       "default": "reveal"
+    },
+    "dualColumnEnabled": {
+      "title": "Dual column",
+      "description": "Show the front and back side by side as two fixed columns, instead of one flipping card.",
+      "type": "boolean",
+      "default": false
+    },
+    "dualColumnDividerColor": {
+      "title": "Divider color",
+      "description": "CSS color of the line between the two Dual column panes. Empty follows the theme border color.",
+      "type": "string",
+      "default": ""
+    },
+    "dualColumnDividerWidth": {
+      "title": "Divider width",
+      "description": "Thickness of the Dual column divider, in px (0–4).",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 4,
+      "default": 1
+    },
+    "dualColumnDividerStyle": {
+      "title": "Divider style",
+      "description": "Line style of the Dual column divider.",
+      "type": "string",
+      "enum": ["solid", "dashed", "dotted", "double"],
+      "default": "dashed"
+    },
+    "dualColumnAxis": {
+      "title": "Page turn axis",
+      "description": "Which way the Dual column \"Page turn\" flip effect hinges: vertical (left/right, like a book page) or horizontal (top/down, like a calendar page).",
+      "type": "string",
+      "enum": ["vertical", "horizontal"],
+      "default": "vertical"
     },
     "imageScale": {
       "title": "Card image scale",

@@ -1,11 +1,6 @@
 import { MessageLoop } from "@lumino/messaging";
 import { Widget } from "@lumino/widgets";
-import {
-  collapseIcon,
-  expandIcon,
-  runIcon,
-  stopIcon,
-} from "@jupyterlab/ui-components";
+import { collapseIcon, expandIcon } from "@jupyterlab/ui-components";
 
 import type { KuusiTranslator } from "./kuusiI18n";
 
@@ -154,7 +149,9 @@ export class KuusiDocumentFullscreen {
         this._kuusiButton.setAttribute("aria-label", label);
         this._kuusiButton.classList.toggle("is-active", kuusiActive);
         this._kuusiButton.replaceChildren();
-        (kuusiActive ? stopIcon : runIcon).render(this._kuusiButton);
+        // Same mark as every other view's fullscreen button; only the label
+        // says this one starts the slideshow.
+        (kuusiActive ? collapseIcon : expandIcon).render(this._kuusiButton);
       }
 
       this._emitActiveChange(kuusiActive);

@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-12-11\n"
-"PO-Revision-Date: 2026-12-11\n"
+"POT-Creation-Date: 2026-12-17\n"
+"PO-Revision-Date: 2026-12-17\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -458,6 +458,36 @@ msgid "Drag to resize width"
 msgstr ""
 
 msgid "Drag to resize height"
+msgstr ""
+
+msgid "Expand all"
+msgstr ""
+
+msgid "Collapse all"
+msgstr ""
+
+msgid "Expand"
+msgstr ""
+
+msgid "Collapse"
+msgstr ""
+
+msgid "H4 and deeper"
+msgstr ""
+
+msgid "Number headings"
+msgstr ""
+
+msgid "Search headings"
+msgstr ""
+
+msgid "Search headings…"
+msgstr ""
+
+msgid "Float (keep the outline open)"
+msgstr ""
+
+msgid "No matching headings"
 msgstr ""
 
 msgid "Connector line appearance"
@@ -2386,6 +2416,12 @@ msgstr ""
 msgid "A level-3 heading starts a new card"
 msgstr ""
 
+msgid "#### heading"
+msgstr ""
+
+msgid "A level-4 heading starts a new card"
+msgstr ""
+
 msgid "Order"
 msgstr ""
 
@@ -2416,10 +2452,16 @@ msgstr ""
 msgid "Incorrect"
 msgstr ""
 
+msgid "Flip the card first to answer"
+msgstr ""
+
 msgid "Previous card"
 msgstr ""
 
 msgid "Next card"
+msgstr ""
+
+msgid "Start from"
 msgstr ""
 
 msgid "No cards yet — add a heading at the chosen level to start one."
@@ -2437,6 +2479,12 @@ msgstr ""
 msgid "Shape"
 msgstr ""
 
+msgid "Stats"
+msgstr ""
+
+msgid "Dual column"
+msgstr ""
+
 msgid "Corner radius"
 msgstr ""
 
@@ -2452,13 +2500,28 @@ msgstr ""
 msgid "A bolder, deeper shadow"
 msgstr ""
 
+msgid "Front text alignment"
+msgstr ""
+
+msgid "Back text alignment"
+msgstr ""
+
 msgid "Card width"
+msgstr ""
+
+msgid "Card padding (top/bottom)"
+msgstr ""
+
+msgid "Card padding (left/right)"
 msgstr ""
 
 msgid "Show stats"
 msgstr ""
 
 msgid "Show the Correct / Incorrect / Accuracy line below the deck"
+msgstr ""
+
+msgid "Off shows the back straight away — a review pass, not a quiz"
 msgstr ""
 
 msgid "Show flip hint"
@@ -2485,10 +2548,40 @@ msgstr ""
 msgid "The whole card rotates — the back replaces the front"
 msgstr ""
 
+msgid "Page turn"
+msgstr ""
+
+msgid "Dual column — the right pane alone turns like a page; the left (front) never moves"
+msgstr ""
+
+msgid "Show the front and back side by side as two fixed columns, instead of one flipping card"
+msgstr ""
+
+msgid "Divider width"
+msgstr ""
+
+msgid "Divider style"
+msgstr ""
+
+msgid "Page turn axis"
+msgstr ""
+
+msgid "Left/right"
+msgstr ""
+
+msgid "Hinges down the middle — turns like a book page"
+msgstr ""
+
+msgid "Top/down"
+msgstr ""
+
+msgid "Hinges across the middle — flips like a calendar page"
+msgstr ""
+
 msgid "Reset appearance"
 msgstr ""
 
-msgid "Reset the background, card shape, and display options"
+msgid "Reset the background, shape, flip, stats, and dual-column options"
 msgstr ""
 
 msgid "Slide type"
@@ -2557,7 +2650,16 @@ msgstr ""
 msgid "Roomier padding inside the slide stage"
 msgstr ""
 
+msgid "Number cells"
+msgstr ""
+
 msgid "Title page"
+msgstr ""
+
+msgid "Heading alignment"
+msgstr ""
+
+msgid "Body alignment"
 msgstr ""
 
 msgid "Margins for the title page. Page numbers and the progress bar stay hidden on it."
@@ -2912,4 +3014,10 @@ msgid "Markdown flashcards"
 msgstr ""
 
 msgid "Notebook flashcards"
+msgstr ""
+
+msgid "Cells"
+msgstr ""
+
+msgid "Markdown as a tree of Run/Edit cells"
 msgstr ""

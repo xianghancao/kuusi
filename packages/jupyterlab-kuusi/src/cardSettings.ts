@@ -2,10 +2,12 @@ import type { ISettingRegistry } from "@jupyterlab/settingregistry";
 import type { JSONValue } from "@lumino/coreutils";
 
 import {
+  isCardDualColumnAxis,
   isCardFlipEffect,
   isCardHeadingLevel,
   isCardOrder,
   isCardShadowWeight,
+  type CardDualColumnAxis,
   type CardFlipEffect,
   type CardHeadingLevel,
   type CardOrder,
@@ -17,7 +19,11 @@ import {
   type ArticleBackground,
   type ArticleSettings,
 } from "./articleSettings";
-import { HR_THICKNESS_RANGE, isRuleLineStyle } from "./elementChromeSettings";
+import {
+  HR_THICKNESS_RANGE,
+  isRuleLineStyle,
+  type RuleLineStyle,
+} from "./elementChromeSettings";
 import { isCodeFont, isCodeTheme } from "./codeThemes";
 import {
   TABLE_BORDER_RANGE,
@@ -64,6 +70,12 @@ import {
 
 export const CARD_SETTINGS_PLUGIN_ID = "jupyterlab-kuusi:card";
 
+export type CardTextAlign = "left" | "center" | "right";
+export type CardBackAlign = "auto" | CardTextAlign;
+
+const isCardTextAlign = (value: unknown): value is CardTextAlign =>
+  value === "left" || value === "center" || value === "right";
+
 const isParagraphAlign = (value: unknown): value is ParagraphAlign =>
   value === "left" || value === "justify";
 
@@ -109,9 +121,34 @@ export type CardSettings = TypographyValues & {
   cardShadow: CardShadowWeight;
   /** Deck max-width in px. */
   cardWidth: number;
+  /** Space above/below the card's text, in px. */
+  cardPaddingY: number;
+  /** Space left/right of the card's text, in px. */
+  cardPaddingX: number;
+  /** Horizontal alignment of the front's text. */
+  frontAlign: CardTextAlign;
+  /** Horizontal alignment of the back's text; "auto" keeps the Paragraph /
+   * heading alignment settings. */
+  backAlign: CardBackAlign;
   showStats: boolean;
+  /** Off shows the back straight away — no front, no flip gesture, every
+   * card readable at a glance (a review pass rather than a quiz). */
+  flipEnabled: boolean;
   showFlipHint: boolean;
   flipEffect: CardFlipEffect;
+  /** Split the card into a static left (title) / right (back) layout
+   * instead of one flipping box. Independent of `flipEffect` — any effect
+   * can run inside the right pane — except picking `flipEffect: "dualColumn"`
+   * always implies this is on, and turning this off always falls back
+   * `flipEffect` to "reveal" if it was "dualColumn" (cardMenus.ts keeps the
+   * two in sync; normalizeCardSettings only enforces the first direction,
+   * since stored settings should never contradict themselves on reload). */
+  dualColumnEnabled: boolean;
+  /** Empty string follows the theme border color. */
+  dualColumnDividerColor: string;
+  dualColumnDividerWidth: number;
+  dualColumnDividerStyle: RuleLineStyle;
+  dualColumnAxis: CardDualColumnAxis;
 };
 
 export const DEFAULT_CARD_SETTINGS: CardSettings = {
@@ -124,9 +161,19 @@ export const DEFAULT_CARD_SETTINGS: CardSettings = {
   cardRadius: 12,
   cardShadow: "normal",
   cardWidth: 640,
+  cardPaddingY: 28,
+  cardPaddingX: 32,
+  frontAlign: "center",
+  backAlign: "auto",
   showStats: true,
+  flipEnabled: true,
   showFlipHint: true,
   flipEffect: "reveal",
+  dualColumnEnabled: false,
+  dualColumnDividerColor: "",
+  dualColumnDividerWidth: 1,
+  dualColumnDividerStyle: "dashed",
+  dualColumnAxis: "vertical",
   font: DEFAULT_ARTICLE_SETTINGS.font,
   fontSize: DEFAULT_ARTICLE_SETTINGS.fontSize,
   color: DEFAULT_ARTICLE_SETTINGS.color,
@@ -188,6 +235,9 @@ export const normalizeCardSettings = (raw: unknown): CardSettings => {
   const source =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const defaults = DEFAULT_CARD_SETTINGS;
+  const flipEffect = isCardFlipEffect(source.flipEffect)
+    ? source.flipEffect
+    : defaults.flipEffect;
 
   return {
     frontHeadingLevel: isCardHeadingLevel(source.frontHeadingLevel)
@@ -226,20 +276,64 @@ export const normalizeCardSettings = (raw: unknown): CardSettings => {
       : defaults.cardShadow,
     cardWidth: normalizeInRange(
       source.cardWidth,
-      { min: 400, max: 900, step: 10 },
+      { min: 480, max: 840, step: 10 },
       defaults.cardWidth,
     ),
+    cardPaddingY: normalizeInRange(
+      source.cardPaddingY,
+      { min: 12, max: 48, step: 2 },
+      defaults.cardPaddingY,
+    ),
+    cardPaddingX: normalizeInRange(
+      source.cardPaddingX,
+      { min: 12, max: 48, step: 2 },
+      defaults.cardPaddingX,
+    ),
+    frontAlign: isCardTextAlign(source.frontAlign)
+      ? source.frontAlign
+      : defaults.frontAlign,
+    backAlign:
+      source.backAlign === "auto" || isCardTextAlign(source.backAlign)
+        ? (source.backAlign as CardBackAlign)
+        : defaults.backAlign,
     showStats:
       typeof source.showStats === "boolean"
         ? source.showStats
         : defaults.showStats,
+    flipEnabled:
+      typeof source.flipEnabled === "boolean"
+        ? source.flipEnabled
+        : defaults.flipEnabled,
     showFlipHint:
       typeof source.showFlipHint === "boolean"
         ? source.showFlipHint
         : defaults.showFlipHint,
-    flipEffect: isCardFlipEffect(source.flipEffect)
-      ? source.flipEffect
-      : defaults.flipEffect,
+    flipEffect,
+    // "dualColumn" only makes sense with the split layout on — enforced
+    // here so a hand-edited settings file can't store the contradiction;
+    // the reverse (turning the layout off while this effect is selected)
+    // is cardMenus.ts's job, same moment the user acts on it.
+    dualColumnEnabled:
+      flipEffect === "dualColumn"
+        ? true
+        : typeof source.dualColumnEnabled === "boolean"
+          ? source.dualColumnEnabled
+          : defaults.dualColumnEnabled,
+    dualColumnDividerColor:
+      typeof source.dualColumnDividerColor === "string"
+        ? source.dualColumnDividerColor
+        : defaults.dualColumnDividerColor,
+    dualColumnDividerWidth: normalizeInRange(
+      source.dualColumnDividerWidth,
+      { min: 0, max: 4, step: 0.5 },
+      defaults.dualColumnDividerWidth,
+    ),
+    dualColumnDividerStyle: isRuleLineStyle(source.dualColumnDividerStyle)
+      ? source.dualColumnDividerStyle
+      : defaults.dualColumnDividerStyle,
+    dualColumnAxis: isCardDualColumnAxis(source.dualColumnAxis)
+      ? source.dualColumnAxis
+      : defaults.dualColumnAxis,
     font: isFontValue(source.font) ? migrateFont(source.font) : defaults.font,
     fontSize: normalizeBodyFontSizePx(source.fontSize, defaults.fontSize),
     color: typeof source.color === "string" ? source.color : defaults.color,
@@ -520,9 +614,29 @@ export const applyCardChrome = (
   host.style.setProperty("--kuusi-card-radius", `${settings.cardRadius}px`);
   host.dataset.kuusiCardShadow = settings.cardShadow;
   host.style.setProperty("--kuusi-card-width", `${settings.cardWidth}px`);
+  host.style.setProperty("--kuusi-card-padding-y", `${settings.cardPaddingY}px`);
+  host.style.setProperty("--kuusi-card-padding-x", `${settings.cardPaddingX}px`);
+  host.dataset.kuusiCardFrontAlign = settings.frontAlign;
+  host.dataset.kuusiCardBackAlign = settings.backAlign;
   host.dataset.kuusiCardShowStats = settings.showStats ? "1" : "0";
+  host.dataset.kuusiCardFlipEnabled = settings.flipEnabled ? "1" : "0";
   host.dataset.kuusiCardShowFlipHint = settings.showFlipHint ? "1" : "0";
   host.dataset.kuusiCardFlipEffect = settings.flipEffect;
+  host.dataset.kuusiCardDualColumn = settings.dualColumnEnabled ? "1" : "0";
+  host.dataset.kuusiCardDualColumnAxis = settings.dualColumnAxis;
+  if (settings.dualColumnDividerColor) {
+    host.style.setProperty(
+      "--kuusi-card-divider-color",
+      settings.dualColumnDividerColor,
+    );
+  } else {
+    host.style.removeProperty("--kuusi-card-divider-color");
+  }
+  host.style.setProperty(
+    "--kuusi-card-divider-width",
+    `${settings.dualColumnDividerWidth}px`,
+  );
+  host.style.setProperty("--kuusi-card-divider-style", settings.dualColumnDividerStyle);
 };
 
 export class CardSettingsManager {

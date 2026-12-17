@@ -95,6 +95,13 @@ const kuusiMenuTriggers = new WeakMap<HTMLElement, HTMLElement>();
 const kuusiMenuRoots = new WeakMap<HTMLElement, HTMLElement>();
 
 function closeKuusiMenuNode(node: Element): void {
+  // A floating Outline stays open until its own close button — Escape, an
+  // outside click and sibling menus opening all leave it alone
+  // (`closeOutlineMenu` in outlineMenuList.ts clears the flag first).
+  if (node instanceof HTMLElement && node.dataset.kuusiFloating === "true") {
+    return;
+  }
+
   node.classList.remove("is-open");
 
   if (!(node instanceof HTMLElement)) {
@@ -239,6 +246,9 @@ export const positionKuusiDropdownMenu = (
     root.closest(".jp-NotebookPanel") ??
     root.closest(".jp-FileEditor-Document") ??
     root.closest(".jp-DocumentWidget") ??
+    // The plain Editor's toolbar sits in a bare MainAreaWidget; without this
+    // the "panel" is the 24px toolbar button and every menu is clamped tiny.
+    root.closest(".jp-MainAreaWidget") ??
     root;
   const rootRect = panelRoot.getBoundingClientRect();
   const pad = 8;
@@ -371,8 +381,9 @@ const armKuusiMenuEscape = (): void => {
   kuusiMenuEscapeArmed = true;
 
   const onKeyDown = (event: KeyboardEvent): void => {
+    // Not a floating menu: it ignores Escape, so it must not swallow it.
     const open = document.querySelectorAll<HTMLElement>(
-      ".jp-KuusiFormatDropdown-menu.is-open",
+      '.jp-KuusiFormatDropdown-menu.is-open:not([data-kuusi-floating="true"])',
     );
 
     if (open.length === 0) {
@@ -651,6 +662,8 @@ const applyActiveStates = (
     else if (formatId === "strikethrough") active = state.strikethrough;
     else if (formatId === "inlineCode") active = state.inlineCode;
     else if (formatId === "highlight") active = state.highlight;
+    else if (formatId === "small") active = state.small;
+    else if (formatId === "big") active = state.big;
     else if (formatId === "blockQuote") active = state.blockQuote;
     else if (formatId === "body") {
       active = outlineLevel === null;
@@ -795,6 +808,22 @@ const createColorDropdown = (
       formatId: "highlight",
       action: MarkdownFormat.highlight,
       previewClass: "jp-KuusiFormatDropdown-preview-highlight",
+    },
+    {
+      label: "Smaller text",
+      previewLabel: "A",
+      title: "Smaller text (<small>)",
+      formatId: "small",
+      action: MarkdownFormat.small,
+      previewClass: "jp-KuusiFormatDropdown-preview-small",
+    },
+    {
+      label: "Larger text",
+      previewLabel: "A",
+      title: "Larger text (<big>)",
+      formatId: "big",
+      action: MarkdownFormat.big,
+      previewClass: "jp-KuusiFormatDropdown-preview-big",
     },
     {
       label: "Block Quote",

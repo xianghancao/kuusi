@@ -16,7 +16,7 @@ import {
   stripYamlFrontMatter,
 } from "./markdownSlides/splitMarkdownSlides";
 
-export type CardHeadingLevel = 2 | 3;
+export type CardHeadingLevel = 2 | 3 | 4;
 
 /** Deck navigation order: document order, random, or weakest-first. */
 export type CardOrder = "sequential" | "shuffle" | "priority";
@@ -25,8 +25,15 @@ export type CardOrder = "sequential" | "shuffle" | "priority";
 export type CardShadowWeight = "none" | "light" | "normal" | "strong";
 
 /** How the back reveals: below the front (classic), the same but cross-faded
- * in, or a real two-sided rotation where the back replaces the front. */
-export type CardFlipEffect = "reveal" | "fade" | "flip3d";
+ * in, a real two-sided rotation where the back replaces the front, or (in
+ * Dual column display) a page turn confined to the right pane while the
+ * left (front) stays put. */
+export type CardFlipEffect = "reveal" | "fade" | "flip3d" | "dualColumn";
+
+/** Dual column page turn: which way the right pane's "page" hinges —
+ * vertical (down the middle, turns left↔right like a book) or horizontal
+ * (across the middle, flips top↕down like a calendar page). */
+export type CardDualColumnAxis = "vertical" | "horizontal";
 
 export type CardUnit = {
   /** Stable across reordering/insertion as long as the heading text itself
@@ -37,7 +44,7 @@ export type CardUnit = {
 };
 
 export const isCardHeadingLevel = (value: unknown): value is CardHeadingLevel =>
-  value === 2 || value === 3;
+  value === 2 || value === 3 || value === 4;
 
 export const isCardOrder = (value: unknown): value is CardOrder =>
   value === "sequential" || value === "shuffle" || value === "priority";
@@ -46,7 +53,10 @@ export const isCardShadowWeight = (value: unknown): value is CardShadowWeight =>
   value === "none" || value === "light" || value === "normal" || value === "strong";
 
 export const isCardFlipEffect = (value: unknown): value is CardFlipEffect =>
-  value === "reveal" || value === "fade" || value === "flip3d";
+  value === "reveal" || value === "fade" || value === "flip3d" || value === "dualColumn";
+
+export const isCardDualColumnAxis = (value: unknown): value is CardDualColumnAxis =>
+  value === "vertical" || value === "horizontal";
 
 const normalizeId = (text: string): string => text.trim().replace(/\s+/g, " ");
 

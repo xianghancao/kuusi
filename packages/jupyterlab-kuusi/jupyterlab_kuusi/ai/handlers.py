@@ -17,11 +17,13 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import shutil
 import tempfile
 from typing import Any
 
 from jupyter_server.base.handlers import JupyterHandler
 from jupyter_server.base.websocket import WebSocketMixin
+import tornado.web
 from tornado.websocket import WebSocketHandler
 
 from .agent_bundle import peek_manifest
@@ -38,6 +40,10 @@ AI_AGENTS = {
     "gemini": ["gemini", "--acp"],
     # OpenAI Codex via the ACP adapter package (`npm i -g @agentclientprotocol/codex-acp`).
     "codex": ["codex-acp"],
+    # GitHub Copilot CLI's ACP server (public preview): `copilot --acp --stdio`.
+    "copilot": ["copilot", "--acp", "--stdio"],
+    # OpenCode speaks ACP over stdio: `opencode acp`.
+    "opencode": ["opencode", "acp"],
 }
 DEFAULT_AGENT = "claude"
 
@@ -95,6 +101,27 @@ class KuusiAiChatHandler(WebSocketMixin, WebSocketHandler, JupyterHandler):
         session = getattr(self, "_session", None)
         if session is not None:
             asyncio.ensure_future(session.close())
+
+
+def agent_install_status() -> dict:
+    """Which agents' executables are on this server's PATH — the same check the
+    chat session makes before it spawns one. Says nothing about being signed in."""
+    return {
+        agent_id: {
+            "binary": argv[0],
+            "installed": shutil.which(argv[0]) is not None,
+        }
+        for agent_id, argv in AI_AGENTS.items()
+    }
+
+
+class KuusiAiAgentsHandler(JupyterHandler):
+    """Install status of every agent, for the backend picker. Read-only; never
+    spawns an agent."""
+
+    @tornado.web.authenticated
+    async def get(self) -> None:
+        self.finish(json.dumps({"agents": agent_install_status()}))
 
 
 class KuusiAiManifestHandler(JupyterHandler):

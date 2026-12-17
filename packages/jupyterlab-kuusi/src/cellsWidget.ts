@@ -14,6 +14,7 @@ import {
 import type { IRenderMimeRegistry } from "@jupyterlab/rendermime";
 import type { Contents } from "@jupyterlab/services";
 import type { Message } from "@lumino/messaging";
+import { ToolbarButton, numberingIcon } from "@jupyterlab/ui-components";
 import { Panel } from "@lumino/widgets";
 
 import {
@@ -21,7 +22,8 @@ import {
   createCellsNotebookModel,
   loadMarkdownIntoCellsNotebook,
 } from "./cellsNotebookSync";
-import { kuusiIcon } from "./kuusiIcon";
+import { createKuusiTranslator } from "./kuusiI18n";
+import { cellsIcon } from "./kuusiIcon";
 import { applyKuusiTabIcon } from "./kuusiTabIcon";
 import {
   type DocumentContextResolver,
@@ -29,6 +31,16 @@ import {
 } from "./markdownResourceUrls";
 
 type TextModel = DocumentRegistry.ICodeModel;
+
+const NUMBERING_STORAGE_KEY = "kuusi:cells:numbering";
+
+const loadNumbering = (): boolean => {
+  try {
+    return window.localStorage.getItem(NUMBERING_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
 
 const PUSH_DELAY_MS = 120;
 const PULL_DELAY_MS = 150;
@@ -90,7 +102,22 @@ export class CellsPanel extends Panel {
 
     this.node.addEventListener("keydown", this._onKeyDown);
     this.node.addEventListener("dblclick", this._onDoubleClick);
+    this.numbering = loadNumbering();
     this._bindSync();
+  }
+
+  /** Show "[n]" in each cell's prompt column (cells.css counts the cells). */
+  get numbering(): boolean {
+    return this.hasClass("is-numbered");
+  }
+
+  set numbering(on: boolean) {
+    this.toggleClass("is-numbered", on);
+    try {
+      window.localStorage.setItem(NUMBERING_STORAGE_KEY, on ? "1" : "0");
+    } catch {
+      // Storage unavailable: the choice just lasts for this view.
+    }
   }
 
   dispose(): void {
@@ -337,7 +364,19 @@ export class CellsDocumentWidget extends DocumentWidget<CellsPanel, TextModel> {
     // The notebook's own toolbar styling, so the strip above the cells is
     // the same one a notebook has.
     this.toolbar.addClass("jp-NotebookPanel-toolbar");
-    applyKuusiTabIcon(this.title, kuusiIcon, "Kuusi Cells");
+    applyKuusiTabIcon(this.title, cellsIcon, "Kuusi Cells");
+
+    const t = createKuusiTranslator();
+    const numbering = new ToolbarButton({
+      icon: numberingIcon,
+      tooltip: t.cellsNumbering(),
+      pressed: this.content.numbering,
+      onClick: () => {
+        this.content.numbering = !this.content.numbering;
+        numbering.pressed = this.content.numbering;
+      },
+    });
+    this.toolbar.addItem("kuusi-cells-numbering", numbering);
   }
 
   protected onAfterShow(msg: Message): void {

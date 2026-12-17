@@ -288,6 +288,8 @@ different on a machine with different settings.
 | `titlePaddingRight` | number, 0 to 96 | `32` | Title page right margin — Right padding on the title page, in px. |
 | `titlePaddingBottom` | number, 0 to 96 | `32` | Title page bottom margin — Bottom padding on the title page, in px. |
 | `titlePaddingLeft` | number, 0 to 96 | `32` | Title page left margin — Left padding on the title page, in px. |
+| `titleAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Title page heading alignment — Horizontal alignment of the title page heading. Auto keeps the theme's own. |
+| `titleBodyAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Title page body alignment — Horizontal alignment of everything under the title page heading (author, date, body). Auto keeps the theme's own. |
 | `contentAlign` | one of `top`, `center`, `bottom` | `"top"` | Content alignment — Vertical alignment of content inside the slide stage. |
 | `listDensity` | one of `compact`, `normal`, `loose` | `"normal"` | List density (deprecated) — Deprecated: use paragraphSpacing. Read once to seed paragraph spacing. |
 | `font` | one of `notebook`, `system-ui`, `arial`, `helvetica`, `segoe-ui`, `verdana`, `tahoma`, `trebuchet`, `georgia`, `times`, `palatino`, `garamond`, `cambria`, `songti`, `heiti`, `kaiti`, `fangsong` | `"notebook"` | Slides body font — Font family for slide body text. |
@@ -426,7 +428,7 @@ different on a machine with different settings.
 
 | Setting | Values | Default | Description |
 |---|---|---|---|
-| `frontHeadingLevel` | one of `2`, `3` | `2` | Card front heading level — Which heading level (## or ###) starts a new card; its text is the front, the content under it is the back. |
+| `frontHeadingLevel` | one of `2`, `3`, `4` | `2` | Card front heading level — Which heading level (##, ### or ####) starts a new card; its text is the front, the content under it is the back. |
 | `order` | one of `sequential`, `shuffle`, `priority` | `"sequential"` | Card order — Sequential (document order), Shuffle (random order), or Priority (cards you get wrong, or haven't seen in a while, more often). Never changes the source file. |
 | `background` | one of `theme`, `paper`, `newspaper`, `eye-care`, `ink`, `sepia`, `mist` | `"theme"` | Card desk background — Pane color behind the deck. |
 | `backgroundColor` | string (empty = automatic) | `""` | Card desk background color — Custom CSS color for the pane behind the deck; empty follows the preset above. |
@@ -434,10 +436,20 @@ different on a machine with different settings.
 | `cardBorderWidth` | number, 0 to 4 | `1` | Card border width |
 | `cardRadius` | number, 0 to 32 | `12` | Card corner radius |
 | `cardShadow` | one of `none`, `light`, `normal`, `strong` | `"normal"` | Card shadow |
-| `cardWidth` | number, 400 to 900 | `640` | Card width — Maximum width of the deck, in px (400–900). |
+| `cardWidth` | number, 480 to 840 | `640` | Card width — Maximum width of the deck, in px (480–840). |
+| `cardPaddingY` | number, 12 to 48 | `28` | Card padding (top/bottom) — Space above and below the card's text, in px (12–48). |
+| `cardPaddingX` | number, 12 to 48 | `32` | Card padding (left/right) — Space left and right of the card's text, in px (12–48). |
+| `frontAlign` | one of `left`, `center`, `right` | `"center"` | Card front text alignment — Horizontal alignment of the text on the front of a card. |
+| `backAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Card back text alignment — Horizontal alignment of the text on the back of a card. Auto follows the paragraph and heading alignment settings. |
 | `showStats` | boolean | `true` | Show stats line — Show the Correct / Incorrect / Accuracy line below the deck. |
+| `flipEnabled` | boolean | `true` | Flip — Off shows the back straight away — a review pass, not a quiz. |
 | `showFlipHint` | boolean | `true` | Show flip hint — Show the "Flip" hint in the corner of an unflipped card. |
-| `flipEffect` | one of `reveal`, `fade`, `flip3d` | `"reveal"` | Flip effect — Reveal: the back expands below the front. Fade: the same, cross-faded in. Flip: the whole card rotates, the back replacing the front. |
+| `flipEffect` | one of `reveal`, `fade`, `flip3d`, `dualColumn` | `"reveal"` | Flip effect — Reveal: the back expands below the front. Fade: the same, cross-faded in. Flip3d: the whole card rotates, the back replacing the front. DualColumn: Dual column's own page turn, confined to the right pane. |
+| `dualColumnEnabled` | boolean | `false` | Dual column — Show the front and back side by side as two fixed columns, instead of one flipping card. |
+| `dualColumnDividerColor` | string (empty = automatic) | `""` | Divider color — CSS color of the line between the two Dual column panes. Empty follows the theme border color. |
+| `dualColumnDividerWidth` | number, 0 to 4 | `1` | Divider width — Thickness of the Dual column divider, in px (0–4). |
+| `dualColumnDividerStyle` | one of `solid`, `dashed`, `dotted`, `double` | `"dashed"` | Divider style — Line style of the Dual column divider. |
+| `dualColumnAxis` | one of `vertical`, `horizontal` | `"vertical"` | Page turn axis — Which way the Dual column "Page turn" flip effect hinges: vertical (left/right, like a book page) or horizontal (top/down, like a calendar page). |
 | `imageScale` | number, 10 to 100 | `100` | Card image scale — Display size of images as a percentage of the size chosen by Card image width. |
 | `font` | one of `notebook`, `system-ui`, `arial`, `helvetica`, `segoe-ui`, `verdana`, `tahoma`, `trebuchet`, `georgia`, `times`, `palatino`, `garamond`, `cambria`, `songti`, `heiti`, `kaiti`, `fangsong` | `"arial"` | Card body font |
 | `fontSize` | ['number', 'string'] | `14` | Card body font size — Body size in points. Older named sizes (xs, sm, ...) are still read. |
@@ -690,7 +702,7 @@ different on a machine with different settings.
 | `enabledViews` | list of `article`, `book`, `mindmap`, `slides`, `card`, `cells` | `["article", "mindmap", "slides"]` | Enabled views — Views shown in the view menu. Book, Card and Cells are off by default (still experimental); turn them on here. |
 | `splitViewOnOpen` | boolean | `true` | Open views beside the editor — Switching from Editor to a view (Article, Book, Mind Map, Slides) in the view menu splits the pane, with the view opening beside the editor. Turn this off to open the view as a plain tab next to the editor instead. The Launcher's "Kuusi" entry and "Toggle split editor and view" always split either way. |
 | `enableAiChat` | boolean | `false` | Kuusi AI Agent (experimental) — Show Kuusi AI Agent in the Launcher and command palette. Off by default (experimental): talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block. |
-| `aiAgent` | one of `claude`, `cursor`, `gemini`, `codex` | `"claude"` | Kuusi AI: default agent backend — Which ACP agent a new chat starts on. 'claude' → claude-agent-acp; 'cursor' → cursor-agent acp; 'gemini' → gemini --acp; 'codex' → codex-acp. Each agent must be installed and signed in. You can also switch per chat from the input-bar picker. |
+| `aiAgent` | one of `claude`, `cursor`, `gemini`, `codex`, `copilot`, `opencode` | `"claude"` | Kuusi AI: default agent backend — Which ACP agent a new chat starts on. 'claude' → claude-agent-acp; 'cursor' → cursor-agent acp; 'gemini' → gemini --acp; 'codex' → codex-acp; 'copilot' → copilot --acp --stdio; 'opencode' → opencode acp. Each agent must be installed and signed in. You can also switch per chat from the input-bar picker. |
 | `aiDefaultMode` | one of `default`, `plan`, `acceptEdits`, `auto`, `bypassPermissions` | `"default"` | Kuusi AI: default mode for new chats — Permission posture a new chat starts in. 'default' (Manual) asks before edits; 'plan' is read-only; 'acceptEdits' auto-writes. |
 | `aiSendMode` | one of `enter`, `modEnter`, `button` | `"button"` | Kuusi AI: how to send a message — Which keystroke sends the prompt from the chat input. 'enter' = Enter sends (Shift+Enter is a newline); 'modEnter' = Cmd/Ctrl+Enter sends (Enter is a newline); 'button' = only the Send button sends (Enter is a newline). Default is 'button'. |
 | `aiActivityCollapse` | one of `auto`, `expanded` | `"auto"` | Kuusi AI: collapse activities — Whether a finished turn's activities (thinking and tool calls) auto-collapse to a one-line 'Worked · N steps' summary. 'auto' (default) collapses them; 'expanded' keeps them open. |

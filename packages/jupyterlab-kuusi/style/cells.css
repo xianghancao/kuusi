@@ -51,3 +51,24 @@
 .jp-KuusiCellsPanel > .jp-Notebook {
   height: 100%;
 }
+
+/* Cell numbers (toolbar "Number cells"): every cell, Markdown or code, gets
+ * "[n]" in its prompt column, counted in document order. The prompt's own
+ * text ("[ ]:" on code cells) is hidden by zero font-size so only the number
+ * shows. */
+.jp-KuusiCellsPanel.is-numbered .jp-Notebook {
+  counter-reset: kuusi-cell;
+}
+
+.jp-KuusiCellsPanel.is-numbered .jp-Notebook .jp-Cell {
+  counter-increment: kuusi-cell;
+}
+
+.jp-KuusiCellsPanel.is-numbered .jp-Cell .jp-InputPrompt {
+  font-size: 0;
+}
+
+.jp-KuusiCellsPanel.is-numbered .jp-Cell .jp-InputPrompt::before {
+  content: "[" counter(kuusi-cell) "]";
+  font-size: var(--jp-code-font-size, 13px);
+}

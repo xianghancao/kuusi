@@ -1896,6 +1896,18 @@ button.jp-KuusiAi-send:hover {
   filter: brightness(1.05);
 }
 
+/* No agent connected: nothing to send to (see `_syncSendButton` in
+ * kuusiChatWidget.ts) — the button's own solid background/border otherwise
+ * hides the browser's default disabled dimming. */
+button.jp-KuusiAi-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button.jp-KuusiAi-send:disabled:hover {
+  filter: none;
+}
+
 /* While a turn runs the same button stops it — coloured like a reject so it reads
  * as "interrupt", not "send". */
 button.jp-KuusiAi-send.jp-mod-stop {
@@ -2036,4 +2048,232 @@ button.jp-KuusiAi-send.jp-mod-queue {
     animation: none;
     transition: none;
   }
+}
+
+/* Activity section: Agent / User tabs, calendar heatmap and bar chart. */
+.jp-KuusiAi-activityTabs,
+.jp-KuusiAi-activityViews {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.jp-KuusiAi-activityTab,
+.jp-KuusiAi-activityView {
+  background: transparent;
+  border: 1px solid var(--jp-border-color2);
+  border-radius: 999px;
+  color: var(--jp-content-font-color2);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--jp-ui-font-size0);
+  padding: 2px 10px;
+}
+
+.jp-KuusiAi-activityTab:hover,
+.jp-KuusiAi-activityView:hover {
+  background: var(--jp-layout-color2);
+}
+
+.jp-KuusiAi-activityTab.is-active,
+.jp-KuusiAi-activityView.is-active {
+  background: color-mix(in srgb, var(--kuusi-brand-green, var(--jp-brand-color1)) 16%, transparent);
+  border-color: var(--kuusi-brand-green, var(--jp-brand-color1));
+  color: var(--jp-content-font-color1);
+}
+
+.jp-KuusiAi-activityTotal {
+  color: var(--kuusi-ai-dim);
+  font-size: var(--jp-ui-font-size0);
+  margin-left: auto;
+}
+
+/* Weeks as columns, Monday at the top, today in the last column. Fixed-size
+   cells: stretching them to the drawer's width left wide gaps. */
+.jp-KuusiAi-activityCalendar {
+  display: grid;
+  gap: 3px;
+  grid-auto-columns: 11px;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 11px);
+  justify-content: start;
+}
+
+.jp-KuusiAi-activityCell {
+  background: var(--jp-layout-color3);
+  border-radius: 2px;
+  height: 11px;
+  width: 11px;
+}
+
+.jp-KuusiAi-activityCell.is-future {
+  background: transparent;
+}
+
+.jp-KuusiAi-activityCell[data-level="1"] { background: color-mix(in srgb, var(--kuusi-brand-green, #2e7d32) 30%, var(--jp-layout-color3)); }
+.jp-KuusiAi-activityCell[data-level="2"] { background: color-mix(in srgb, var(--kuusi-brand-green, #2e7d32) 55%, var(--jp-layout-color3)); }
+.jp-KuusiAi-activityCell[data-level="3"] { background: color-mix(in srgb, var(--kuusi-brand-green, #2e7d32) 80%, var(--jp-layout-color3)); }
+.jp-KuusiAi-activityCell[data-level="4"] { background: var(--kuusi-brand-green, #2e7d32); }
+
+.jp-KuusiAi-activityBars {
+  align-items: stretch;
+  display: flex;
+  gap: 3px;
+  height: 96px;
+  max-width: 420px;
+}
+
+.jp-KuusiAi-activityBarCol {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.jp-KuusiAi-activityBarValue {
+  color: var(--kuusi-ai-dim);
+  font-size: 9px;
+  height: 11px;
+  line-height: 11px;
+  text-align: center;
+}
+
+.jp-KuusiAi-activityBarTrack {
+  align-items: flex-end;
+  border-bottom: 1px solid var(--jp-border-color2);
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.jp-KuusiAi-activityBar {
+  background: var(--kuusi-brand-green, #2e7d32);
+  border-radius: 2px 2px 0 0;
+  display: block;
+  min-height: 0;
+  width: 100%;
+}
+
+.jp-KuusiAi-activityBarDay {
+  color: var(--kuusi-ai-dim);
+  font-size: 9px;
+  line-height: 12px;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Install-method tabs inside a guide step (macOS/Linux · Windows · npm · Homebrew). */
+.jp-KuusiAi-agentGuide-tabs {
+  background: var(--jp-layout-color2);
+  border-radius: 8px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 6px 0 4px;
+  max-width: 100%;
+  padding: 3px;
+}
+
+.jp-KuusiAi-agentGuide-tab {
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--jp-content-font-color2);
+  cursor: pointer;
+  font: inherit;
+  padding: 3px 12px;
+}
+
+.jp-KuusiAi-agentGuide-tab:hover {
+  color: var(--jp-content-font-color1);
+}
+
+.jp-KuusiAi-agentGuide-tab.is-active {
+  background: var(--jp-layout-color0);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--jp-ui-font-color0) 18%, transparent);
+  color: var(--jp-content-font-color1);
+  font-weight: 600;
+}
+
+.jp-KuusiAi-agentGuide-card .jp-KuusiAi-agentGuide-tabLabel {
+  color: var(--jp-content-font-color2);
+  font-size: var(--jp-ui-font-size0);
+  font-weight: 600;
+  margin: 10px 0 2px;
+}
+
+/* GitHub Copilot (Octicon) and OpenCode (brand symbol) marks, light / dark. */
+.jp-KuusiAi-copilotMark {
+  fill: #0d0d0d;
+}
+
+.jp-KuusiAi-opencodeFrame {
+  fill: #1f1f1f;
+}
+
+.jp-KuusiAi-opencodeShade {
+  fill: #d2d2d2;
+}
+
+body[data-jp-theme-light="false"] .jp-KuusiAi-copilotMark {
+  fill: #ececec;
+}
+
+body[data-jp-theme-light="false"] .jp-KuusiAi-opencodeFrame {
+  fill: #eeeeee;
+}
+
+body[data-jp-theme-light="false"] .jp-KuusiAi-opencodeShade {
+  fill: #4b4b4b;
+}
+
+/* Which agents can be used: a dot on the picker button, a badge per menu row. */
+.jp-KuusiAi-backendBtn {
+  position: relative;
+}
+
+.jp-KuusiAi-backendDot {
+  border: 1.5px solid var(--jp-layout-color1);
+  border-radius: 50%;
+  height: 8px;
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 8px;
+}
+
+.jp-KuusiAi-backendDot.is-ready {
+  background: var(--kuusi-ai-ok);
+}
+
+.jp-KuusiAi-backendDot.is-missing {
+  background: var(--kuusi-ai-warn);
+}
+
+.jp-KuusiAi-backendBadge {
+  border-radius: 999px;
+  color: var(--kuusi-ai-dim);
+  flex: 0 0 auto;
+  font-size: var(--jp-ui-font-size0);
+  padding: 0 7px;
+}
+
+.jp-KuusiAi-backendBadge.is-ready {
+  background: color-mix(in srgb, var(--kuusi-ai-ok) 18%, transparent);
+  color: var(--kuusi-ai-ok);
+}
+
+.jp-KuusiAi-backendBadge.is-installed {
+  border: 1px solid var(--jp-border-color2);
+}
+
+.jp-KuusiAi-backendBadge.is-missing {
+  border: 1px dashed var(--jp-border-color1);
+}
+
+.jp-KuusiAi-backendItem.is-missing .jp-KuusiAi-backendItemIcon,
+.jp-KuusiAi-backendItem.is-missing .jp-KuusiAi-backendItemLabel {
+  opacity: 0.5;
 }

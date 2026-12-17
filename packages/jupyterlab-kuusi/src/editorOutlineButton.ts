@@ -10,39 +10,34 @@ import type { IToolbarWidgetRegistry } from "@jupyterlab/apputils";
 import type { IDocumentWidget } from "@jupyterlab/docregistry";
 import type { FileEditor } from "@jupyterlab/fileeditor";
 import type { NotebookPanel } from "@jupyterlab/notebook";
+import { tocIcon } from "@jupyterlab/ui-components";
+import type { Message } from "@lumino/messaging";
 import { Widget } from "@lumino/widgets";
-import {
-  buildNotebookOutline,
-  markdownCellStartLines,
-  markdownDocumentToCells,
-  type OutlineNode,
-} from "kuusi-kernel";
+import { buildNotebookOutline } from "kuusi-kernel";
 
 import { FACTORY_EDITOR, FACTORY_NOTEBOOK } from "./defaultOpeners/constants";
 import { closeKuusiDropdownMenus, openKuusiDropdownMenu } from "./formatToolbar";
 import { createKuusiTranslator, type KuusiTranslator } from "./kuusiI18n";
-import { rebuildMenuPreservingState } from "./menuRebuild";
 import { snapshotNotebookCells } from "./notebookCells";
-import { renderOutlineMenuList } from "./outlineMenuList";
-
-type FlatHeading = { title: string; level: number; cellIndex: number };
-
-const flattenOutline = (node: OutlineNode, out: FlatHeading[] = []): FlatHeading[] => {
-  for (const child of node.children) {
-    if (child.headingLevel !== null && child.cellIndex !== null) {
-      out.push({ title: child.title, level: child.headingLevel, cellIndex: child.cellIndex });
-    }
-    flattenOutline(child, out);
-  }
-  return out;
-};
+import { flattenOutline } from "./outlineProviders";
+import {
+  beginOutlineSession,
+  closeOutlineMenu,
+  createOutlineMenuState,
+  disposeOutlineMenu,
+  renderOutlineMenuList,
+  suspendOutlineMenu,
+  type OutlineMenuHeading,
+} from "./outlineMenuList";
+import { markdownHeadings } from "./outlineHeadings";
+import { headingAtPosition } from "./outlineModel";
 
 /** Shared chrome: trigger button + portaled menu, filled by `buildMenu` on open. */
 abstract class EditorOutlineWidget extends Widget {
   protected menu: HTMLElement;
 
-  /** How deep the list goes (H1–H6); survives a rebuild while the menu is open. */
-  protected maxLevel = 2;
+  /** Depth, numbering … — what the outline remembers between openings. */
+  protected state = createOutlineMenuState();
 
   protected t: KuusiTranslator;
 
@@ -51,17 +46,20 @@ abstract class EditorOutlineWidget extends Widget {
   constructor(t: KuusiTranslator) {
     super();
     this.t = t;
-    // Same pill-button-opens-a-portaled-menu chrome as the Export/Sync
-    // buttons beside it on these same toolbars (renderExportButton.ts).
-    this.addClass("jp-KuusiRenderExport");
+    // Unlike the Article/Markdown render view's own Outline (articleToc.ts,
+    // a pill matching the Kuusi Export/Sync buttons beside it there), this
+    // one sits among genuinely native toolbar buttons (Save, Run, Restart …)
+    // on the classic Notebook / plain Editor toolbar, so it must look like
+    // one of them: icon-only, same chrome as `jp-ToolbarButtonComponent`.
+    this.addClass("jp-KuusiOutlineButton");
 
     this.trigger = document.createElement("button");
     this.trigger.type = "button";
-    this.trigger.className = "jp-KuusiRenderExport-trigger";
+    this.trigger.className = "jp-KuusiOutlineButton-trigger";
     this.trigger.setAttribute("aria-haspopup", "menu");
     this.trigger.setAttribute("aria-label", t.sidebarOutline());
     this.trigger.title = t.sidebarOutline();
-    this.trigger.textContent = t.sidebarOutline();
+    tocIcon.render(this.trigger);
 
     this.menu = document.createElement("div");
     this.menu.className =
@@ -72,42 +70,62 @@ abstract class EditorOutlineWidget extends Widget {
 
     this.trigger.addEventListener("click", (event) => {
       event.stopPropagation();
-      const isOpen = this.menu.classList.contains("is-open");
-      closeKuusiDropdownMenus(this.node);
-
-      if (!isOpen) {
-        this.buildMenu();
-        openKuusiDropdownMenu(this.menu, this.node);
+      if (this.menu.classList.contains("is-open")) {
+        closeOutlineMenu(this.menu, this.node);
+        return;
       }
+
+      closeKuusiDropdownMenus(this.node);
+      beginOutlineSession(this.state);
+      const locate = this.buildMenu();
+      openKuusiDropdownMenu(this.menu, this.node);
+      // After the menu is shown and sized (openKuusiDropdownMenu lays it out
+      // over two animation frames), so its rows have real positions.
+      requestAnimationFrame(() => requestAnimationFrame(locate));
     });
 
     const dropdown = document.createElement("div");
-    dropdown.className = "jp-KuusiFormatDropdown jp-KuusiRenderExport-dropdown";
+    dropdown.className = "jp-KuusiFormatDropdown jp-KuusiOutlineButton-dropdown";
     dropdown.append(this.trigger, this.menu);
     this.node.appendChild(dropdown);
   }
 
-  protected renderHeadings(
-    headings: FlatHeading[],
-    onPick: (heading: FlatHeading) => void,
-  ): void {
-    renderOutlineMenuList(
-      this.menu,
-      this.t,
-      headings,
-      this.maxLevel,
-      onPick,
-      (level) => {
-        this.maxLevel = level;
-        rebuildMenuPreservingState(this.menu, () => this.buildMenu());
-      },
-      () => {
-        closeKuusiDropdownMenus(this.node);
-      },
-    );
+  protected onAfterHide(msg: Message): void {
+    super.onAfterHide(msg);
+    suspendOutlineMenu(this.menu, true);
   }
 
-  protected abstract buildMenu(): void;
+  protected onAfterShow(msg: Message): void {
+    super.onAfterShow(msg);
+    suspendOutlineMenu(this.menu, false);
+  }
+
+  dispose(): void {
+    disposeOutlineMenu(this.menu);
+    super.dispose();
+  }
+
+  /** `currentIndex`: the heading the cursor is in (index into `headings`). */
+  protected renderHeadings<H extends OutlineMenuHeading>(
+    headings: H[],
+    currentIndex: () => number | null,
+    onPick: (heading: H) => void,
+  ): () => void {
+    return renderOutlineMenuList({
+      menu: this.menu,
+      t: this.t,
+      headings,
+      state: this.state,
+      currentIndex,
+      onPick,
+      onClose: () => {
+        closeOutlineMenu(this.menu, this.node);
+      },
+    });
+  }
+
+  /** Builds the menu's content; returns the `locate` to run once it is open. */
+  protected abstract buildMenu(): () => void;
 }
 
 class NotebookOutlineWidget extends EditorOutlineWidget {
@@ -115,13 +133,18 @@ class NotebookOutlineWidget extends EditorOutlineWidget {
     super(t);
   }
 
-  protected buildMenu(): void {
+  protected buildMenu(): () => void {
     const model = this.panel.content.model;
     const headings = model
       ? flattenOutline(buildNotebookOutline(snapshotNotebookCells(model)))
       : [];
+    const current = (): number | null =>
+      headingAtPosition(
+        headings.map((heading) => heading.cellIndex),
+        this.panel.content.activeCellIndex,
+      );
 
-    this.renderHeadings(headings, (heading) => {
+    return this.renderHeadings(headings, current, (heading) => {
       this.panel.content.activeCellIndex = heading.cellIndex;
       void this.panel.content.scrollToItem?.(heading.cellIndex, "smart");
     });
@@ -142,15 +165,19 @@ class MarkdownEditorOutlineWidget extends EditorOutlineWidget {
     widget.context.pathChanged.connect(updateVisibility);
   }
 
-  protected buildMenu(): void {
+  protected buildMenu(): () => void {
     const editor = this.widget.content.editor;
-    const source = editor.model.sharedModel.getSource();
-    const cells = markdownDocumentToCells(source);
-    const headings = flattenOutline(buildNotebookOutline(cells));
-    const starts = markdownCellStartLines(source);
+    // The same scan every other view's outline uses, so they list the same
+    // headings (the Mind Map split would add a synthetic root if there is no H1).
+    const headings = markdownHeadings(editor.model.sharedModel.getSource());
+    const current = (): number | null =>
+      headingAtPosition(
+        headings.map((heading) => heading.line),
+        editor.getCursorPosition().line,
+      );
 
-    this.renderHeadings(headings, (heading) => {
-      const position = { line: starts[heading.cellIndex] ?? 0, column: 0 };
+    return this.renderHeadings(headings, current, (heading) => {
+      const position = { line: heading.line, column: 0 };
       editor.setCursorPosition(position);
       editor.revealPosition(position);
       editor.focus();

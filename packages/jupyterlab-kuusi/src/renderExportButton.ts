@@ -1002,10 +1002,7 @@ export const ensureKuusiRenderExportOnToolbar = (
     return;
   }
 
-  // After the switcher, and after Outline too when Article put one there
-  // (ensureKuusiArticleOutlineOnToolbar runs first in
-  // ensureKuusiRenderToolbarChrome) — otherwise this would land between the
-  // switcher and Outline instead of after both.
+  // After the switcher (Outline sits at the far left, before it).
   const switcherIndex = names.indexOf(KUUSI_RENDER_VIEW_SWITCHER_ITEM);
   const outlineIndex = names.indexOf(KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM);
   const afterIndex = Math.max(switcherIndex, outlineIndex);
@@ -1022,8 +1019,7 @@ export const ensureKuusiRenderExportOnToolbar = (
   );
 };
 
-/** Switcher at the far left, then (Article only) Outline, then Export
- * immediately after whichever of those is last. One deferred relayout. */
+/** Outline icon at the far left, then the switcher, then Export. One deferred relayout. */
 export const ensureKuusiRenderToolbarChrome = (
   app: JupyterFrontEnd,
   widget: IDocumentWidget,

@@ -14,6 +14,8 @@ export type FormatState = {
   strikethrough: boolean;
   inlineCode: boolean;
   highlight: boolean;
+  small: boolean;
+  big: boolean;
   blockQuote: boolean;
   headingLevel: number | null;
   listType: ListFormatType;
@@ -140,6 +142,8 @@ export const getFormatState = (
     strikethrough: false,
     inlineCode: false,
     highlight: false,
+    small: false,
+    big: false,
     blockQuote: false,
     headingLevel: null,
     listType: null,
@@ -164,6 +168,8 @@ export const getFormatState = (
     strikethrough: isWrapActive(editor, "~~", "~~"),
     inlineCode: isWrapActive(editor, "`", "`"),
     highlight: isWrapActive(editor, "<mark>", "</mark>"),
+    small: isWrapActive(editor, "<small>", "</small>"),
+    big: isWrapActive(editor, "<big>", "</big>"),
     blockQuote: trimmed.startsWith("> "),
     headingLevel: headingMatch?.[1]
       ? headingMatch[1].length

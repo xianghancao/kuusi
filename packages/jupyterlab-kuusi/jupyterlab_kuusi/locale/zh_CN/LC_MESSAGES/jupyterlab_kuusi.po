@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-12-11\n"
-"PO-Revision-Date: 2026-12-11\n"
+"POT-Creation-Date: 2026-12-17\n"
+"PO-Revision-Date: 2026-12-17\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -456,6 +456,36 @@ msgstr "拖动以调整宽度"
 
 msgid "Drag to resize height"
 msgstr "拖动以调整高度"
+
+msgid "Expand all"
+msgstr "全部展开"
+
+msgid "Collapse all"
+msgstr "全部折叠"
+
+msgid "Expand"
+msgstr "展开"
+
+msgid "Collapse"
+msgstr "折叠"
+
+msgid "H4 and deeper"
+msgstr "H4 及更深层级"
+
+msgid "Number headings"
+msgstr "标记序号"
+
+msgid "Search headings"
+msgstr "搜索标题"
+
+msgid "Search headings…"
+msgstr "搜索标题…"
+
+msgid "Float (keep the outline open)"
+msgstr "悬浮（保持目录打开）"
+
+msgid "No matching headings"
+msgstr "没有匹配的标题"
 
 msgid "Connector line appearance"
 msgstr "连线外观"
@@ -2293,6 +2323,12 @@ msgstr "### 标题"
 msgid "A level-3 heading starts a new card"
 msgstr "三级标题开始一张新卡片"
 
+msgid "#### heading"
+msgstr "#### 标题"
+
+msgid "A level-4 heading starts a new card"
+msgstr "四级标题开始一张新卡片"
+
 msgid "Order"
 msgstr "顺序"
 
@@ -2323,11 +2359,17 @@ msgstr "正确"
 msgid "Incorrect"
 msgstr "错误"
 
+msgid "Flip the card first to answer"
+msgstr "先翻面才能作答"
+
 msgid "Previous card"
 msgstr "上一张卡片"
 
 msgid "Next card"
 msgstr "下一张卡片"
+
+msgid "Start from"
+msgstr "从此开始"
 
 msgid "No cards yet — add a heading at the chosen level to start one."
 msgstr "还没有卡片——在所选标题级别添加一个标题即可开始。"
@@ -2344,6 +2386,12 @@ msgstr "正确率"
 msgid "Shape"
 msgstr "形状"
 
+msgid "Stats"
+msgstr "统计"
+
+msgid "Dual column"
+msgstr "双栏"
+
 msgid "Corner radius"
 msgstr "圆角"
 
@@ -2359,14 +2407,29 @@ msgstr "默认阴影"
 msgid "A bolder, deeper shadow"
 msgstr "更明显、更深的阴影"
 
+msgid "Front text alignment"
+msgstr "正面文字对齐"
+
+msgid "Back text alignment"
+msgstr "背面文字对齐"
+
 msgid "Card width"
 msgstr "卡片宽度"
+
+msgid "Card padding (top/bottom)"
+msgstr "卡片内边距（上下）"
+
+msgid "Card padding (left/right)"
+msgstr "卡片内边距（左右）"
 
 msgid "Show stats"
 msgstr "显示统计"
 
 msgid "Show the Correct / Incorrect / Accuracy line below the deck"
 msgstr "在卡组下方显示正确/错误/正确率这一行"
+
+msgid "Off shows the back straight away — a review pass, not a quiz"
+msgstr "关闭后直接显示背面——用于复习浏览，而非自测问答"
 
 msgid "Show flip hint"
 msgstr "显示翻面提示"
@@ -2392,11 +2455,41 @@ msgstr "与“展开”相同，但背面是淡入显示的"
 msgid "The whole card rotates — the back replaces the front"
 msgstr "整张卡片旋转——背面取代正面"
 
+msgid "Page turn"
+msgstr "翻页"
+
+msgid "Dual column — the right pane alone turns like a page; the left (front) never moves"
+msgstr "双栏——仅右侧半张卡片像翻页一样转动，左侧（正面）始终不变"
+
+msgid "Show the front and back side by side as two fixed columns, instead of one flipping card"
+msgstr "将正面与背面并排显示为两个固定的栏，而不是单张翻转的卡片"
+
+msgid "Divider width"
+msgstr "分割线宽度"
+
+msgid "Divider style"
+msgstr "分割线样式"
+
+msgid "Page turn axis"
+msgstr "翻页轴向"
+
+msgid "Left/right"
+msgstr "左右"
+
+msgid "Hinges down the middle — turns like a book page"
+msgstr "沿中线竖直翻转——像翻书一样左右翻页"
+
+msgid "Top/down"
+msgstr "上下"
+
+msgid "Hinges across the middle — flips like a calendar page"
+msgstr "沿中线水平翻转——像日历翻页一样上下翻页"
+
 msgid "Reset appearance"
 msgstr "重置外观"
 
-msgid "Reset the background, card shape, and display options"
-msgstr "重置背景、卡片形状和显示选项"
+msgid "Reset the background, shape, flip, stats, and dual-column options"
+msgstr "重置背景、形状、翻面、统计和双栏选项"
 
 msgid "Slide type"
 msgstr "幻灯片类型"
@@ -2464,8 +2557,17 @@ msgstr "舞台默认内边距"
 msgid "Roomier padding inside the slide stage"
 msgstr "舞台内边距更宽"
 
+msgid "Number cells"
+msgstr "单元格编号"
+
 msgid "Title page"
 msgstr "首页"
+
+msgid "Heading alignment"
+msgstr "标题对齐"
+
+msgid "Body alignment"
+msgstr "正文对齐"
 
 msgid "Margins for the title page. Page numbers and the progress bar stay hidden on it."
 msgstr "调整首页上下左右页边距。首页不显示页码和进度条。"
@@ -2913,6 +3015,12 @@ msgstr "Kuusi"
 
 msgid "Open this notebook beside Kuusi (left: notebook, right: mind map)"
 msgstr "在 Kuusi 旁打开此笔记本（左：笔记本，右：思维导图）"
+
+msgid "Empty document"
+msgstr "空文档"
+
+msgid "Reset the background, card shape, and display options"
+msgstr "重置背景、卡片形状和显示选项"
 
 msgid "Optional frame around each AI reply block that has a [+] button. Uses the insert button color. Corner radius goes from sharp (0) to round."
 msgstr "可为带 [+] 按钮的每条 AI 回复块加外框。颜色跟随插入按钮颜色。圆角从锐利（0）到圆润可调。"

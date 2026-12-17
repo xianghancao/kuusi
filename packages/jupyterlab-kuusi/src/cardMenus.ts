@@ -1,7 +1,8 @@
 import { CAPSULE_MENU_SECONDARY, createCapsuleDropdown } from "./capsuleDropdown";
 import type { KuusiTranslator } from "./kuusiI18n";
-import { renderPanelWidgets } from "./panelWidgets";
+import { renderPanelWidgets, type PanelWidget } from "./panelWidgets";
 import type {
+  CardDualColumnAxis,
   CardHeadingLevel,
   CardOrder,
   CardFlipEffect,
@@ -9,8 +10,10 @@ import type {
 } from "./cardModel";
 import {
   DEFAULT_CARD_SETTINGS,
+  type CardBackAlign,
   type CardSettings,
   type CardSettingsManager,
+  type CardTextAlign,
 } from "./cardSettings";
 import type { TypographyModel } from "./typographyMenus";
 import { appendMenuFooterAction, createKeyedReset } from "./menuFooter";
@@ -20,6 +23,7 @@ import {
   BACKGROUND_COLOR_SWATCHES,
 } from "./colorPicker";
 import type { ArticleBackground } from "./articleSettings";
+import type { RuleLineStyle } from "./elementChromeSettings";
 
 /** Card settings as seen by the shared Text / Paragraph / Elements menus —
  * applies to the back face only (the front stays a fixed, prominent word). */
@@ -60,6 +64,7 @@ export const createCardDeckToolbar = (
           options: [
             { value: "2", label: t.cardHeadingH2(), title: t.cardHeadingH2Title() },
             { value: "3", label: t.cardHeadingH3(), title: t.cardHeadingH3Title() },
+            { value: "4", label: t.cardHeadingH4(), title: t.cardHeadingH4Title() },
           ],
           onChange: (value) => {
             void manager.update({
@@ -96,7 +101,7 @@ export const createCardDeckToolbar = (
     },
   });
 
-type CardAppearanceSection = "background" | "shape" | "display";
+type CardAppearanceSection = "background" | "shape" | "flip" | "stats" | "dualColumn";
 
 let lastCardAppearanceSection: CardAppearanceSection = "background";
 
@@ -108,9 +113,19 @@ const CARD_APPEARANCE_KEYS = [
   "cardRadius",
   "cardShadow",
   "cardWidth",
+  "cardPaddingY",
+  "cardPaddingX",
+  "frontAlign",
+  "backAlign",
   "showStats",
+  "flipEnabled",
   "showFlipHint",
   "flipEffect",
+  "dualColumnEnabled",
+  "dualColumnDividerColor",
+  "dualColumnDividerWidth",
+  "dualColumnDividerStyle",
+  "dualColumnAxis",
 ] as const satisfies ReadonlyArray<keyof CardSettings>;
 
 const createBackgroundPreview = (background: ArticleBackground): HTMLElement => {
@@ -180,7 +195,9 @@ export const createCardAppearanceToolbar = (
         sections: [
           { id: "background", label: t.background() },
           { id: "shape", label: t.cardShapeSection() },
-          { id: "display", label: t.cardDisplaySection() },
+          { id: "flip", label: t.cardFlipSection() },
+          { id: "stats", label: t.cardStatsSection() },
+          { id: "dualColumn", label: t.cardDualColumnSection() },
         ],
         getActive: () => lastCardAppearanceSection,
         setActive: (id) => {
@@ -284,16 +301,185 @@ export const createCardAppearanceToolbar = (
                 },
               },
               {
+                kind: "choice",
+                sectionLabel: t.cardFrontAlign(),
+                value: settings.frontAlign,
+                options: [
+                  { value: "left", label: t.alignLeft() },
+                  { value: "center", label: t.alignCenter() },
+                  { value: "right", label: t.alignRight() },
+                ],
+                onChange: (value) => {
+                  void manager.update({ frontAlign: value as CardTextAlign });
+                },
+              },
+              {
+                kind: "choice",
+                sectionLabel: t.cardBackAlign(),
+                value: settings.backAlign,
+                options: [
+                  { value: "auto", label: t.tableAlignAuto() },
+                  { value: "left", label: t.alignLeft() },
+                  { value: "center", label: t.alignCenter() },
+                  { value: "right", label: t.alignRight() },
+                ],
+                onChange: (value) => {
+                  void manager.update({ backAlign: value as CardBackAlign });
+                },
+              },
+              {
                 kind: "slider",
                 label: t.cardWidth(),
                 value: settings.cardWidth,
-                min: 400,
-                max: 900,
+                min: 480,
+                max: 840,
                 step: 10,
                 onChange: (value) => {
                   void manager.update({ cardWidth: value });
                 },
               },
+              {
+                kind: "slider",
+                label: t.cardPaddingY(),
+                value: settings.cardPaddingY,
+                min: 12,
+                max: 48,
+                step: 2,
+                onChange: (value) => {
+                  void manager.update({ cardPaddingY: value });
+                },
+              },
+              {
+                kind: "slider",
+                label: t.cardPaddingX(),
+                value: settings.cardPaddingX,
+                min: 12,
+                max: 48,
+                step: 2,
+                onChange: (value) => {
+                  void manager.update({ cardPaddingX: value });
+                },
+              },
+            ]);
+            return;
+          }
+
+          if (id === "stats") {
+            renderPanelWidgets(panel, [
+              {
+                kind: "toggle",
+                label: t.cardShowStats(),
+                title: t.cardShowStatsTitle(),
+                value: settings.showStats,
+                onChange: (value) => {
+                  void manager.update({ showStats: value });
+                },
+              },
+            ]);
+            return;
+          }
+
+          if (id === "dualColumn") {
+            renderPanelWidgets(panel, [
+              {
+                kind: "toggle",
+                label: t.cardDualColumnEnabled(),
+                title: t.cardDualColumnEnabledTitle(),
+                value: settings.dualColumnEnabled,
+                onChange: (value) => {
+                  // Flip3D only makes sense as a whole-card two-sided rotation
+                  // (see cards.css) — turning this layout on while it's
+                  // selected has nothing to animate, so fall back to reveal.
+                  // Symmetrically, turning the layout off while "Page turn"
+                  // (dualColumn, which only exists inside this layout) is
+                  // selected falls back the same way.
+                  const patch: Partial<CardSettings> = { dualColumnEnabled: value };
+                  if (value && settings.flipEffect === "flip3d") {
+                    patch.flipEffect = "reveal";
+                  }
+                  if (!value && settings.flipEffect === "dualColumn") {
+                    patch.flipEffect = "reveal";
+                  }
+                  void manager.update(patch);
+                  rebuild();
+                },
+              },
+              // Only matters once the layout is actually on — hidden rather
+              // than disabled, same as "empty follows preset" elsewhere here.
+              ...(settings.dualColumnEnabled
+                ? ([
+                    {
+                      kind: "color",
+                      sectionLabel: t.cardDualColumnDividerColor(),
+                      value: settings.dualColumnDividerColor,
+                      swatches: APPEARANCE_COLOR_SWATCHES,
+                      onChange: (color: string) => {
+                        void manager.update({ dualColumnDividerColor: color });
+                      },
+                    },
+                    {
+                      kind: "slider",
+                      label: t.cardDualColumnDividerWidth(),
+                      value: settings.dualColumnDividerWidth,
+                      min: 0,
+                      max: 4,
+                      step: 0.5,
+                      onChange: (value: number) => {
+                        void manager.update({ dualColumnDividerWidth: value });
+                      },
+                    },
+                    {
+                      kind: "choice",
+                      sectionLabel: t.cardDualColumnDividerStyle(),
+                      value: settings.dualColumnDividerStyle,
+                      options: [
+                        { value: "solid", label: t.hrStyleSolid(), title: t.hrStyleSolid() },
+                        {
+                          value: "dashed",
+                          label: t.hrStyleDashed(),
+                          title: t.hrStyleDashed(),
+                        },
+                        {
+                          value: "dotted",
+                          label: t.hrStyleDotted(),
+                          title: t.hrStyleDotted(),
+                        },
+                        {
+                          value: "double",
+                          label: t.hrStyleDouble(),
+                          title: t.hrStyleDouble(),
+                        },
+                      ],
+                      onChange: (value: string) => {
+                        void manager.update({
+                          dualColumnDividerStyle: value as RuleLineStyle,
+                        });
+                      },
+                    },
+                    {
+                      kind: "choice",
+                      sectionLabel: t.cardDualColumnAxis(),
+                      value: settings.dualColumnAxis,
+                      options: [
+                        {
+                          value: "vertical",
+                          label: t.cardDualColumnAxisVertical(),
+                          title: t.cardDualColumnAxisVerticalTitle(),
+                        },
+                        {
+                          value: "horizontal",
+                          label: t.cardDualColumnAxisHorizontal(),
+                          title: t.cardDualColumnAxisHorizontalTitle(),
+                        },
+                      ],
+                      onChange: (value: string) => {
+                        void manager.update({
+                          dualColumnAxis: value as CardDualColumnAxis,
+                        });
+                      },
+                    },
+                  ] satisfies PanelWidget[])
+                : []),
             ]);
             return;
           }
@@ -301,47 +487,75 @@ export const createCardAppearanceToolbar = (
           renderPanelWidgets(panel, [
             {
               kind: "toggle",
-              label: t.cardShowStats(),
-              title: t.cardShowStatsTitle(),
-              value: settings.showStats,
+              label: t.cardFlipEnabled(),
+              title: t.cardFlipEnabledTitle(),
+              value: settings.flipEnabled,
               onChange: (value) => {
-                void manager.update({ showStats: value });
+                void manager.update({ flipEnabled: value });
+                rebuild();
               },
             },
-            {
-              kind: "toggle",
-              label: t.cardShowFlipHint(),
-              title: t.cardShowFlipHintTitle(),
-              value: settings.showFlipHint,
-              onChange: (value) => {
-                void manager.update({ showFlipHint: value });
-              },
-            },
-            {
-              kind: "choice",
-              sectionLabel: t.cardFlipEffect(),
-              value: settings.flipEffect,
-              options: [
-                {
-                  value: "reveal",
-                  label: t.cardFlipEffectReveal(),
-                  title: t.cardFlipEffectRevealTitle(),
-                },
-                {
-                  value: "fade",
-                  label: t.cardFlipEffectFade(),
-                  title: t.cardFlipEffectFadeTitle(),
-                },
-                {
-                  value: "flip3d",
-                  label: t.cardFlipEffectFlip3d(),
-                  title: t.cardFlipEffectFlip3dTitle(),
-                },
-              ],
-              onChange: (value) => {
-                void manager.update({ flipEffect: value as CardFlipEffect });
-              },
-            },
+            // Only matters once there is a flip to hint at or animate —
+            // hidden rather than disabled, same as "empty follows preset"
+            // elsewhere in this file: nothing to show when there is no choice.
+            ...(settings.flipEnabled
+              ? ([
+                  {
+                    kind: "toggle",
+                    label: t.cardShowFlipHint(),
+                    title: t.cardShowFlipHintTitle(),
+                    value: settings.showFlipHint,
+                    onChange: (value: boolean) => {
+                      void manager.update({ showFlipHint: value });
+                    },
+                  },
+                  {
+                    kind: "choice",
+                    sectionLabel: t.cardFlipEffect(),
+                    value: settings.flipEffect,
+                    options: [
+                      {
+                        value: "reveal",
+                        label: t.cardFlipEffectReveal(),
+                        title: t.cardFlipEffectRevealTitle(),
+                      },
+                      {
+                        value: "fade",
+                        label: t.cardFlipEffectFade(),
+                        title: t.cardFlipEffectFadeTitle(),
+                      },
+                      // Flip3D (a whole-card two-sided rotation) has nothing
+                      // to rotate once the front/back are two permanent
+                      // side-by-side panes instead of one box — hidden while
+                      // Dual column is on, same as the other gated choices.
+                      ...(settings.dualColumnEnabled
+                        ? []
+                        : [
+                            {
+                              value: "flip3d",
+                              label: t.cardFlipEffectFlip3d(),
+                              title: t.cardFlipEffectFlip3dTitle(),
+                            },
+                          ]),
+                      {
+                        value: "dualColumn",
+                        label: t.cardFlipEffectDualColumn(),
+                        title: t.cardFlipEffectDualColumnTitle(),
+                      },
+                    ],
+                    onChange: (value: string) => {
+                      const patch: Partial<CardSettings> = {
+                        flipEffect: value as CardFlipEffect,
+                      };
+                      if (value === "dualColumn") {
+                        patch.dualColumnEnabled = true;
+                      }
+                      void manager.update(patch);
+                      rebuild();
+                    },
+                  },
+                ] satisfies PanelWidget[])
+              : []),
           ]);
         },
       });

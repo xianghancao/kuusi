@@ -31,6 +31,10 @@ type BookChromeBinding = {
 
 const chromeBindings = new WeakMap<MarkdownDocument, BookChromeBinding>();
 
+/** The page-turning handle of a Book view, once its layout is bound. */
+export const getBookPager = (widget: MarkdownDocument): BookPagerHandle | null =>
+  chromeBindings.get(widget)?.pager ?? null;
+
 const bookPaperHost = (widget: MarkdownDocument): HTMLElement | null => {
   const content = widget.content?.node;
   if (content instanceof HTMLElement) {

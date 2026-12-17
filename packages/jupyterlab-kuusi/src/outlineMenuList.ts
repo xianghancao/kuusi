@@ -1,20 +1,46 @@
 /**
  * Shared body for every "Outline" dropdown (Article/Markdown capsule,
- * Notebook and Editor toolbars): a close button and drag handle, then a
- * H1–H6 depth filter row, all pinned to the top while the list below
- * scrolls, then the heading list itself. Selecting a level shows headings
- * down to and including that level (like Word's outline-navigation levels)
- * and hides anything deeper. Picking a heading jumps but never closes the
- * menu — only the close button, Escape, or an outside click does; the drag
- * handle lets the menu float free of its trigger — see `data-kuusi-dragged`
- * in formatToolbar.ts, which stops the normal anchor-under-trigger
- * repositioning once the user has moved it.
+ * Notebook and Editor toolbars): a close button, drag handle and
+ * expand/collapse-all, then a row of H1–H4 depth buttons plus Numbering,
+ * Search and Float toggles, all pinned to the top while the list below
+ * scrolls, then the heading list itself. A depth button shows headings down
+ * to and including that level (H4 = H4 and deeper), like Word's
+ * outline-navigation levels. Every heading with children folds and unfolds,
+ * and on open the list scrolls to and marks the heading the cursor is in.
+ * Picking a heading jumps but never closes the menu — only the close
+ * button, Escape or an outside click does, unless Float is on, which keeps
+ * it open until the close button; the drag handle lets the menu sit free of
+ * its trigger — see `data-kuusi-dragged` in formatToolbar.ts, which stops
+ * the normal anchor-under-trigger repositioning once the user has moved it.
+ *
+ * What the list shows is `outlineModel.ts`; this file is the DOM around it.
  */
+import {
+  caretDownIcon,
+  caretRightIcon,
+  collapseAllIcon,
+  expandAllIcon,
+  launchIcon,
+  numberingIcon,
+  searchIcon,
+  type LabIcon,
+} from "@jupyterlab/ui-components";
+
+import { closeKuusiDropdownMenus } from "./formatToolbar";
 import type { KuusiTranslator } from "./kuusiI18n";
+import {
+  OUTLINE_DEPTH_BUTTONS,
+  currentOutlineRow,
+  depthForButton,
+  foldableOutline,
+  hasVisibleChildren,
+  outlineAncestors,
+  outlineNumbers,
+  visibleOutline,
+} from "./outlineModel";
 
 export type OutlineMenuHeading = { title: string; level: number };
 
-const MAX_OUTLINE_LEVEL = 6;
 const MIN_OUTLINE_MENU_WIDTH = 160;
 const MIN_OUTLINE_MENU_HEIGHT = 120;
 
@@ -131,87 +157,402 @@ const createResizeHandle = (
   return handle;
 };
 
-const createLevelFilterBar = (
-  maxLevel: number,
-  onSelect: (level: number) => void,
-): HTMLElement => {
-  const bar = document.createElement("div");
-  bar.className = "jp-KuusiOutlineMenu-filterBar";
-  bar.setAttribute("role", "group");
-
-  for (let level = 1; level <= MAX_OUTLINE_LEVEL; level += 1) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "jp-KuusiOutlineMenu-filterButton";
-    button.textContent = `H${level}`;
-    button.classList.toggle("is-active", level === maxLevel);
-    button.setAttribute("aria-pressed", String(level === maxLevel));
-    button.addEventListener("click", (event) => {
-      event.stopPropagation();
-      onSelect(level);
-    });
-    bar.appendChild(button);
-  }
-
-  return bar;
+/** What one Outline button remembers between openings. `floating`, `searchOpen`,
+ * `query` and `collapsed` are per opening (`beginOutlineSession`): a fresh
+ * outline is a plain dropdown, unsearched and fully unfolded. */
+export type OutlineMenuState = {
+  /** Which depth button is active (1–OUTLINE_DEPTH_BUTTONS). */
+  depthButton: number;
+  numbered: boolean;
+  floating: boolean;
+  searchOpen: boolean;
+  query: string;
+  /** Indices (into the full heading list) of folded headings. */
+  collapsed: Set<number>;
 };
 
-/** Renders the close button, drag handle, filter bar and the (filtered)
- * heading list into `menu`, replacing its contents. */
+export const createOutlineMenuState = (depthButton = 2): OutlineMenuState => ({
+  depthButton,
+  numbered: false,
+  floating: false,
+  searchOpen: false,
+  query: "",
+  collapsed: new Set<number>(),
+});
+
+export const beginOutlineSession = (state: OutlineMenuState): void => {
+  state.floating = false;
+  state.searchOpen = false;
+  state.query = "";
+  state.collapsed.clear();
+};
+
+/** Close an Outline menu for good — also when it is floating, which every
+ * other close path (Escape, sibling menus opening) leaves open. */
+export const closeOutlineMenu = (menu: HTMLElement, root: HTMLElement): void => {
+  delete menu.dataset.kuusiFloating;
+  closeKuusiDropdownMenus(root);
+};
+
+/** A floating menu lives under <body> and outlasts its toolbar's tab, so it
+ * hides with the document it belongs to and goes when that document does. */
+export const suspendOutlineMenu = (menu: HTMLElement, suspended: boolean): void => {
+  menu.style.visibility = suspended ? "hidden" : "";
+};
+
+export const disposeOutlineMenu = (menu: HTMLElement): void => {
+  delete menu.dataset.kuusiFloating;
+  menu.remove();
+};
+
+const createIconButton = (
+  icon: LabIcon,
+  className: string,
+  onClick: () => void,
+): HTMLButtonElement => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  icon.render(button);
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    onClick();
+  });
+
+  return button;
+};
+
+const setButtonLabel = (button: HTMLElement, label: string): void => {
+  button.title = label;
+  button.setAttribute("aria-label", label);
+};
+
+/** Append `text` with every case-insensitive occurrence of `query` in <mark>. */
+const appendHighlighted = (parent: HTMLElement, text: string, query: string): void => {
+  const needle = query.trim().toLowerCase();
+
+  if (needle === "") {
+    parent.append(text);
+    return;
+  }
+
+  const lower = text.toLowerCase();
+  let from = 0;
+
+  for (let at = lower.indexOf(needle); at !== -1; at = lower.indexOf(needle, from)) {
+    parent.append(text.slice(from, at));
+    const mark = document.createElement("mark");
+    mark.textContent = text.slice(at, at + needle.length);
+    parent.appendChild(mark);
+    from = at + needle.length;
+  }
+  parent.append(text.slice(from));
+};
+
+export type OutlineMenuOptions<H extends OutlineMenuHeading> = {
+  menu: HTMLElement;
+  t: KuusiTranslator;
+  headings: H[];
+  state: OutlineMenuState;
+  /** Index (into `headings`) of the heading the cursor is in, or null. Asked
+   * again when `locate` runs, once the menu is laid out, since the position
+   * can still be settling (the Article view scrolls to follow its editor). */
+  currentIndex: () => number | null;
+  onPick: (heading: H) => void;
+  onClose: () => void;
+};
+
+/**
+ * Renders the header (close, drag, fold-all, depth/number/search/float) and
+ * the heading list into `menu`, replacing its contents. Every control updates
+ * the menu in place — the search box keeps its focus while you type — so the
+ * caller never rebuilds it for a state change. Returns `locate`: call it once
+ * the menu is open and laid out to unfold to, scroll to and mark the current
+ * heading.
+ */
 export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
-  menu: HTMLElement,
-  t: KuusiTranslator,
-  headings: H[],
-  maxLevel: number,
-  onPick: (heading: H) => void,
-  onLevelChange: (level: number) => void,
-  onClose: () => void,
-): void => {
+  options: OutlineMenuOptions<H>,
+): (() => void) => {
+  const { menu, t, headings, state, onPick, onClose } = options;
+  let current = options.currentIndex();
+
   menu.replaceChildren();
   menu.append(
     createResizeHandle(menu, "width", t),
     createResizeHandle(menu, "height", t),
   );
 
+  const maxLevel = (): number => depthForButton(state.depthButton);
+
+  // --- header ---------------------------------------------------------
+  const expandAll = createIconButton(
+    expandAllIcon,
+    "jp-KuusiOutlineMenu-iconButton",
+    () => {
+      state.collapsed.clear();
+      refresh();
+    },
+  );
+  setButtonLabel(expandAll, t.outlineMenuExpandAll());
+
+  const collapseAll = createIconButton(
+    collapseAllIcon,
+    "jp-KuusiOutlineMenu-iconButton",
+    () => {
+      state.collapsed = new Set(foldableOutline(headings, maxLevel()));
+      refresh();
+    },
+  );
+  setButtonLabel(collapseAll, t.outlineMenuCollapseAll());
+
   const topRow = document.createElement("div");
   topRow.className = "jp-KuusiOutlineMenu-topRow";
-  topRow.append(createCloseButton(t, onClose), createDragHandle(menu, t));
+  topRow.append(
+    createCloseButton(t, () => {
+      delete menu.dataset.kuusiFloating;
+      onClose();
+    }),
+    createDragHandle(menu, t),
+    expandAll,
+    collapseAll,
+  );
+
+  const depthButtons: HTMLButtonElement[] = [];
+  const filterBar = document.createElement("div");
+  filterBar.className = "jp-KuusiOutlineMenu-filterBar";
+  filterBar.setAttribute("role", "group");
+
+  for (let level = 1; level <= OUTLINE_DEPTH_BUTTONS; level += 1) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "jp-KuusiOutlineMenu-filterButton";
+    button.textContent = `H${level}`;
+    if (level === OUTLINE_DEPTH_BUTTONS) {
+      setButtonLabel(button, t.outlineMenuDeepestLevel());
+    }
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      state.depthButton = level;
+      refresh();
+    });
+    depthButtons.push(button);
+    filterBar.appendChild(button);
+  }
+
+  const toggleClass = "jp-KuusiOutlineMenu-filterButton jp-KuusiOutlineMenu-toggleButton";
+  const numberButton = createIconButton(numberingIcon, toggleClass, () => {
+    state.numbered = !state.numbered;
+    refresh();
+  });
+  setButtonLabel(numberButton, t.outlineMenuNumbering());
+
+  const searchInput = document.createElement("input");
+  const searchButton = createIconButton(searchIcon, toggleClass, () => {
+    state.searchOpen = !state.searchOpen;
+    if (!state.searchOpen) {
+      state.query = "";
+      searchInput.value = "";
+    }
+    refresh();
+    if (state.searchOpen) {
+      searchInput.focus();
+    }
+  });
+  setButtonLabel(searchButton, t.outlineMenuSearch());
+
+  const floatButton = createIconButton(launchIcon, toggleClass, () => {
+    state.floating = !state.floating;
+    refresh();
+  });
+  setButtonLabel(floatButton, t.outlineMenuFloat());
+
+  filterBar.append(numberButton, searchButton, floatButton);
+
+  const searchRow = document.createElement("div");
+  searchRow.className = "jp-KuusiOutlineMenu-searchRow";
+  searchInput.type = "search";
+  searchInput.className = "jp-KuusiOutlineMenu-searchInput";
+  searchInput.placeholder = t.outlineMenuSearchPlaceholder();
+  searchInput.setAttribute("aria-label", t.outlineMenuSearch());
+  searchInput.value = state.query;
+  searchInput.addEventListener("click", (event) => event.stopPropagation());
+  searchInput.addEventListener("input", () => {
+    state.query = searchInput.value;
+    refreshList();
+  });
+  searchInput.addEventListener("keydown", (event) => {
+    // Typing here must not reach the document's own shortcuts.
+    event.stopPropagation();
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const first = visibleOutline(headings, view())[0];
+      if (first !== undefined) {
+        pick(first);
+      }
+    }
+  });
+  searchRow.appendChild(searchInput);
 
   const header = document.createElement("div");
   header.className = "jp-KuusiOutlineMenu-header";
-  header.append(topRow, createLevelFilterBar(maxLevel, onLevelChange));
+  header.append(topRow, filterBar, searchRow);
   menu.appendChild(header);
 
-  const visible = headings.filter((h) => h.level <= maxLevel);
-
-  if (visible.length === 0) {
-    const empty = document.createElement("div");
-    empty.className = "jp-KuusiArticle-sidebarEmpty";
-    empty.textContent = t.sidebarNoHeadings();
-    menu.appendChild(empty);
-    return;
-  }
-
-  // Based on every heading, not just the visible ones, so a level change
-  // never shifts how deep an already-visible heading looks indented.
-  const top = Math.min(...headings.map((h) => h.level));
   const list = document.createElement("div");
   list.className = "jp-KuusiOutlineMenu-list";
+  menu.appendChild(list);
 
-  visible.forEach((heading) => {
-    const row = document.createElement("button");
-    row.type = "button";
-    row.className = "jp-KuusiFormatDropdown-item";
-    row.setAttribute("role", "menuitem");
-    row.style.paddingLeft = `calc(8px + ${(heading.level - top) * 4}ch)`;
-    row.textContent = heading.title;
-    row.title = heading.title;
-    row.addEventListener("click", (event) => {
-      event.stopPropagation();
-      onPick(heading);
-    });
-    list.appendChild(row);
+  // --- state -> DOM -----------------------------------------------------
+  const view = () => ({
+    maxLevel: maxLevel(),
+    collapsed: state.collapsed,
+    query: state.query,
   });
 
-  menu.appendChild(list);
+  const syncHeader = (): void => {
+    depthButtons.forEach((button, index) => {
+      const active = index + 1 === state.depthButton;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    const toggles: Array<[HTMLButtonElement, boolean]> = [
+      [numberButton, state.numbered],
+      [searchButton, state.searchOpen],
+      [floatButton, state.floating],
+    ];
+    toggles.forEach(([button, on]) => {
+      button.classList.toggle("is-active", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
+    searchRow.hidden = !state.searchOpen;
+    if (state.floating) {
+      menu.dataset.kuusiFloating = "true";
+    } else {
+      delete menu.dataset.kuusiFloating;
+    }
+  };
+
+  const pick = (index: number): void => {
+    current = index;
+    refreshList();
+    onPick(headings[index]!);
+  };
+
+  const refreshList = (): void => {
+    const scroll = menu.scrollTop;
+    list.replaceChildren();
+
+    if (headings.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "jp-KuusiArticle-sidebarEmpty";
+      empty.textContent = t.sidebarNoHeadings();
+      list.appendChild(empty);
+      return;
+    }
+
+    const shown = visibleOutline(headings, view());
+
+    if (shown.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "jp-KuusiArticle-sidebarEmpty";
+      empty.textContent = t.outlineMenuNoMatches();
+      list.appendChild(empty);
+      return;
+    }
+
+    const searching = state.query.trim() !== "";
+    const numbers = state.numbered ? outlineNumbers(headings) : null;
+    // Based on every heading, not just the visible ones, so a level change
+    // never shifts how deep an already-visible heading looks indented.
+    const top = Math.min(...headings.map((h) => h.level));
+    const row = currentOutlineRow(headings, current, maxLevel());
+
+    shown.forEach((index) => {
+      const heading = headings[index]!;
+      const line = document.createElement("div");
+      line.className = "jp-KuusiOutlineMenu-row";
+      line.style.paddingLeft = `${(heading.level - top) * 4}ch`;
+      line.classList.toggle("is-current", index === row);
+
+      const foldable = !searching && hasVisibleChildren(headings, index, maxLevel());
+      if (foldable) {
+        const folded = state.collapsed.has(index);
+        const toggle = createIconButton(
+          folded ? caretRightIcon : caretDownIcon,
+          "jp-KuusiOutlineMenu-fold",
+          () => {
+            if (folded) {
+              state.collapsed.delete(index);
+            } else {
+              state.collapsed.add(index);
+            }
+            refreshList();
+          },
+        );
+        setButtonLabel(toggle, folded ? t.outlineMenuExpand() : t.outlineMenuCollapse());
+        toggle.setAttribute("aria-expanded", String(!folded));
+        line.appendChild(toggle);
+      } else {
+        const spacer = document.createElement("span");
+        spacer.className = "jp-KuusiOutlineMenu-fold jp-KuusiOutlineMenu-fold--leaf";
+        line.appendChild(spacer);
+      }
+
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "jp-KuusiFormatDropdown-item";
+      item.setAttribute("role", "menuitem");
+      item.title = heading.title;
+      if (index === row) {
+        item.setAttribute("aria-current", "true");
+      }
+      if (numbers) {
+        const number = document.createElement("span");
+        number.className = "jp-KuusiOutlineMenu-number";
+        number.textContent = numbers[index]!;
+        item.appendChild(number);
+      }
+      appendHighlighted(item, heading.title, state.query);
+      item.addEventListener("click", (event) => {
+        event.stopPropagation();
+        pick(index);
+      });
+      line.appendChild(item);
+      list.appendChild(line);
+    });
+
+    menu.scrollTop = scroll;
+  };
+
+  function refresh(): void {
+    syncHeader();
+    refreshList();
+  }
+
+  refresh();
+
+  return () => {
+    current = options.currentIndex();
+
+    if (current === null) {
+      refreshList();
+      return;
+    }
+
+    // Unfold the path down to the cursor's heading, or it would stay hidden.
+    outlineAncestors(headings, current).forEach((ancestor) => {
+      state.collapsed.delete(ancestor);
+    });
+    refreshList();
+
+    const target = list.querySelector<HTMLElement>(".jp-KuusiOutlineMenu-row.is-current");
+    if (!target) {
+      return;
+    }
+
+    const menuRect = menu.getBoundingClientRect();
+    const rowRect = target.getBoundingClientRect();
+    menu.scrollTop +=
+      rowRect.top - menuRect.top - (menu.clientHeight - rowRect.height) / 2;
+  };
 };

@@ -170,5 +170,39 @@ export const cardIcon = new LabIcon({
   svgstr: CARD_ICON_SVG,
 });
 
+/** Stacked notebook cells, each with its prompt tick — Cells view tab. */
+export const CELLS_ICON_SVG = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none">
+  <rect
+    x="4.6"
+    y="2"
+    width="9.2"
+    height="5"
+    rx="1.1"
+    stroke="currentColor"
+    stroke-width="1.15"
+  />
+  <rect
+    x="4.6"
+    y="9"
+    width="9.2"
+    height="5"
+    rx="1.1"
+    stroke="currentColor"
+    stroke-width="1.15"
+  />
+  <path
+    stroke="currentColor"
+    stroke-width="1.15"
+    stroke-linecap="round"
+    d="M2.1 3.2v2.6M2.1 10.2v2.6"
+  />
+</svg>`;
+
+export const cellsIcon = new LabIcon({
+  name: "jupyterlab-kuusi:cells",
+  svgstr: CELLS_ICON_SVG,
+});
+
 /** @deprecated Use {@link kuusiBrandIcon} or {@link mindMapIcon} explicitly. */
 export const kuusiIcon = kuusiBrandIcon;

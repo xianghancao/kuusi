@@ -19,12 +19,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Outline button**: drag the menu's bottom or right edge to resize it manually; the chosen size survives switching H1–H6 depth and stays put on the next reposition, the same way a dragged-free position already does.
 - **Kuusi AI**: a new "Outline" toolbar button lists every prompt sent in the chat; click one to jump to it in the transcript. Unlike the other Outline menus, this one is inline (pushes the transcript down), not a floating dropdown, since it sits beside live-streaming content rather than over a static document. Covers both newly sent prompts and ones replayed from a reopened `.agent` file's saved history.
 
+- **Outline button**: every Kuusi view (Article, Book, Slides, Card, Cells, Mind Map) now shows Outline as an icon at the far left of its toolbar, before the view switcher — the same icon as on the Notebook and Editor toolbars, instead of a text pill after the switcher.
+- **Slides**: Page ▸ Title page has **Heading alignment** and **Body alignment** (Auto / Left / Center / Right), so the title page's heading and its body (author, date, text) can be centered independently.
+- **Editor**: the Kuusi Edit toolbar's **Aa** menu has **Smaller text** (`<small>`) and **Larger text** (`<big>`), toggled like Underline and Highlight and removed by Clear formatting.
+- **Cells**: a **Number cells** button on the toolbar shows `[n]` in every cell's prompt column; off by default, remembered per browser.
+- **Kuusi AI**: the drawer's Activity section is split into **Agent Activity** (tool calls, as before) and **User Activity** — when prompts were sent in this chat, as a GitHub-style calendar or a bar chart over the last 14 days, whichever you pick.
+- **Kuusi AI**: the Claude, Cursor and Gemini cards got the same structure (Claude: macOS/Linux, Windows, Windows CMD, Homebrew, WinGet, npm; Gemini: npm, Homebrew, MacPorts; Cursor: macOS/Linux), with an Update command wherever the docs give one.
+- **Kuusi AI**: the Codex card in the "Add an agent" guide is reorganised after the official Codex install page — Install the Codex CLI (tabs for macOS/Linux, Windows, npm and Homebrew, each with its Install and Update command, your platform first), then Sign in, then the ACP adapter, then Confirm PATH.
+- **Card**: Appearance has **Front text alignment** (Left / Center / Right, Center by default as before) and **Back text alignment** (Auto / Left / Center / Right) as two separate settings; Auto keeps the paragraph and heading alignment, the others set every line on the back.
+- **Kuusi AI**: two more agents — **GitHub Copilot** (`copilot --acp --stdio`, ACP public preview; needs a Copilot subscription) and **OpenCode** (`opencode acp`) — in the backend picker, the `aiAgent` setting and the "Add an agent" guide (install tabs, sign-in, PATH check). Their picker marks are GitHub's Copilot Octicon (MIT) and OpenCode's brand symbol from opencode.ai/brand, each in a light and a dark variant.
+- **Kuusi AI**: the agent picker shows which agents can be used. Each row has a badge — **Ready** (connected successfully from this browser before), **Installed** (found on the server's PATH, sign-in not yet confirmed) or **Set up** (not installed; dimmed, and clicking it opens the guide on that agent instead of switching). The picker button carries a green dot when the current agent is connected and a red one when it is not installed. Install status comes from a new `GET kuusi-ai/agents` route.
+- **Cells**: the view has its own tab icon (stacked cells) instead of the generic Kuusi mark.
+
 ### Changed
 
+- **Slides**: the corner button is the same expand/collapse icon as every other view's fullscreen button (it still starts the slideshow; only the tooltip says so).
 - **Article**: the Outline button moved off the capsule's "appearance" cluster (behind Theme/Desk/Page) and onto the render-view toolbar itself, right next to the Article/Mind Map/Slides switcher — reachable in one click instead of two.
 
 ### Fixed
 
+- **Article**: with Page ▸ Layout set to **Scroll**, fullscreen (and any zoom above 100%) pushed the text off the left edge and made the end of the document unreachable; the scaled column is now centered and scrolls to its end.
 - **Kuusi AI**: a prompt no longer gets stuck showing "Working…" forever after the agent's subprocess hangs (most often after the chat has sat idle for a while and its connection to the model provider stalls) — the server now notices when the agent goes silent for too long, surfaces an error, and restarts it so your next message goes through instead of silently landing in the Queue card.
 - **Kuusi AI Queue**: dragging a queued prompt to reorder it is pointer-based now instead of native HTML5 drag-and-drop, which could silently never start on a trackpad gesture (no error, the row just didn't move) — same technique as the Outline menu's drag handle. Hovering a queued prompt now highlights it.
 - **Mind Map**: switching away from it (to Article, Book or Slides) no longer logs an uncaught "Widget is not attached" error — its notebook pane is now detached the normal way, while still genuinely connected, instead of only noticing after the fact that it already isn't.

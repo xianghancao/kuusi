@@ -63,6 +63,18 @@ export const resolveArticleStrip = (
 };
 
 const resolvePaneFitPair = (host: HTMLElement): PaneFitPair | null => {
+  // Card: the back face borrows `.jp-KuusiArticle-paper` to share Article's
+  // Elements/Code/Table/Image CSS (see cardWidget.ts), which would otherwise
+  // false-match the Article branch below and fit zoom to that face's own
+  // (often transient, collapsed-looking) box instead of the pane. Card has
+  // no pane-fit of its own — only the manual zoom control.
+  if (
+    host.classList.contains("jp-KuusiCardViewer") ||
+    host.querySelector(".jp-KuusiCardViewer")
+  ) {
+    return null;
+  }
+
   const strip = resolveArticleStrip(host);
   if (strip) {
     return { viewport: strip.desk, subject: strip.sheet };

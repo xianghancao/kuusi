@@ -424,6 +424,8 @@ const clearFormatting = (editor: CodeEditor.IEditor): void => {
     [/`([^`]+)`/g, "$1"],
     [/<u>(.*?)<\/u>/g, "$1"],
     [/<mark>(.*?)<\/mark>/g, "$1"],
+    [/<small>(.*?)<\/small>/g, "$1"],
+    [/<big>(.*?)<\/big>/g, "$1"],
     [/<span style="color:[^"]*">(.*?)<\/span>/g, "$1"],
     [/<a [^>]*>(.*?)<\/a>/g, "$1"],
   ];
@@ -480,6 +482,10 @@ export const MarkdownFormat = {
     toggleWrapSelection(editor, "`", "`"),
   highlight: (editor: CodeEditor.IEditor) =>
     toggleHtmlWrap(editor, "<mark>", "</mark>"),
+  /** Smaller / larger text: `<small>` and `<big>`. */
+  small: (editor: CodeEditor.IEditor) =>
+    toggleHtmlWrap(editor, "<small>", "</small>"),
+  big: (editor: CodeEditor.IEditor) => toggleHtmlWrap(editor, "<big>", "</big>"),
   color: (editor: CodeEditor.IEditor, color: string) =>
     toggleHtmlWrap(
       editor,

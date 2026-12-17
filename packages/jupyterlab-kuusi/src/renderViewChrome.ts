@@ -62,9 +62,14 @@ const zoomOriginObservers = new WeakMap<HTMLElement, ResizeObserver>();
  */
 const syncPagedZoomOrigin = (target: HTMLElement): void => {
   const desk = target.parentElement;
+  const article = desk?.classList.contains("jp-KuusiArticle-paper") === true;
   const paged =
-    desk?.classList.contains("jp-KuusiArticle-paper") === true &&
-    desk.getAttribute("data-kuusi-article-page-layout") === "paged";
+    article && desk?.getAttribute("data-kuusi-article-page-layout") === "paged";
+  // Continuous (Scroll) Article: a left-aligned column. Zoomed about its own
+  // centre it ran off the desk's left edge (zoom > 1, e.g. the fit-to-width
+  // fullscreen) and its zoomed-in tail was unreachable, as transform does not
+  // grow the scrollable height.
+  const continuous = article && !paged;
   // Book: the opening is fixed-size with `margin: 0 auto`, so it sits at the
   // desk's left edge once it is wider than the pane; same shrink-offset fix.
   const bookSpread =
@@ -77,7 +82,11 @@ const syncPagedZoomOrigin = (target: HTMLElement): void => {
     desk.dataset.kuusiArticlePageScroll !== "vertical" &&
     target.classList.contains("is-kuusi-article-page-scroll-x");
 
-  if (!desk || !(paged || bookSpread) || strip) {
+  if (!continuous) {
+    target.style.removeProperty("margin-bottom");
+  }
+
+  if (!desk || !(paged || continuous || bookSpread) || strip) {
     target.style.removeProperty("transform-origin");
     return;
   }
@@ -89,7 +98,15 @@ const syncPagedZoomOrigin = (target: HTMLElement): void => {
 
   if (!Number.isFinite(zoom) || Math.abs(1 - zoom) < 0.001 || width <= 0) {
     target.style.removeProperty("transform-origin");
+    target.style.removeProperty("margin-bottom");
     return;
+  }
+
+  if (continuous) {
+    target.style.setProperty(
+      "margin-bottom",
+      `${Math.round(target.offsetHeight * (zoom - 1))}px`,
+    );
   }
 
   const scaledLeft = (desk.clientWidth - width * zoom) / 2;
@@ -112,6 +129,8 @@ const observeZoomOrigin = (target: HTMLElement): void => {
     }
   });
   observer.observe(desk);
+  // Continuous Article: the zoomed height follows the text as it is edited.
+  observer.observe(target);
   zoomOriginObservers.set(desk, observer);
 };
 

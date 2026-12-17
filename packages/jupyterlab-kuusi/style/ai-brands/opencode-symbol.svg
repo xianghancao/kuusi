@@ -1,0 +1,5 @@
+<!-- OpenCode symbol (light-background variant) from https://opencode.ai/brand
+     (opencode-logo-light.svg). Only its two paths and their colors are kept
+     here; the original also wraps them in a clip path and a luminance mask.
+     "OpenCode and the OpenCode logo are trademarks of Anomaly." -->
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="300" viewBox="0 0 240 300" fill="none"><path d="M180 240H60V120H180V240Z" fill="#D2D2D2"/><path fill-rule="evenodd" d="M180 60H60V240H180V60ZM240 300H0V0H240V300Z" fill="#1F1F1F"/></svg>

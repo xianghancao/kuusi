@@ -599,6 +599,133 @@ body[data-jp-theme-light="false"] .jp-KuusiFormatDropdown-menu {
   padding: 6px 10px 10px 6px;
 }
 
+/* Icon buttons in the Outline header: expand/collapse all (top row) and the
+   Numbering / Search / Float toggles, which sit in the depth-button row and
+   take the same active color as a picked depth. */
+.jp-KuusiOutlineMenu-iconButton {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--jp-ui-font-color2);
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  padding: 2px 4px;
+}
+
+.jp-KuusiOutlineMenu-iconButton:hover {
+  background: var(--jp-layout-color2);
+  color: var(--jp-ui-font-color1);
+}
+
+.jp-KuusiOutlineMenu-iconButton svg,
+.jp-KuusiOutlineMenu-toggleButton svg,
+.jp-KuusiOutlineMenu-fold svg {
+  height: 14px;
+  width: 14px;
+}
+
+.jp-KuusiOutlineMenu-toggleButton {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+}
+
+.jp-KuusiOutlineMenu-toggleButton.is-active svg * {
+  fill: #fff;
+}
+
+.jp-KuusiOutlineMenu-searchRow {
+  padding: 0 6px 6px;
+}
+
+.jp-KuusiOutlineMenu-searchRow[hidden] {
+  display: none;
+}
+
+.jp-KuusiOutlineMenu-searchInput {
+  background: var(--jp-layout-color0);
+  border: 1px solid var(--jp-border-color1);
+  border-radius: 6px;
+  box-sizing: border-box;
+  color: var(--jp-ui-font-color1);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 8px;
+  width: 100%;
+}
+
+.jp-KuusiOutlineMenu-searchInput:focus {
+  border-color: var(--kuusi-brand-green, var(--jp-brand-color1));
+  outline: none;
+}
+
+/* A heading row: fold arrow, then the jump button. Indent is on the row so
+   the arrow indents with its heading. */
+.jp-KuusiOutlineMenu-row {
+  align-items: center;
+  display: flex;
+}
+
+.jp-KuusiOutlineMenu-row > .jp-KuusiFormatDropdown-item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.jp-KuusiOutlineMenu-fold {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--jp-ui-font-color2);
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 18px;
+  height: 18px;
+  justify-content: center;
+  padding: 0;
+  width: 18px;
+}
+
+.jp-KuusiOutlineMenu-fold:hover {
+  background: var(--jp-layout-color2);
+}
+
+.jp-KuusiOutlineMenu-fold--leaf {
+  cursor: default;
+  pointer-events: none;
+}
+
+.jp-KuusiOutlineMenu-number {
+  color: var(--jp-ui-font-color2);
+  font-variant-numeric: tabular-nums;
+  margin-right: 6px;
+}
+
+/* "You are here": the heading the cursor (or scroll position) is in. */
+.jp-KuusiOutlineMenu-row.is-current > .jp-KuusiFormatDropdown-item {
+  background: color-mix(
+    in srgb,
+    var(--kuusi-brand-green, var(--jp-brand-color1)) 16%,
+    transparent
+  );
+  box-shadow: inset 2px 0 0 var(--kuusi-brand-green, var(--jp-brand-color1));
+  font-weight: 600;
+}
+
+.jp-KuusiOutlineMenu-list mark {
+  background: color-mix(in srgb, var(--jp-warn-color1, #f9a825) 45%, transparent);
+  border-radius: 2px;
+  color: inherit;
+}
+
+/* Float: kept open past outside clicks and Escape until its close button. */
+.jp-KuusiFormatDropdown-menu[data-kuusi-floating="true"] {
+  border-color: var(--kuusi-brand-green, var(--jp-brand-color1));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+}
+
 /* Bottom/right edge drag strips to resize the menu manually (outlineMenuList.ts). */
 .jp-KuusiOutlineMenu-resizeHandle {
   position: absolute;
@@ -777,6 +904,15 @@ body[data-jp-theme-light="false"] .jp-KuusiFormatDropdown-menu {
   font-family: var(--jp-code-font-family);
   font-size: var(--jp-code-font-size);
   font-weight: 400;
+}
+
+.jp-KuusiFormatDropdown-preview-small {
+  font-size: 0.72em;
+}
+
+.jp-KuusiFormatDropdown-preview-big {
+  font-size: 1.3em;
+  font-weight: 600;
 }
 
 .jp-KuusiFormatDropdown-preview-highlight {
@@ -2159,6 +2295,50 @@ button.jp-KuusiRenderExport-trigger {
 .jp-Toolbar-item[data-jp-item-name="kuusi-render-view-switcher"] +
 .jp-Toolbar-item[data-jp-item-name="kuusi-render-export"] {
   margin-left: 2px;
+}
+
+/* Outline button on the classic Notebook / plain Editor toolbar
+ * (editorOutlineButton.ts) — unlike jp-KuusiRenderExport above, this one
+ * sits among genuinely native toolbar buttons (Save, Run, Restart …), so it
+ * matches `jp-ToolbarButtonComponent`'s own chrome instead of the Kuusi
+ * glass-pill: icon-only, transparent until hovered, same height/radius. */
+.jp-KuusiOutlineButton {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.jp-KuusiOutlineButton-dropdown {
+  position: relative;
+}
+
+button.jp-KuusiOutlineButton-trigger {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--jp-border-radius);
+  color: var(--jp-ui-font-color1);
+  cursor: pointer;
+  display: flex;
+  height: 24px;
+  justify-content: center;
+  padding: 0;
+  width: 24px;
+}
+
+button.jp-KuusiOutlineButton-trigger svg {
+  height: 16px;
+  width: 16px;
+}
+
+button.jp-KuusiOutlineButton-trigger:hover,
+.jp-KuusiOutlineButton-dropdown:has(.jp-KuusiFormatDropdown-menu.is-open) .jp-KuusiOutlineButton-trigger {
+  background: var(--jp-layout-color2);
+}
+
+button.jp-KuusiOutlineButton-trigger:focus-visible {
+  outline: var(--jp-focus-outline-width, 1px) solid var(--jp-focus-outline-color, var(--jp-brand-color1));
+  outline-offset: -1px;
 }
 
 .jp-KuusiCapsule-toolbar {

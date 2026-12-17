@@ -172,6 +172,30 @@
       "maximum": 96,
       "default": 32
     },
+    "titleAlign": {
+      "title": "Title page heading alignment",
+      "description": "Horizontal alignment of the title page heading. Auto keeps the theme's own.",
+      "type": "string",
+      "enum": [
+        "auto",
+        "left",
+        "center",
+        "right"
+      ],
+      "default": "auto"
+    },
+    "titleBodyAlign": {
+      "title": "Title page body alignment",
+      "description": "Horizontal alignment of everything under the title page heading (author, date, body). Auto keeps the theme's own.",
+      "type": "string",
+      "enum": [
+        "auto",
+        "left",
+        "center",
+        "right"
+      ],
+      "default": "auto"
+    },
     "contentAlign": {
       "title": "Content alignment",
       "description": "Vertical alignment of content inside the slide stage.",

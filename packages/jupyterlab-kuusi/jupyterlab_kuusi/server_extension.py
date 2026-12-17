@@ -82,17 +82,23 @@ def _load_jupyter_server_extension(serverapp) -> None:
     base_url = web_app.settings["base_url"]
     route = url_path_join(base_url, "kuusi-ai", "session")
     manifest_route = url_path_join(base_url, "kuusi-ai", "manifest")
+    agents_route = url_path_join(base_url, "kuusi-ai", "agents")
     env_info_route = url_path_join(base_url, "kuusi", "env-info")
     web_app.add_handlers(".*$", [(env_info_route, KuusiEnvInfoHandler)])
 
     try:
-        from .ai.handlers import KuusiAiChatHandler, KuusiAiManifestHandler
+        from .ai.handlers import (
+            KuusiAiAgentsHandler,
+            KuusiAiChatHandler,
+            KuusiAiManifestHandler,
+        )
     except Exception:  # noqa: BLE001 — AI glue is optional; never block server start
         serverapp.log.warning("jupyterlab-kuusi: Kuusi AI handlers unavailable", exc_info=True)
     else:
         web_app.add_handlers(".*$", [
             (route, KuusiAiChatHandler),
             (manifest_route, KuusiAiManifestHandler),
+            (agents_route, KuusiAiAgentsHandler),
         ])
         serverapp.log.info("jupyterlab-kuusi: Kuusi AI websocket at %s", route)
 

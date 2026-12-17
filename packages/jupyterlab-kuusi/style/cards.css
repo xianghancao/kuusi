@@ -143,7 +143,7 @@
   position: relative;
   width: 100%;
   min-height: 220px;
-  padding: 28px 32px;
+  padding: var(--kuusi-card-padding-y, 28px) var(--kuusi-card-padding-x, 32px);
   box-sizing: border-box;
   border: var(--kuusi-card-border-width, 1px) solid
     var(--kuusi-card-border-color, var(--jp-border-color2));
@@ -172,6 +172,17 @@
   border-color: var(--jp-brand-color1);
 }
 
+/* Flip off: the stage already always shows the back (see `_syncFlipState`
+ * in cardWidget.ts) — a pointer cursor and hover border would otherwise
+ * promise a click does something. */
+.jp-KuusiCardViewer[data-kuusi-card-flip-enabled="0"] .jp-KuusiCard-stage {
+  cursor: default;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-flip-enabled="0"] .jp-KuusiCard-stage:hover {
+  border-color: var(--kuusi-card-border-color, var(--jp-border-color2));
+}
+
 .jp-KuusiCard-stage:focus-visible {
   outline: 2px solid var(--jp-brand-color1);
   outline-offset: 2px;
@@ -180,7 +191,7 @@
 .jp-KuusiCard-front {
   font-size: 1.3em;
   font-weight: 600;
-  text-align: center;
+  text-align: var(--kuusi-card-front-align, center);
 }
 
 .jp-KuusiCard-back {
@@ -224,12 +235,19 @@
  * same spot, instead of the front staying put and the back revealing below
  * it. Front and back become absolutely-stacked opposite faces of
  * `.jp-KuusiCard-flipInner`, which does the rotating; for "reveal"/"fade"
- * that element is an inert passthrough wrapper (no rules below apply). */
-.jp-KuusiCardViewer[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-stage {
+ * that element is an inert passthrough wrapper (no rules below apply).
+ * Excluded from Dual column: front and back are two permanent side-by-side
+ * panes there, not stacked faces of the same box — nothing for a whole-card
+ * rotation to show on its reverse side. (cardMenus.ts also hides "Flip3D"
+ * from the choice list while Dual column is on, so this is a belt-and-
+ * braces guard against a stored value from before Dual column was toggled.) */
+.jp-KuusiCardViewer:not([data-kuusi-card-dual-column="1"])[data-kuusi-card-flip-effect="flip3d"]
+  .jp-KuusiCard-stage {
   perspective: 1400px;
 }
 
-.jp-KuusiCardViewer[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-flipInner {
+.jp-KuusiCardViewer:not([data-kuusi-card-dual-column="1"])[data-kuusi-card-flip-effect="flip3d"]
+  .jp-KuusiCard-flipInner {
   position: relative;
   width: 100%;
   height: 100%;
@@ -237,14 +255,14 @@
   transition: transform 480ms cubic-bezier(0.2, 0.6, 0.3, 1);
 }
 
-.jp-KuusiCardViewer[data-kuusi-card-flip-effect="flip3d"]
+.jp-KuusiCardViewer:not([data-kuusi-card-dual-column="1"])[data-kuusi-card-flip-effect="flip3d"]
   .jp-KuusiCard-stage.is-flipped
   .jp-KuusiCard-flipInner {
   transform: rotateY(180deg);
 }
 
-.jp-KuusiCardViewer[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-front,
-.jp-KuusiCardViewer[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-back {
+.jp-KuusiCardViewer:not([data-kuusi-card-dual-column="1"])[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-front,
+.jp-KuusiCardViewer:not([data-kuusi-card-dual-column="1"])[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-back {
   position: absolute;
   inset: 0;
   display: flex !important;
@@ -257,8 +275,118 @@
   backface-visibility: hidden;
 }
 
-.jp-KuusiCardViewer[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-back {
+.jp-KuusiCardViewer:not([data-kuusi-card-dual-column="1"])[data-kuusi-card-flip-effect="flip3d"] .jp-KuusiCard-back {
   transform: rotateY(180deg);
+}
+
+/* === Dual column: a static split instead of one flipping box — left pane
+ * stays the front (title), right pane is the back; whichever Flip effect is
+ * chosen (below) animates only the right pane's content, never the left.
+ * Fixed 50/50 (a draggable split would fight the card's own width slider).
+ * `!important` on `display` only where it would otherwise tie in
+ * specificity with `.is-flipped .jp-KuusiCard-back` (the reveal/fade base
+ * rules) and lose on source order; everything else here already wins on
+ * specificity alone, scoped by `[data-kuusi-card-dual-column="1"]`. */
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"] .jp-KuusiCard-stage {
+  flex-direction: row;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"] .jp-KuusiCard-flipInner {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  width: 100%;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"] .jp-KuusiCard-front,
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"] .jp-KuusiCard-back {
+  flex: 1 1 50%;
+  min-width: 0;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"] .jp-KuusiCard-front {
+  padding-right: var(--kuusi-card-padding-x, 32px);
+  border-right: var(--kuusi-card-divider-width, 1px)
+    var(--kuusi-card-divider-style, dashed)
+    var(--kuusi-card-divider-color, var(--jp-border-color2));
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"] .jp-KuusiCard-back {
+  margin: 0;
+  padding: 0 0 0 var(--kuusi-card-padding-x, 32px);
+  border-top: none;
+  /* Content this tall scrolls inside the pane instead of growing the whole
+   * card (and pushing Correct/Incorrect off-screen) — Dual column only, by
+   * design: the regular single-box layout keeps growing with its content. */
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+/* Right-pane reveal, per Flip effect. "reveal" (default): instant, no
+ * transition, matching the single-box "reveal" effect's own lack of one. */
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"][data-kuusi-card-flip-effect="reveal"]
+  .jp-KuusiCard-back
+  > * {
+  opacity: 0;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"][data-kuusi-card-flip-effect="reveal"]
+  .jp-KuusiCard-stage.is-flipped
+  .jp-KuusiCard-back
+  > * {
+  opacity: 1;
+}
+
+/* "fade": same conceal/reveal, animated. */
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"][data-kuusi-card-flip-effect="fade"]
+  .jp-KuusiCard-back
+  > * {
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"][data-kuusi-card-flip-effect="fade"]
+  .jp-KuusiCard-stage.is-flipped
+  .jp-KuusiCard-back
+  > * {
+  opacity: 1;
+}
+
+/* "dualColumn" ("Page turn"): the right pane alone rotates in, 3D, on the
+ * chosen axis — the left pane never moves. `backface-visibility: hidden`
+ * keeps the content invisible pre-flip without `display: none`, so the
+ * column keeps its layout width/height throughout (no jump when flipped). */
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"][data-kuusi-card-flip-effect="dualColumn"] .jp-KuusiCard-stage {
+  perspective: 1400px;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"][data-kuusi-card-flip-effect="dualColumn"] .jp-KuusiCard-back {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transition: transform 480ms cubic-bezier(0.2, 0.6, 0.3, 1);
+  transform: rotateY(180deg);
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"][data-kuusi-card-flip-effect="dualColumn"]
+  .jp-KuusiCard-stage.is-flipped
+  .jp-KuusiCard-back {
+  transform: rotateY(0deg);
+}
+
+/* axis: "horizontal" swaps the hinge from vertical (left↔right) to
+ * horizontal (top↕down) — "vertical" is the default and needs no rule. */
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"][data-kuusi-card-flip-effect="dualColumn"][data-kuusi-card-dual-column-axis="horizontal"]
+  .jp-KuusiCard-back {
+  transform: rotateX(180deg);
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-dual-column="1"][data-kuusi-card-flip-effect="dualColumn"][data-kuusi-card-dual-column-axis="horizontal"]
+  .jp-KuusiCard-stage.is-flipped
+  .jp-KuusiCard-back {
+  transform: rotateX(0deg);
 }
 
 /* The back face is the one surface that goes through the shared Text /
@@ -344,7 +472,8 @@
   display: none;
 }
 
-.jp-KuusiCardViewer[data-kuusi-card-show-flip-hint="0"] .jp-KuusiCard-flipHint {
+.jp-KuusiCardViewer[data-kuusi-card-show-flip-hint="0"] .jp-KuusiCard-flipHint,
+.jp-KuusiCardViewer[data-kuusi-card-flip-enabled="0"] .jp-KuusiCard-flipHint {
   display: none;
 }
 
@@ -414,6 +543,24 @@
   text-align: center;
 }
 
+/* "Start from" — jump to a card by heading, document order regardless of
+ * the deck's current navigation order. Trailing nav item, own max-width so
+ * a long heading doesn't push the prev/counter/next controls around. */
+.jp-KuusiCard-jumpSelect {
+  max-width: 180px;
+  padding: 4px 6px;
+  border: 1px solid var(--jp-border-color2);
+  border-radius: 6px;
+  background: var(--jp-layout-color1);
+  color: var(--jp-content-font-color1);
+  font: inherit;
+  font-size: var(--jp-ui-font-size0);
+}
+
+.jp-KuusiCard-jumpSelect:disabled {
+  opacity: 0.4;
+}
+
 .jp-KuusiCard-stats {
   font-size: var(--jp-ui-font-size0);
   color: var(--jp-content-font-color2);
@@ -422,3 +569,38 @@
 .jp-KuusiCardViewer[data-kuusi-card-show-stats="0"] .jp-KuusiCard-stats {
   display: none;
 }
+
+/* This card's own tally — back face only (see cardWidget.ts), same toggle
+ * as the deck's aggregate line below. */
+.jp-KuusiCard-cardStats {
+  margin-top: 10px;
+  font-size: var(--jp-ui-font-size0);
+  color: var(--jp-content-font-color3);
+}
+
+.jp-KuusiCard-cardStats:empty {
+  display: none;
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-show-stats="0"] .jp-KuusiCard-cardStats {
+  display: none;
+}
+
+/* Front / Back text alignment settings. Back "auto" sets no attribute rule, so
+   the paragraph and heading alignment settings still apply. */
+.jp-KuusiCardViewer[data-kuusi-card-front-align="left"] { --kuusi-card-front-align: left; }
+.jp-KuusiCardViewer[data-kuusi-card-front-align="right"] { --kuusi-card-front-align: right; }
+
+.jp-KuusiCardViewer:is(
+    [data-kuusi-card-back-align="left"],
+    [data-kuusi-card-back-align="center"],
+    [data-kuusi-card-back-align="right"]
+  )
+  .jp-KuusiCard-back.jp-KuusiArticle-paper
+  :is(.jp-RenderedMarkdown, p, h1, h2, h3, h4, h5, h6, li, blockquote) {
+  text-align: var(--kuusi-card-back-align);
+}
+
+.jp-KuusiCardViewer[data-kuusi-card-back-align="left"] { --kuusi-card-back-align: left; }
+.jp-KuusiCardViewer[data-kuusi-card-back-align="center"] { --kuusi-card-back-align: center; }
+.jp-KuusiCardViewer[data-kuusi-card-back-align="right"] { --kuusi-card-back-align: right; }

@@ -43,13 +43,36 @@ import { createNotebookMarkdownContext } from "./notebookMarkdownContext";
 type TextModel = DocumentRegistry.ICodeModel;
 
 /**
+ * Weakest-first: net mistakes (wrong - right) descending, tie-broken by
+ * least-recently-seen first — so a card never answered yet (no stat at all)
+ * sorts as if `lastSeen` were 0, ahead of anything seen. Shared by the full
+ * deck sort below and by `_resortPriorityTail`, which re-ranks only the
+ * cards still ahead after each answer.
+ */
+const sortIndicesByPriority = (
+  indices: number[],
+  cards: CardUnit[],
+  stats: DocumentCardStats,
+): number[] =>
+  indices
+    .map((i) => {
+      const stat = stats[cards[i].id];
+      return {
+        i,
+        net: (stat?.wrong ?? 0) - (stat?.right ?? 0),
+        lastSeen: stat?.lastSeen ?? 0,
+      };
+    })
+    .sort((a, b) => b.net - a.net || a.lastSeen - b.lastSeen)
+    .map((entry) => entry.i);
+
+/**
  * "sequential" is document order. "shuffle" is a Fisher-Yates random order.
- * "priority" sorts weakest-first: net mistakes (wrong - right) descending,
- * tie-broken by least-recently-seen first — so a card never answered yet
- * (no stat at all) sorts as if `lastSeen` were 0, ahead of anything seen.
- * Recomputed only on reopen / reorder (not after every single answer), the
- * same cadence "shuffle" already used, so the deck doesn't reshuffle under
- * you mid-pass.
+ * "priority" is `sortIndicesByPriority` over the whole deck. Recomputed on
+ * reopen / reorder / pass-wrap (not after every single answer — that's
+ * `_resortPriorityTail`'s job, which only touches cards not yet reached this
+ * pass), the same cadence "shuffle" already used, so cards already shown
+ * don't reshuffle under you mid-pass.
  */
 const computeCardOrder = (
   cards: CardUnit[],
@@ -67,17 +90,7 @@ const computeCardOrder = (
   }
 
   if (order === "priority") {
-    return identity
-      .map((i) => {
-        const stat = stats[cards[i].id];
-        return {
-          i,
-          net: (stat?.wrong ?? 0) - (stat?.right ?? 0),
-          lastSeen: stat?.lastSeen ?? 0,
-        };
-      })
-      .sort((a, b) => b.net - a.net || a.lastSeen - b.lastSeen)
-      .map((entry) => entry.i);
+    return sortIndicesByPriority(identity, cards, stats);
   }
 
   return identity;
@@ -99,6 +112,12 @@ export class CardViewer extends Widget {
 
   private readonly _backContent: HTMLElement;
 
+  /** Per-card right/wrong tally, shown only once flipped (not on the front —
+   * seeing "you've missed this 3 times" before recalling would bias the
+   * attempt) and only with the "Show stats" setting on, same as the deck's
+   * aggregate line. */
+  private readonly _cardStatsEl: HTMLElement;
+
   private readonly _flipHint: HTMLElement;
 
   private readonly _actions: HTMLElement;
@@ -114,6 +133,12 @@ export class CardViewer extends Widget {
   private readonly _nextBtn: HTMLButtonElement;
 
   private readonly _counter: HTMLElement;
+
+  /** Jump straight to a card by its heading — "start from" a given section
+   * instead of always the first card. Lists `_cards` in document order
+   * regardless of the deck's current navigation order (shuffle/priority),
+   * so a heading's position in the list doesn't shift under the user. */
+  private readonly _jumpSelect: HTMLSelectElement;
 
   private readonly _statsEl: HTMLElement;
 
@@ -179,6 +204,10 @@ export class CardViewer extends Widget {
     this._backContent.className = "jp-RenderedHTMLCommon jp-RenderedMarkdown";
     this._back.appendChild(this._backContent);
 
+    this._cardStatsEl = document.createElement("div");
+    this._cardStatsEl.className = "jp-KuusiCard-cardStats";
+    this._back.appendChild(this._cardStatsEl);
+
     this._flipHint = document.createElement("div");
     this._flipHint.className = "jp-KuusiCard-flipHint";
     this._flipHint.textContent = t.cardFlip();
@@ -231,7 +260,15 @@ export class CardViewer extends Widget {
     this._nextBtn.setAttribute("aria-label", t.cardNext());
     this._nextBtn.addEventListener("click", () => this._navigate(1));
 
-    this._nav.append(this._prevBtn, this._counter, this._nextBtn);
+    this._jumpSelect = document.createElement("select");
+    this._jumpSelect.className = "jp-KuusiCard-jumpSelect";
+    this._jumpSelect.title = t.cardJumpTo();
+    this._jumpSelect.setAttribute("aria-label", t.cardJumpTo());
+    this._jumpSelect.addEventListener("change", () => {
+      this._jumpToCardId(this._jumpSelect.value);
+    });
+
+    this._nav.append(this._prevBtn, this._counter, this._nextBtn, this._jumpSelect);
 
     this._statsEl = document.createElement("div");
     this._statsEl.className = "jp-KuusiCard-stats";
@@ -244,6 +281,9 @@ export class CardViewer extends Widget {
     const typographyConn = this._settings.changed.connect((settings) => {
       applyCardAppearance(this._back, settings);
       applyCardChrome(this.node, settings);
+      // flipEnabled changes which face shows without a navigate/render in
+      // between (toggled live from the settings menu) — reflect it now.
+      this._syncFlipState();
     });
     this.disposed.connect(() => typographyConn.disconnect());
 
@@ -259,6 +299,11 @@ export class CardViewer extends Widget {
         this._navigate(1);
       } else if (event.key === "ArrowLeft") {
         this._navigate(-1);
+      } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        // Enter/Space flip, Left/Right page through the deck — Up/Down have
+        // no role here, so block the browser's default scroll instead of
+        // letting it nudge the pane while reviewing cards.
+        event.preventDefault();
       }
     });
 
@@ -281,6 +326,7 @@ export class CardViewer extends Widget {
     );
     this._index = 0;
     this._flipped = false;
+    this._rebuildJumpOptions();
     void this._renderCurrent();
   }
 
@@ -305,18 +351,108 @@ export class CardViewer extends Widget {
     return this._cards[slot] ?? null;
   }
 
+  /** The front heading list, document order, for the "start from" select —
+   * rebuilt only when the deck itself changes (not on every navigate/reorder,
+   * since the set of cards and their labels don't change then). */
+  private _rebuildJumpOptions(): void {
+    this._jumpSelect.replaceChildren();
+    this._jumpSelect.disabled = this._cards.length === 0;
+    this._cards.forEach((card, i) => {
+      const option = document.createElement("option");
+      option.value = card.id;
+      option.textContent = `${i + 1}. ${card.front || "—"}`;
+      this._jumpSelect.appendChild(option);
+    });
+    this._syncJumpSelectValue();
+  }
+
+  private _syncJumpSelectValue(): void {
+    const card = this._currentCard();
+    if (card) {
+      this._jumpSelect.value = card.id;
+    }
+  }
+
+  /** Heading level that starts a card (what the Outline treats as a card). */
+  get frontHeadingLevel(): number {
+    return this._settings.settings.frontHeadingLevel;
+  }
+
+  /** Document-order index of the card on screen, or null with no cards. */
+  get currentCardIndex(): number | null {
+    return this._cards.length === 0 ? null : (this._order[this._index] ?? 0);
+  }
+
+  /** Show the card at this document-order index, whatever the deck's current
+   * navigation order (shuffle/priority) puts it at. */
+  showCardAt(cardIndex: number): void {
+    const orderIndex = this._order.indexOf(cardIndex);
+
+    if (orderIndex === -1) {
+      return;
+    }
+
+    this._index = orderIndex;
+    this._flipped = false;
+    void this._renderCurrent();
+  }
+
+  /** Jump the deck to the card with this id — "start from" a chosen section
+   * regardless of the current navigation order (shuffle/priority): finds
+   * where that card currently sits in `_order`, not just its document index. */
+  private _jumpToCardId(id: string): void {
+    const cardIndex = this._cards.findIndex((card) => card.id === id);
+    if (cardIndex === -1) {
+      return;
+    }
+    const orderIndex = this._order.indexOf(cardIndex);
+    if (orderIndex === -1) {
+      return;
+    }
+    this._index = orderIndex;
+    this._flipped = false;
+    void this._renderCurrent();
+  }
+
   private _toggleFlip(): void {
-    if (!this._currentCard()) {
+    if (!this._currentCard() || !this._settings.settings.flipEnabled) {
       return;
     }
     this._flipped = !this._flipped;
     this._syncFlipState();
   }
 
+  /** With flip off there is no flip gesture to track — the back is always
+   * showing, so treat the card as flipped regardless of `_flipped` itself
+   * (which then just stays at its last, meaningless value). Shared by
+   * `_syncFlipState` (what the stage/buttons show) and `_answer` (whether an
+   * answer is actually allowed yet) so the two can never disagree. */
+  private _isEffectivelyFlipped(): boolean {
+    return this._flipped || !this._settings.settings.flipEnabled;
+  }
+
   private _syncFlipState(): void {
-    this._stage.classList.toggle("is-flipped", this._flipped);
-    this._rightBtn.disabled = !this._flipped;
-    this._wrongBtn.disabled = !this._flipped;
+    const flipped = this._isEffectivelyFlipped();
+    this._stage.classList.toggle("is-flipped", flipped);
+    this._rightBtn.disabled = !flipped;
+    this._wrongBtn.disabled = !flipped;
+    // Disabled-until-flipped is easy to mistake for broken — say why.
+    const disabledTitle = flipped ? "" : createKuusiTranslator().cardAnswerDisabledTitle();
+    this._rightBtn.title = disabledTitle;
+    this._wrongBtn.title = disabledTitle;
+
+    // With flip off, clicking/activating the stage is already a no-op (see
+    // `_toggleFlip`) — drop the button semantics too, or a screen reader
+    // still announces an interactive "Flip" control that does nothing.
+    if (this._settings.settings.flipEnabled) {
+      this._stage.setAttribute("role", "button");
+      this._stage.setAttribute("tabindex", "0");
+      this._stage.setAttribute("aria-label", createKuusiTranslator().cardFlip());
+    } else {
+      this._stage.removeAttribute("role");
+      this._stage.removeAttribute("tabindex");
+      this._stage.removeAttribute("aria-label");
+    }
   }
 
   private _navigate(delta: number): void {
@@ -339,7 +475,7 @@ export class CardViewer extends Widget {
 
   private _answer(outcome: "right" | "wrong"): void {
     const card = this._currentCard();
-    if (!card || !this._flipped) {
+    if (!card || !this._isEffectivelyFlipped()) {
       return;
     }
     this._stats = recordCardOutcome(
@@ -349,7 +485,32 @@ export class CardViewer extends Widget {
       outcome,
     );
     this._renderStats();
+    this._resortPriorityTail();
     this._navigate(1);
+  }
+
+  /**
+   * In priority order, re-rank only the cards still ahead this pass by the
+   * stats just recorded — the card shown so far (including the one just
+   * answered) keeps its place. A card already shown can't also be made to
+   * reappear earlier in the same forward pass without either repeating a
+   * slot (inflating the "X / N" count past the deck's real size) or bumping
+   * a not-yet-seen card out of this pass entirely to make room — both worse
+   * than the deck's existing per-pass model. A bad miss still resurfaces
+   * sooner than "next time you reopen the view": as soon as the deck wraps
+   * back to the start, where `_navigate` already recomputes the whole order
+   * fresh — not just on reopen.
+   */
+  private _resortPriorityTail(): void {
+    if (this._settings.settings.order !== "priority") {
+      return;
+    }
+    const tail = sortIndicesByPriority(
+      this._order.slice(this._index + 1),
+      this._cards,
+      this._stats,
+    );
+    this._order = [...this._order.slice(0, this._index + 1), ...tail];
   }
 
   private _renderStats(): void {
@@ -413,10 +574,12 @@ export class CardViewer extends Widget {
         : "—";
     this._prevBtn.disabled = this._cards.length <= 1;
     this._nextBtn.disabled = this._cards.length <= 1;
+    this._syncJumpSelectValue();
 
     if (!card) {
       this._front.textContent = t.cardEmpty();
       this._backContent.replaceChildren();
+      this._cardStatsEl.textContent = "";
       this._syncFlipState();
       return;
     }
@@ -438,6 +601,11 @@ export class CardViewer extends Widget {
     if (token !== this._renderToken || this.isDisposed) {
       return;
     }
+
+    const stat = this._stats[card.id];
+    this._cardStatsEl.textContent = stat
+      ? t.cardPerCardStatsLine(stat.right, stat.wrong)
+      : "";
 
     this._flipped = false;
     this._syncFlipState();

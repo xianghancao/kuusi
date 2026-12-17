@@ -150,6 +150,12 @@ export const SLIDES_PADDING_RANGE: NumberRange = { min: 0, max: 96, step: 2 };
 
 export type SlidesContentAlign = "top" | "center" | "bottom";
 
+/** Horizontal alignment on the title page; "auto" keeps the theme's own. */
+export type SlidesTitleAlign = "auto" | "left" | "center" | "right";
+
+export const isSlidesTitleAlign = (value: unknown): value is SlidesTitleAlign =>
+  value === "auto" || value === "left" || value === "center" || value === "right";
+
 /** On-slide footer page number format (not the under-stage nav counter). */
 export type SlidesPageNumberStyle = "page" | "page-of-total" | "dash";
 
@@ -185,6 +191,10 @@ export type SlidesSettings = {
   titlePaddingBottom: number;
   /** Title-page left padding, in px. */
   titlePaddingLeft: number;
+  /** Title page: the heading (and its rule). */
+  titleAlign: SlidesTitleAlign;
+  /** Title page: everything under the heading (author, date, body). */
+  titleBodyAlign: SlidesTitleAlign;
   contentAlign: SlidesContentAlign;
   font: SlidesFont;
   fontSize: SlidesFontSize;
@@ -687,6 +697,8 @@ export const DEFAULT_SLIDES_SETTINGS: SlidesSettings = {
   titlePaddingRight: 32,
   titlePaddingBottom: 32,
   titlePaddingLeft: 32,
+  titleAlign: "auto",
+  titleBodyAlign: "auto",
   showNavButtons: true,
   pageNumberStyle: "page-of-total",
   pageNumberAlign: "right",
@@ -859,6 +871,12 @@ export const normalizeSlidesSettings = (value: unknown): SlidesSettings => {
       SLIDES_PADDING_RANGE,
       defaults.titlePaddingLeft,
     ),
+    titleAlign: isSlidesTitleAlign(raw.titleAlign)
+      ? raw.titleAlign
+      : defaults.titleAlign,
+    titleBodyAlign: isSlidesTitleAlign(raw.titleBodyAlign)
+      ? raw.titleBodyAlign
+      : defaults.titleBodyAlign,
     contentAlign: isContentAlign(raw.contentAlign)
       ? raw.contentAlign
       : defaults.contentAlign,
@@ -1225,6 +1243,8 @@ export const applySlidesAppearance = (
     `${settings.titlePaddingLeft}px`,
   );
   host.dataset.kuusiSlidesAlign = settings.contentAlign;
+  host.dataset.kuusiSlidesTitleAlign = settings.titleAlign;
+  host.dataset.kuusiSlidesTitleBodyAlign = settings.titleBodyAlign;
   host.dataset.kuusiSlidesFont = settings.font;
   host.dataset.kuusiSlidesFontSize = String(settings.fontSize);
   host.style.setProperty("--kuusi-slides-font-size-px", String(settings.fontSize));
@@ -1479,6 +1499,8 @@ export const slidesSettingsNeedOverflowReflow = (
     previous.titlePaddingRight !== next.titlePaddingRight ||
     previous.titlePaddingBottom !== next.titlePaddingBottom ||
     previous.titlePaddingLeft !== next.titlePaddingLeft ||
+    previous.titleAlign !== next.titleAlign ||
+    previous.titleBodyAlign !== next.titleBodyAlign ||
     previous.contentAlign !== next.contentAlign ||
     previous.font !== next.font ||
     previous.fontSize !== next.fontSize ||
@@ -1552,6 +1574,8 @@ const SLIDES_SETTING_KEYS: Array<keyof SlidesSettings> = [
   "titlePaddingRight",
   "titlePaddingBottom",
   "titlePaddingLeft",
+  "titleAlign",
+  "titleBodyAlign",
   "contentAlign",
   "font",
   "fontSize",

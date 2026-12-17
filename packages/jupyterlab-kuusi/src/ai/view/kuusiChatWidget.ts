@@ -10,6 +10,19 @@
 // monospaced, and a tool call that updates its own line in place instead of
 // stacking a new line per event.
 
+import {
+  AGENT_STATE_LABEL,
+  markAgentVerified,
+  readVerifiedAgents,
+  resolveAgentState,
+  type AgentInstallInfo,
+  type AgentState,
+} from "../agentStatus";
+import {
+  buildBars,
+  buildCalendar,
+  countByDay,
+} from "./promptActivity";
 import { Widget } from "@lumino/widgets";
 import { Message, MessageLoop } from "@lumino/messaging";
 import { ServerConnection } from "@jupyterlab/services";
@@ -194,6 +207,37 @@ const DRAWER_EXPANDED_KEY = "kuusi-ai-drawer-expanded";
 const DRAWER_COLLAPSED_KEY = "kuusi-ai-drawer-collapsed";
 /** Remember whether the Queue card above the input is expanded. */
 const QUEUE_CARD_EXPANDED_KEY = "kuusi-ai-queue-card-expanded";
+
+/** Activity section: what the agent did, or when the user prompted it. */
+type ActivityTab = "agent" | "user";
+type UserActivityView = "calendar" | "bars";
+
+const ACTIVITY_TAB_KEY = "kuusi-ai-activity-tab";
+const USER_ACTIVITY_VIEW_KEY = "kuusi-ai-user-activity-view";
+/** Calendar width in weeks, bar chart width in days — what fits the drawer. */
+const CALENDAR_WEEKS = 18;
+const BAR_DAYS = 14;
+
+const readChoice = <T extends string>(
+  key: string,
+  allowed: readonly T[],
+  fallback: T,
+): T => {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return allowed.includes(raw as T) ? (raw as T) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const writeChoice = (key: string, value: string): void => {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // private mode / blocked storage — ignore
+  }
+};
 
 type DrawerSectionId = "session" | "skills" | "apps" | "activity";
 
@@ -580,7 +624,22 @@ export class KuusiChatWidget extends Widget {
   private readonly _outlineList: HTMLElement;
   private readonly _outlineEmpty: HTMLElement;
   private _outlineOpen = false;
-  private _promptOutline: Array<{ el: HTMLElement; text: string }> = [];
+  private _promptOutline: Array<{
+    el: HTMLElement;
+    text: string;
+    /** Unix seconds the prompt was sent; unknown for old history without one. */
+    at?: number;
+  }> = [];
+  private _activityTab: ActivityTab = readChoice(
+    ACTIVITY_TAB_KEY,
+    ["agent", "user"],
+    "agent",
+  );
+  private _userActivityView: UserActivityView = readChoice(
+    USER_ACTIVITY_VIEW_KEY,
+    ["calendar", "bars"],
+    "calendar",
+  );
   private readonly _drawer: HTMLElement;
   private readonly _drawerToggle: HTMLButtonElement;
   private readonly _drawerBody: HTMLElement;
@@ -654,6 +713,10 @@ export class KuusiChatWidget extends Widget {
   private readonly _openAgentGuide?: (agentId?: string) => void;
   // Backend switcher: a logo button at the left of the input bar with a pop-up
   // (upward) menu of the available agents.
+  /** Install status per agent from `GET kuusi-ai/agents`; null until it answers
+   * (or forever, on a server without the route). */
+  private _agentInstall: Record<string, AgentInstallInfo> | null = null;
+  private _verifiedAgents: Set<string> = readVerifiedAgents();
   private _backendBtn!: HTMLButtonElement;
   private _backendMenu!: HTMLElement;
   private _onDocPointer: ((ev: PointerEvent) => void) | null = null;
@@ -694,7 +757,7 @@ export class KuusiChatWidget extends Widget {
     rendermime: IRenderMimeRegistry;
     title?: string;
     agentPath?: string;
-    /** Opens the in-app “Add an agent” guide (install Claude / Cursor / Gemini / Codex). */
+    /** Opens the in-app “Add an agent” guide (install Claude / Cursor / Gemini / Codex / Copilot / OpenCode). */
     openAgentGuide?: (agentId?: string) => void;
   }) {
     super();
@@ -703,6 +766,7 @@ export class KuusiChatWidget extends Widget {
     this._agentPath = options.agentPath;
     this._openAgentGuide = options.openAgentGuide;
     this._manifestPeek = this._fetchManifestDefaults();
+    void this._refreshAgentInstall();
     this.addClass("jp-KuusiAi");
     this.title.label = options.title ?? "Kuusi AI Agent";
     this.title.closable = true;
@@ -716,7 +780,7 @@ export class KuusiChatWidget extends Widget {
     this._emptyEl.className = "jp-KuusiAi-empty";
     this._emptyEl.innerHTML =
       `<div class="jp-KuusiAi-emptyTitle">Kuusi AI Agent</div>` +
-      `<div class="jp-KuusiAi-emptyBody">Ask Claude, Cursor, Gemini, or Codex about this workspace. ` +
+      `<div class="jp-KuusiAi-emptyBody">Ask Claude, Cursor, Gemini, Codex, GitHub Copilot, or OpenCode about this workspace. ` +
       `Replies arrive as Markdown blocks you can insert into the open document.</div>` +
       `<div class="jp-KuusiAi-emptyLoading" hidden>Loading conversation…</div>`;
     this._log.appendChild(this._emptyEl);
@@ -812,7 +876,7 @@ export class KuusiChatWidget extends Widget {
 
     this._statusEl = document.createElement("div");
     this._statusEl.className = "jp-KuusiAi-status";
-    this._statusEl.textContent = "Ready";
+    this._syncStatusText();
 
     this._drawerMetaEl = document.createElement("div");
     this._drawerMetaEl.className = "jp-KuusiAi-drawerMeta";
@@ -1002,6 +1066,7 @@ export class KuusiChatWidget extends Widget {
     this._sendBtn.className = "jp-KuusiAi-send";
     this._sendBtn.textContent = "Send";
     this._sendBtn.addEventListener("click", () => this._onSendButton());
+    this._syncSendButton();
 
     // Backend switcher (left of the input): a logo button that opens an upward
     // menu of the available agents.
@@ -1337,8 +1402,43 @@ export class KuusiChatWidget extends Widget {
     return true;
   }
 
+  /** The Activity section: Agent Activity (tool calls) and User Activity
+   * (prompts per day, as a calendar or a bar chart — the user's pick). */
   private _renderActivityList(): void {
     this._activityListEl.replaceChildren();
+
+    const tabs = document.createElement("div");
+    tabs.className = "jp-KuusiAi-activityTabs";
+    tabs.setAttribute("role", "tablist");
+    const tabLabels: Array<[ActivityTab, string]> = [
+      ["agent", "Agent Activity"],
+      ["user", "User Activity"],
+    ];
+    for (const [id, label] of tabLabels) {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.className = "jp-KuusiAi-activityTab";
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", String(this._activityTab === id));
+      tab.classList.toggle("is-active", this._activityTab === id);
+      tab.textContent = label;
+      tab.addEventListener("click", () => {
+        this._activityTab = id;
+        writeChoice(ACTIVITY_TAB_KEY, id);
+        this._renderActivityList();
+      });
+      tabs.append(tab);
+    }
+    this._activityListEl.append(tabs);
+
+    if (this._activityTab === "user") {
+      this._renderUserActivity();
+    } else {
+      this._renderAgentActivity();
+    }
+  }
+
+  private _renderAgentActivity(): void {
     if (this._activityLines.length === 0) {
       const empty = document.createElement("p");
       empty.className = "jp-KuusiAi-drawerPlaceholder";
@@ -1355,6 +1455,116 @@ export class KuusiChatWidget extends Widget {
       list.append(li);
     }
     this._activityListEl.append(list);
+  }
+
+  /** Prompts sent in this chat, per day. Prompts replayed from history count
+   * when the saved message has a timestamp. */
+  private _renderUserActivity(): void {
+    const stamps = this._promptOutline
+      .map((entry) => entry.at)
+      .filter((at): at is number => at !== undefined);
+
+    const views = document.createElement("div");
+    views.className = "jp-KuusiAi-activityViews";
+    const viewLabels: Array<[UserActivityView, string]> = [
+      ["calendar", "Calendar"],
+      ["bars", "Bar chart"],
+    ];
+    for (const [id, label] of viewLabels) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "jp-KuusiAi-activityView";
+      button.classList.toggle("is-active", this._userActivityView === id);
+      button.setAttribute("aria-pressed", String(this._userActivityView === id));
+      button.textContent = label;
+      button.addEventListener("click", () => {
+        this._userActivityView = id;
+        writeChoice(USER_ACTIVITY_VIEW_KEY, id);
+        this._renderActivityList();
+      });
+      views.append(button);
+    }
+    const total = document.createElement("span");
+    total.className = "jp-KuusiAi-activityTotal";
+    total.textContent = `${stamps.length} prompt${stamps.length === 1 ? "" : "s"}`;
+    views.append(total);
+    this._activityListEl.append(views);
+
+    if (stamps.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "jp-KuusiAi-drawerPlaceholder";
+      empty.textContent = "No dated prompts in this chat yet.";
+      this._activityListEl.append(empty);
+      return;
+    }
+
+    const counts = countByDay(stamps);
+    const today = new Date();
+    this._activityListEl.append(
+      this._userActivityView === "calendar"
+        ? this._buildActivityCalendar(counts, today)
+        : this._buildActivityBars(counts, today),
+    );
+  }
+
+  private _buildActivityCalendar(
+    counts: ReadonlyMap<string, number>,
+    today: Date,
+  ): HTMLElement {
+    const grid = document.createElement("div");
+    grid.className = "jp-KuusiAi-activityCalendar";
+    grid.setAttribute("role", "img");
+    grid.setAttribute("aria-label", "Prompts per day");
+    for (const week of buildCalendar(counts, today, CALENDAR_WEEKS)) {
+      for (const cell of week) {
+        const el = document.createElement("span");
+        el.className = "jp-KuusiAi-activityCell";
+        el.dataset.level = String(cell.level);
+        if (cell.future) {
+          el.classList.add("is-future");
+        } else {
+          el.title = `${cell.key}: ${cell.count} prompt${cell.count === 1 ? "" : "s"}`;
+        }
+        grid.append(el);
+      }
+    }
+    return grid;
+  }
+
+  private _buildActivityBars(
+    counts: ReadonlyMap<string, number>,
+    today: Date,
+  ): HTMLElement {
+    const bars = buildBars(counts, today, BAR_DAYS);
+    const max = Math.max(1, ...bars.map((bar) => bar.count));
+    const chart = document.createElement("div");
+    chart.className = "jp-KuusiAi-activityBars";
+    chart.setAttribute("role", "img");
+    chart.setAttribute("aria-label", "Prompts per day");
+    bars.forEach((bar, index) => {
+      const column = document.createElement("div");
+      column.className = "jp-KuusiAi-activityBarCol";
+      column.title = `${bar.key}: ${bar.count} prompt${bar.count === 1 ? "" : "s"}`;
+      const value = document.createElement("span");
+      value.className = "jp-KuusiAi-activityBarValue";
+      value.textContent = bar.count > 0 ? String(bar.count) : "";
+      const fill = document.createElement("span");
+      fill.className = "jp-KuusiAi-activityBar";
+      fill.style.height = `${(bar.count / max) * 100}%`;
+      const track = document.createElement("div");
+      track.className = "jp-KuusiAi-activityBarTrack";
+      track.append(fill);
+      // Date axis: the day of the month under every bar, the month on the
+      // first bar and wherever it changes.
+      const axis = document.createElement("span");
+      axis.className = "jp-KuusiAi-activityBarDay";
+      const [, month, day] = bar.key.split("-");
+      const newMonth = index === 0 || day === "01";
+      axis.textContent = newMonth ? `${Number(day)}/${Number(month)}` : String(Number(day));
+      column.append(value, track, axis);
+      chart.append(column);
+    });
+    return chart;
   }
 
   private _pushActivity(line: string): void {
@@ -1397,14 +1607,73 @@ export class KuusiChatWidget extends Widget {
 
   /** Paint the switcher button with the current agent's mark. */
   private _renderBackendButton(): void {
+    const state = this._agentState(this._agentId);
     this._backendBtn.innerHTML =
-      `${backendIcon(this._agentId)}<span class="jp-KuusiAi-backendCaret" aria-hidden="true">▴</span>`;
-    this._backendBtn.title = `Agent: ${backendLabel(this._agentId)} — click to switch`;
+      `${backendIcon(this._agentId)}<span class="jp-KuusiAi-backendCaret" aria-hidden="true">▴</span>` +
+      (state === "ready" || state === "missing"
+        ? `<span class="jp-KuusiAi-backendDot is-${state}" aria-hidden="true"></span>`
+        : "");
+    const note = AGENT_STATE_LABEL[state];
+    this._backendBtn.title =
+      `Agent: ${backendLabel(this._agentId)}${note ? ` (${note})` : ""} — click to switch`;
     this._backendBtn.setAttribute("aria-label", `AI agent: ${backendLabel(this._agentId)}`);
+  }
+
+  /** Usable now? The chat's own connection beats the cached picture. */
+  private _agentState(id: string): AgentState {
+    const info = this._agentInstall?.[id];
+    if (id === this._agentId && this._connectionState === "connected") {
+      return "ready";
+    }
+    return resolveAgentState(info, this._verifiedAgents.has(id));
+  }
+
+  /** Ask the server which agents are installed, then repaint what shows it. */
+  private async _refreshAgentInstall(): Promise<void> {
+    try {
+      const settings = ServerConnection.makeSettings();
+      const response = await ServerConnection.makeRequest(
+        URLExt.join(settings.baseUrl, "kuusi-ai", "agents"),
+        {},
+        settings,
+      );
+      if (!response.ok) {
+        return;
+      }
+      const data = (await response.json()) as {
+        agents?: Record<string, AgentInstallInfo>;
+      };
+      this._agentInstall = data.agents ?? null;
+    } catch {
+      return;
+    }
+    if (!this.isDisposed) {
+      this._renderBackendButton();
+      if (!this._backendMenu.hidden) {
+        this._fillBackendMenu();
+      }
+    }
   }
 
   /** Open the upward pop-up menu of available agents. */
   private _openBackendMenu(): void {
+    this._fillBackendMenu();
+    void this._refreshAgentInstall();
+    this._backendMenu.hidden = false;
+    this._backendBtn.setAttribute("aria-expanded", "true");
+    // Close on any pointer down outside the menu/button (capture phase so it runs
+    // before the target's own handlers).
+    this._onDocPointer = (ev: PointerEvent) => {
+      const t = ev.target as Node;
+      if (!this._backendMenu.contains(t) && !this._backendBtn.contains(t)) {
+        this._closeBackendMenu();
+      }
+    };
+    document.addEventListener("pointerdown", this._onDocPointer, true);
+  }
+
+  /** One row per agent: its mark, name, and whether it can be used yet. */
+  private _fillBackendMenu(): void {
     this._backendMenu.replaceChildren();
     for (const b of AI_BACKENDS) {
       const item = document.createElement("button");
@@ -1420,25 +1689,26 @@ export class KuusiChatWidget extends Widget {
       const label = document.createElement("span");
       label.className = "jp-KuusiAi-backendItemLabel";
       label.textContent = b.label;
-      item.append(icon, label);
+      const state = this._agentState(b.id);
+      item.classList.add(`is-${state}`);
+      const badge = document.createElement("span");
+      badge.className = `jp-KuusiAi-backendBadge is-${state}`;
+      badge.textContent =
+        state === "ready" ? "Ready" : state === "installed" ? "Installed" : state === "missing" ? "Set up" : "";
+      item.title = AGENT_STATE_LABEL[state];
+      item.append(icon, label, badge);
       item.addEventListener("click", (ev) => {
         ev.stopPropagation();
         this._closeBackendMenu();
+        if (state === "missing" && this._openAgentGuide) {
+          // Nothing to switch to yet: show how to install it instead.
+          this._openAgentGuide(b.id);
+          return;
+        }
         this.switchBackend(b.id);
       });
       this._backendMenu.append(item);
     }
-    this._backendMenu.hidden = false;
-    this._backendBtn.setAttribute("aria-expanded", "true");
-    // Close on any pointer down outside the menu/button (capture phase so it runs
-    // before the target's own handlers).
-    this._onDocPointer = (ev: PointerEvent) => {
-      const t = ev.target as Node;
-      if (!this._backendMenu.contains(t) && !this._backendBtn.contains(t)) {
-        this._closeBackendMenu();
-      }
-    };
-    document.addEventListener("pointerdown", this._onDocPointer, true);
   }
 
   private _closeBackendMenu(): void {
@@ -1481,6 +1751,7 @@ export class KuusiChatWidget extends Widget {
     }
     this._promptOutline = [];
     this._renderOutlineList();
+    this._renderActivityList();
     this._modesEl.replaceChildren();
     this._controlsEl.replaceChildren();
     this._selects.clear();
@@ -1687,6 +1958,7 @@ export class KuusiChatWidget extends Widget {
       return;
     }
     this._connectionState = state;
+    this._renderBackendButton();
     if (this._connectTimer !== null) {
       window.clearTimeout(this._connectTimer);
       this._connectTimer = null;
@@ -1706,6 +1978,37 @@ export class KuusiChatWidget extends Widget {
       }, CONNECT_TIMEOUT_MS);
     }
     this._syncConnectButton();
+    this._syncStatusText();
+    this._syncSendButton();
+  }
+
+  /**
+   * "Ready" means an agent actually answered Connect — not just that no turn
+   * is running. Idle/connecting must read as such, or the status line claims
+   * readiness the user hasn't asked for yet (Connect is a manual step).
+   */
+  private _syncStatusText(): void {
+    if (this._busy) {
+      return; // _tick() owns the "Working…" text while a turn runs.
+    }
+    this._statusEl.textContent =
+      this._connectionState === "connected"
+        ? "Ready"
+        : this._connectionState === "connecting"
+          ? "Connecting…"
+          : "Not connected";
+  }
+
+  /** No agent to answer, nothing to send: Send stays disabled until actually
+   * Connected (busy never overlaps this — a turn can't be running without
+   * one), so a prompt typed while idle/connecting can't go anywhere by
+   * mistake. `_send()` has the same check, for Enter as well as this click. */
+  private _syncSendButton(): void {
+    this._sendBtn.disabled = this._connectionState !== "connected";
+    this._sendBtn.title =
+      this._connectionState === "connected"
+        ? ""
+        : "Connect an agent first";
   }
 
   private _syncConnectButton(): void {
@@ -1907,6 +2210,12 @@ export class KuusiChatWidget extends Widget {
     const attached = this._formatAttachmentsForPrompt();
     const text = [attached, typed].filter(Boolean).join("\n\n");
     if (!text) {
+      return;
+    }
+    if (this._connectionState !== "connected") {
+      // Send is disabled in this state too (_syncSendButton) — this is the
+      // Enter-key path, which the disabled attribute alone doesn't block.
+      this._note("Connect an agent before sending a prompt.", "✗", true);
       return;
     }
     this._closeAtMenu();
@@ -2734,6 +3043,10 @@ export class KuusiChatWidget extends Widget {
         if (event.available === true) {
           this._setAgentBanner(null);
           this._setConnectionState("connected");
+          if (markAgentVerified(this._agentId)) {
+            this._verifiedAgents = readVerifiedAgents();
+          }
+          this._renderBackendButton();
         } else if (event.stopped === true) {
           // Intentional disconnect or server-side soft failure — Connect, no PATH banner.
           this._setAgentBanner(null);
@@ -2793,14 +3106,15 @@ export class KuusiChatWidget extends Widget {
     }
   }
 
-  private _appendUser(text: string): void {
+  private _appendUser(text: string, at: number | undefined = Date.now() / 1000): void {
     this._hideEmpty();
     const el = document.createElement("div");
     el.className = "jp-KuusiAi-msg jp-KuusiAi-user";
     renderUserMessageBody(el, text);
     this._log.append(el);
-    this._promptOutline.push({ el, text });
+    this._promptOutline.push({ el, text, at });
     this._renderOutlineList();
+    this._renderActivityList();
     this._scroll(true);
   }
 
@@ -3271,7 +3585,7 @@ export class KuusiChatWidget extends Widget {
       if (role === "user") {
         this._assistantStampShown = false;
         this._appendStamp("user", at);
-        this._appendUser(text);
+        this._appendUser(text, at);
         continue;
       }
       if (role !== "assistant") {
@@ -3477,7 +3791,7 @@ export class KuusiChatWidget extends Widget {
       this._timer = null;
     }
     if (!on) {
-      this._statusEl.textContent = "Ready";
+      this._syncStatusText();
       return;
     }
     this._busyStart = Date.now();
@@ -3534,7 +3848,7 @@ export class KuusiChatWidget extends Widget {
       addBtn.type = "button";
       addBtn.className = "jp-KuusiAi-agentBanner-switch";
       addBtn.textContent = "Add agent";
-      addBtn.title = "How to install Claude, Cursor, Gemini, or Codex for Kuusi AI";
+      addBtn.title = "How to install Claude, Cursor, Gemini, Codex, GitHub Copilot, or OpenCode for Kuusi AI";
       addBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
         this._openAgentGuide?.(this._agentId);

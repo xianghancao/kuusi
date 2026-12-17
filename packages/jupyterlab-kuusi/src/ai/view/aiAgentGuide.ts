@@ -13,10 +13,22 @@ export const AGENT_GUIDE_COMMAND = "kuusi-ai:agent-guide";
 
 const GUIDE_ID = "jp-KuusiAi-agentGuide";
 
+/** One install method (a tab): its install command and its update command. */
+type InstallTab = {
+  label: string;
+  install: string;
+  /** Omitted when the docs give no update command for this method. */
+  update?: string;
+  /** Shown first when the browser's platform matches. */
+  platform?: "windows" | "other";
+};
+
 type GuideStep = {
   title: string;
   body: string;
   command?: string;
+  /** Alternative install methods, as tabs — the layout of the Codex docs. */
+  tabs?: InstallTab[];
   link?: { href: string; label: string };
 };
 
@@ -46,12 +58,51 @@ const SECTIONS: GuideSection[] = [
     steps: [
       {
         title: "Install Claude Code",
-        body: "Install the `claude` CLI, then sign in (browser / `/login`):",
-        command: "curl -fsSL https://claude.ai/install.sh | bash",
+        body: "Pick the method for your system (as in the official Claude Code docs). The native installer updates itself in the background; the others do not:",
+        tabs: [
+          {
+            label: "macOS/Linux",
+            install: "curl -fsSL https://claude.ai/install.sh | bash",
+            update: "claude update",
+            platform: "other",
+          },
+          {
+            label: "Windows",
+            install: "irm https://claude.ai/install.ps1 | iex",
+            update: "claude update",
+            platform: "windows",
+          },
+          {
+            label: "Windows CMD",
+            install:
+              "curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd",
+            update: "claude update",
+          },
+          {
+            label: "Homebrew",
+            install: "brew install --cask claude-code",
+            update: "brew upgrade claude-code",
+          },
+          {
+            label: "WinGet",
+            install: "winget install Anthropic.ClaudeCode",
+            update: "winget upgrade Anthropic.ClaudeCode",
+          },
+          {
+            label: "npm",
+            install: "npm install -g @anthropic-ai/claude-code@latest",
+            update: "npm install -g @anthropic-ai/claude-code@latest",
+          },
+        ],
         link: {
-          href: "https://code.claude.com/docs/en/quickstart#step-1-install-claude-code",
-          label: "Install Claude Code",
+          href: "https://code.claude.com/docs/en/setup",
+          label: "Claude Code — setup (apt, dnf, apk too)",
         },
+      },
+      {
+        title: "Sign in",
+        body: "Run `claude` once and follow the browser prompt (or `/login` inside it). Needs a Pro, Max, Team, Enterprise or Console account; the free claude.ai plan does not include Claude Code:",
+        command: "claude",
       },
       {
         title: "Install the ACP adapter",
@@ -81,8 +132,14 @@ const SECTIONS: GuideSection[] = [
     steps: [
       {
         title: "Install the Cursor agent CLI",
-        body: "On macOS / Linux / WSL:",
-        command: "curl https://cursor.com/install -fsS | bash",
+        body: "macOS / Linux / WSL. Windows and update commands are on Cursor's install page — none are listed here, as that page could not be read when this guide was written:",
+        tabs: [
+          {
+            label: "macOS/Linux",
+            install: "curl https://cursor.com/install -fsS | bash",
+            platform: "other",
+          },
+        ],
         link: {
           href: "https://cursor.com/docs/cli/installation",
           label: "cursor.com/docs — CLI",
@@ -106,14 +163,30 @@ const SECTIONS: GuideSection[] = [
     binary: "gemini",
     summary: "Gemini CLI in ACP mode (`gemini --acp`)",
     authNote:
-      "Billing: Google login, or GEMINI_API_KEY / GOOGLE_AI_API_KEY. Kuusi stores no key.",
+      "Billing: Google login, or GEMINI_API_KEY / GOOGLE_AI_API_KEY. Kuusi stores no key. Per Google, Gemini CLI was replaced by Antigravity CLI (June 2026) for free-tier and Google One accounts — check the docs for your account.",
     docsUrl: "https://geminicli.com/docs/cli/acp-mode/",
     docsLabel: "Gemini ACP mode",
     steps: [
       {
         title: "Install Gemini CLI",
-        body: "Needs Node 20+. npm or Homebrew:",
-        command: "npm install -g @google/gemini-cli",
+        body: "Needs Node 20+ for npm. Pick a method (as in the Gemini CLI docs; they list no update command for MacPorts):",
+        tabs: [
+          {
+            label: "npm",
+            install: "npm install -g @google/gemini-cli",
+            update: "npm install -g @google/gemini-cli@latest",
+            platform: "other",
+          },
+          {
+            label: "Homebrew",
+            install: "brew install gemini-cli",
+            update: "brew upgrade gemini-cli",
+          },
+          {
+            label: "MacPorts",
+            install: "sudo port install gemini-cli",
+          },
+        ],
         link: {
           href: "https://geminicli.com/docs/get-started/installation/",
           label: "Gemini CLI installation",
@@ -121,7 +194,7 @@ const SECTIONS: GuideSection[] = [
       },
       {
         title: "Sign in",
-        body: "Run once for Google login, or set an API key on the Jupyter server:",
+        body: "Run `gemini` and choose “Sign in with Google”, or set GEMINI_API_KEY on the Jupyter server:",
         command: "gemini",
       },
       {
@@ -142,8 +215,47 @@ const SECTIONS: GuideSection[] = [
     docsLabel: "codex-acp on npm",
     steps: [
       {
+        title: "Install the Codex CLI",
+        body: "Pick the method for your system (the same install and update commands as the official Codex docs). Needed for `codex` and sign-in:",
+        tabs: [
+          {
+            label: "macOS/Linux",
+            install: "curl -fsSL https://chatgpt.com/codex/install.sh | sh",
+            update: "curl -fsSL https://chatgpt.com/codex/install.sh | sh",
+            platform: "other",
+          },
+          {
+            label: "Windows",
+            install:
+              'powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"',
+            update:
+              'powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"',
+            platform: "windows",
+          },
+          {
+            label: "npm",
+            install: "npm install -g @openai/codex",
+            update: "npm install -g @openai/codex",
+          },
+          {
+            label: "Homebrew",
+            install: "brew install --cask codex",
+            update: "brew upgrade --cask codex",
+          },
+        ],
+        link: {
+          href: "https://developers.openai.com/codex/cli",
+          label: "Codex CLI — official install guide",
+        },
+      },
+      {
+        title: "Sign in",
+        body: "Run `codex` once in a project folder and choose “Sign in with ChatGPT” (or another method), or run the command below. You can set OPENAI_API_KEY for the Jupyter process instead:",
+        command: "codex login",
+      },
+      {
         title: "Install the Codex ACP adapter",
-        body: "Needs Node 20+. The package bundles a compatible Codex CLI:",
+        body: "Kuusi talks to Codex through this adapter, not the CLI directly. Needs Node 20+. The package bundles a compatible Codex CLI:",
         command: "npm install -g @agentclientprotocol/codex-acp",
         link: {
           href: "https://github.com/agentclientprotocol/codex-acp",
@@ -151,14 +263,111 @@ const SECTIONS: GuideSection[] = [
         },
       },
       {
-        title: "Sign in",
-        body: "Authenticate Codex, or set OPENAI_API_KEY for the Jupyter process:",
-        command: "codex login",
-      },
-      {
         title: "Confirm PATH",
         body: "From the same environment as JupyterLab:",
         command: "which codex-acp && codex-acp --version",
+      },
+    ],
+  },
+  {
+    id: "copilot",
+    title: "GitHub Copilot",
+    binary: "copilot",
+    summary: "GitHub Copilot CLI ACP server (`copilot --acp --stdio`, public preview)",
+    authNote:
+      "Billing: an active GitHub Copilot subscription (or your own model provider). ACP support is in public preview and may change. Kuusi stores no token.",
+    docsUrl:
+      "https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server",
+    docsLabel: "Copilot CLI — ACP server",
+    steps: [
+      {
+        title: "Install the Copilot CLI",
+        body: "Pick the method for your system (as in GitHub's install guide). `copilot update` updates any install:",
+        tabs: [
+          {
+            label: "macOS/Linux",
+            install: "curl -fsSL https://gh.io/copilot-install | bash",
+            update: "copilot update",
+            platform: "other",
+          },
+          {
+            label: "Windows",
+            install: "winget install GitHub.Copilot",
+            update: "copilot update",
+            platform: "windows",
+          },
+          {
+            label: "npm",
+            install: "npm install -g @github/copilot",
+            update: "copilot update",
+          },
+          {
+            label: "Homebrew",
+            install: "brew install --cask copilot-cli",
+            update: "copilot update",
+          },
+        ],
+        link: {
+          href: "https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli",
+          label: "Install GitHub Copilot CLI",
+        },
+      },
+      {
+        title: "Sign in",
+        body: "Run `copilot login` (or `/login` on first launch). A fine-grained token with “Copilot Requests” in COPILOT_GITHUB_TOKEN / GH_TOKEN also works for the Jupyter process:",
+        command: "copilot login",
+      },
+      {
+        title: "Confirm PATH",
+        body: "Kuusi starts `copilot --acp --stdio`. From the same environment as JupyterLab:",
+        command: "which copilot && copilot version",
+      },
+    ],
+  },
+  {
+    id: "opencode",
+    title: "OpenCode",
+    binary: "opencode",
+    summary: "OpenCode ACP agent (`opencode acp`)",
+    authNote:
+      "Billing: whichever model provider you connect (OpenCode supports many), or an OpenCode plan. Kuusi stores no key.",
+    docsUrl: "https://opencode.ai/docs/acp/",
+    docsLabel: "OpenCode — ACP",
+    steps: [
+      {
+        title: "Install OpenCode",
+        body: "Pick the method for your system (as in the OpenCode docs; they list no update command, and say Windows package managers are not supported):",
+        tabs: [
+          {
+            label: "macOS/Linux",
+            install: "curl -fsSL https://opencode.ai/v2/install | bash",
+            platform: "other",
+          },
+          {
+            label: "npm",
+            install: "npm install -g @opencode/cli",
+            update: "npm install -g @opencode/cli@latest",
+            platform: "windows",
+          },
+          {
+            label: "Homebrew",
+            install: "brew install anomalyco/tap/opencode-v2",
+          },
+        ],
+        link: {
+          href: "https://opencode.ai/docs/",
+          label: "OpenCode — install",
+        },
+      },
+      {
+        title: "Sign in",
+        body: "Connect a model provider from a terminal before starting the chat (OpenCode also offers /connect inside its UI):",
+        command: "opencode auth login",
+      },
+      {
+        title: "Confirm PATH",
+        body: "Kuusi starts `opencode acp`. From the same environment as JupyterLab:",
+        command: "which opencode",
       },
     ],
   },
@@ -249,6 +458,62 @@ const appendDocsLink = (
   link.textContent = label;
   p.appendChild(link);
   parent.appendChild(p);
+};
+
+/** Tabs of install methods; each shows an Install and an Update command. */
+const appendInstallTabs = (
+  parent: HTMLElement,
+  tabs: InstallTab[],
+  agentName: string,
+  app: JupyterFrontEnd,
+): void => {
+  const isWindows = /win/i.test(navigator.platform || navigator.userAgent);
+  const first = Math.max(
+    0,
+    tabs.findIndex((tab) => tab.platform === (isWindows ? "windows" : "other")),
+  );
+
+  const bar = document.createElement("div");
+  bar.className = "jp-KuusiAi-agentGuide-tabs";
+  bar.setAttribute("role", "tablist");
+  const panel = document.createElement("div");
+  panel.className = "jp-KuusiAi-agentGuide-tabPanel";
+  const buttons: HTMLButtonElement[] = [];
+
+  const select = (index: number): void => {
+    buttons.forEach((button, i) => {
+      button.classList.toggle("is-active", i === index);
+      button.setAttribute("aria-selected", String(i === index));
+    });
+    const tab = tabs[index]!;
+    panel.replaceChildren();
+    // Several methods update with the very command that installs.
+    const rows: Array<[string, string]> = [["Install", tab.install]];
+    if (tab.update) {
+      rows.push(["Update", tab.update]);
+    }
+    for (const [label, command] of rows) {
+      const heading = document.createElement("p");
+      heading.className = "jp-KuusiAi-agentGuide-tabLabel";
+      heading.textContent = `${label} ${agentName}`;
+      panel.appendChild(heading);
+      appendCommand(panel, command, app);
+    }
+  };
+
+  tabs.forEach((tab, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "jp-KuusiAi-agentGuide-tab";
+    button.setAttribute("role", "tab");
+    button.textContent = tab.label;
+    button.addEventListener("click", () => select(index));
+    buttons.push(button);
+    bar.appendChild(button);
+  });
+
+  parent.append(bar, panel);
+  select(first);
 };
 
 const scrollToAgentCard = (host: HTMLElement, agentId: string): void => {
@@ -398,6 +663,9 @@ export const fillAgentGuide = (
       strong.textContent = step.title;
       li.appendChild(strong);
       appendParagraph(li, step.body);
+      if (step.tabs) {
+        appendInstallTabs(li, step.tabs, section.title, app);
+      }
       if (step.command) {
         appendCommand(li, step.command, app);
       }
@@ -523,7 +791,8 @@ export const openAgentGuide = (
   const widget = new MainAreaWidget({ content });
   widget.id = GUIDE_ID;
   widget.title.label = "Add an agent";
-  widget.title.caption = "Install Claude, Cursor, Gemini, or Codex for Kuusi AI";
+  widget.title.caption =
+    "Install Claude, Cursor, Gemini, Codex, GitHub Copilot, or OpenCode for Kuusi AI";
   widget.title.icon = aiChatIcon;
   widget.title.closable = true;
 

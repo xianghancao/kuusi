@@ -25,6 +25,7 @@ import {
   slidesThemeChrome,
   type SlidesSettings,
   type SlidesContentAlign,
+  type SlidesTitleAlign,
   type SlidesHeaderSource,
   type SlidesPadding,
   type SlidesPageNumberStyle,
@@ -376,6 +377,8 @@ const SLIDES_PAGE_KEYS = [
   "titlePaddingRight",
   "titlePaddingBottom",
   "titlePaddingLeft",
+  "titleAlign",
+  "titleBodyAlign",
   "stageShadow",
   "stageRadius",
   "showHeader",
@@ -770,7 +773,35 @@ export const createSlidesPageToolbar = (
                 void manager.update({ [key]: next });
               },
             });
+            const titleAlignOptions = [
+              { value: "auto", label: t.tableAlignAuto() },
+              { value: "left", label: t.alignLeft() },
+              { value: "center", label: t.alignCenter() },
+              { value: "right", label: t.alignRight() },
+            ];
             renderPanelWidgets(panel, [
+              {
+                kind: "choice" as const,
+                sectionLabel: t.slidesTitleHeadingAlign(),
+                value: settings.titleAlign,
+                options: titleAlignOptions,
+                onChange: (value: string) => {
+                  void manager.update({ titleAlign: value as SlidesTitleAlign });
+                  rebuild();
+                },
+              },
+              {
+                kind: "choice" as const,
+                sectionLabel: t.slidesTitleBodyAlign(),
+                value: settings.titleBodyAlign,
+                options: titleAlignOptions,
+                onChange: (value: string) => {
+                  void manager.update({
+                    titleBodyAlign: value as SlidesTitleAlign,
+                  });
+                  rebuild();
+                },
+              },
               titleMargin(
                 t.marginTop(),
                 settings.titlePaddingTop,

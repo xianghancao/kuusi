@@ -52,11 +52,34 @@ const CODEX_ICON =
   '<path class="jp-KuusiAi-codexMark" clip-rule="evenodd" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/>' +
   "</svg>";
 
+// GitHub Copilot — the Copilot icon from GitHub's Primer Octicons (copilot-24.svg,
+// MIT licensed; https://github.com/primer/octicons). GitHub's brand guide says
+// Copilot no longer has a standalone logo, so this is the official UI icon.
+// Fill flips with JupyterLab light/dark via .jp-KuusiAi-copilotMark in ai.css.
+// Source copy: style/ai-brands/copilot-octicon-24.svg
+const COPILOT_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">' +
+  '<path class="jp-KuusiAi-copilotMark" d="M23.922 16.992c-.861 1.495-5.859 5.023-11.922 5.023-6.063 0-11.061-3.528-11.922-5.023A.641.641 0 0 1 0 16.736v-2.869a.841.841 0 0 1 .053-.22c.372-.935 1.347-2.292 2.605-2.656.167-.429.414-1.055.644-1.517a10.195 10.195 0 0 1-.052-1.086c0-1.331.282-2.499 1.132-3.368.397-.406.89-.717 1.474-.952 1.399-1.136 3.392-2.093 6.122-2.093 2.731 0 4.767.957 6.166 2.093.584.235 1.077.546 1.474.952.85.869 1.132 2.037 1.132 3.368 0 .368-.014.733-.052 1.086.23.462.477 1.088.644 1.517 1.258.364 2.233 1.721 2.605 2.656a.832.832 0 0 1 .053.22v2.869a.641.641 0 0 1-.078.256ZM12.172 11h-.344a4.323 4.323 0 0 1-.355.508C10.703 12.455 9.555 13 7.965 13c-1.725 0-2.989-.359-3.782-1.259a2.005 2.005 0 0 1-.085-.104L4 11.741v6.585c1.435.779 4.514 2.179 8 2.179 3.486 0 6.565-1.4 8-2.179v-6.585l-.098-.104s-.033.045-.085.104c-.793.9-2.057 1.259-3.782 1.259-1.59 0-2.738-.545-3.508-1.492a4.323 4.323 0 0 1-.355-.508h-.016.016Zm.641-2.935c.136 1.057.403 1.913.878 2.497.442.544 1.134.938 2.344.938 1.573 0 2.292-.337 2.657-.751.384-.435.558-1.15.558-2.361 0-1.14-.243-1.847-.705-2.319-.477-.488-1.319-.862-2.824-1.025-1.487-.161-2.192.138-2.533.529-.269.307-.437.808-.438 1.578v.021c0 .265.021.562.063.893Zm-1.626 0c.042-.331.063-.628.063-.894v-.02c-.001-.77-.169-1.271-.438-1.578-.341-.391-1.046-.69-2.533-.529-1.505.163-2.347.537-2.824 1.025-.462.472-.705 1.179-.705 2.319 0 1.211.175 1.926.558 2.361.365.414 1.084.751 2.657.751 1.21 0 1.902-.394 2.344-.938.475-.584.742-1.44.878-2.497Z"/>' +
+  '<path class="jp-KuusiAi-copilotMark" d="M14.5 14.25a1 1 0 0 1 1 1v2a1 1 0 0 1-2 0v-2a1 1 0 0 1 1-1Zm-5 0a1 1 0 0 1 1 1v2a1 1 0 0 1-2 0v-2a1 1 0 0 1 1-1Z"/>' +
+  "</svg>";
+
+// OpenCode symbol — the pixel-block logo from opencode.ai/brand
+// (opencode-logo-light.svg / -dark.svg). The two paths and colors are theirs;
+// the light/dark pair is switched with JupyterLab's theme in ai.css
+// (.jp-KuusiAi-opencodeFrame / -Shade). Source copy: style/ai-brands/opencode-symbol.svg
+const OPENCODE_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" width="18" height="22" aria-hidden="true" fill="none">' +
+  '<path class="jp-KuusiAi-opencodeShade" d="M180 240H60V120H180V240Z"/>' +
+  '<path class="jp-KuusiAi-opencodeFrame" fill-rule="evenodd" d="M180 60H60V240H180V60ZM240 300H0V0H240V300Z"/>' +
+  "</svg>";
+
 export const AI_BACKENDS: readonly AiBackend[] = [
   { id: "claude", label: "Claude", icon: CLAUDE_ICON },
   { id: "cursor", label: "Cursor", icon: CURSOR_ICON },
   { id: "gemini", label: "Gemini", icon: GEMINI_ICON },
   { id: "codex", label: "Codex", icon: CODEX_ICON },
+  { id: "copilot", label: "GitHub Copilot", icon: COPILOT_ICON },
+  { id: "opencode", label: "OpenCode", icon: OPENCODE_ICON },
 ];
 
 export const DEFAULT_AI_BACKEND = "claude";

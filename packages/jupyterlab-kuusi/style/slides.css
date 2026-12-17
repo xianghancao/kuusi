@@ -1352,3 +1352,40 @@ button.jp-KuusiMarkdownSlides-notesBtn.is-active {
   font-size: 12px;
   opacity: 0.8;
 }
+
+/* Title page alignment (Title page ▸ Heading / Body alignment). "auto" sets
+   no attribute rule, so the theme's own alignment stays. The heading is the
+   H1 (or the composed title page's heading); the body is everything else on
+   that slide. */
+.jp-KuusiMarkdownSlides:is(
+    [data-kuusi-slides-title-align="left"],
+    [data-kuusi-slides-title-align="center"],
+    [data-kuusi-slides-title-align="right"]
+  )
+  .jp-KuusiMarkdownSlides-slide[data-kuusi-slides-layout="title"]
+  :is(h1, .jp-KuusiSlides-titleHeading) {
+  text-align: var(--kuusi-slides-title-align);
+}
+
+.jp-KuusiMarkdownSlides:is(
+    [data-kuusi-slides-title-body-align="left"],
+    [data-kuusi-slides-title-body-align="center"],
+    [data-kuusi-slides-title-body-align="right"]
+  )
+  .jp-KuusiMarkdownSlides-slide[data-kuusi-slides-layout="title"]
+  :is(.jp-KuusiSlides-titleAuthor, .jp-KuusiSlides-titleDate, h1 ~ *) {
+  text-align: var(--kuusi-slides-title-body-align);
+}
+
+/* The composed title page is a flex column that start-aligns its children. */
+.jp-KuusiMarkdownSlides[data-kuusi-slides-title-body-align]:not([data-kuusi-slides-title-body-align="auto"])
+  :is(.jp-KuusiSlides-titleAuthor, .jp-KuusiSlides-titleDate) {
+  width: 100%;
+}
+
+.jp-KuusiMarkdownSlides[data-kuusi-slides-title-align="left"] { --kuusi-slides-title-align: left; }
+.jp-KuusiMarkdownSlides[data-kuusi-slides-title-align="center"] { --kuusi-slides-title-align: center; }
+.jp-KuusiMarkdownSlides[data-kuusi-slides-title-align="right"] { --kuusi-slides-title-align: right; }
+.jp-KuusiMarkdownSlides[data-kuusi-slides-title-body-align="left"] { --kuusi-slides-title-body-align: left; }
+.jp-KuusiMarkdownSlides[data-kuusi-slides-title-body-align="center"] { --kuusi-slides-title-body-align: center; }
+.jp-KuusiMarkdownSlides[data-kuusi-slides-title-body-align="right"] { --kuusi-slides-title-body-align: right; }

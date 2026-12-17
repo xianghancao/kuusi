@@ -1,79 +1,63 @@
 /**
- * Article/Markdown render-view toolbar: an "Outline" button listing the
- * document's headings, click to jump — same trigger-pill + portaled-menu
- * chrome as the Export/Sync buttons beside it (renderExportButton.ts), on
- * the render-view toolbar next to the Article/Mind Map/Slides switcher.
- * Used to live inside the Article capsule's "appearance" cluster instead
- * (articleCapsule.ts); moved here so it is reachable without opening that
- * cluster first. Shares heading extraction and the scroll-to-heading
- * behavior with the print Contents page (articleStructure.ts) and the
- * fullscreen sidebar's own Outline tab (articleSidebar.ts), so all three
- * stay in agreement about what counts as a heading.
+ * Render-view toolbar: an "Outline" button listing the document's headings,
+ * click to jump — same trigger-pill + portaled-menu chrome as the Export/Sync
+ * buttons beside it (renderExportButton.ts), on the render-view toolbar next
+ * to the view switcher. Every view has one and they are all this widget: the
+ * menu is outlineMenuList.ts, and what differs per view — its headings, the
+ * current one, how to go to one — is a provider (outlineProviders.ts).
+ * An icon at the far left of the toolbar, like the one on the Notebook and
+ * Editor toolbars (editorOutlineButton.ts).
  */
 import type { IToolbarWidgetRegistry } from "@jupyterlab/apputils";
 import type { IDocumentWidget } from "@jupyterlab/docregistry";
+import type { Message } from "@lumino/messaging";
+import { tocIcon } from "@jupyterlab/ui-components";
 import { Widget } from "@lumino/widgets";
 
-import { contentHeadings, headingText, scrollDeskTo } from "./articleStructure";
-import {
-  FACTORY_KUUSI_NOTEBOOK_ARTICLE,
-  FACTORY_MARKDOWN_PREVIEW,
-} from "./defaultOpeners/constants";
 import { closeKuusiDropdownMenus, openKuusiDropdownMenu } from "./formatToolbar";
 import { createKuusiTranslator, type KuusiTranslator } from "./kuusiI18n";
-import { KUUSI_RENDER_VIEW_SWITCHER_ITEM } from "./kuusiRenderViewSwitcher";
-import { rebuildMenuPreservingState } from "./menuRebuild";
-import { renderOutlineMenuList } from "./outlineMenuList";
-
-type Heading = { el: HTMLElement; level: number; title: string };
-
-const headingsIn = (root: HTMLElement): Heading[] => {
-  const paper = root.querySelector<HTMLElement>(".jp-KuusiArticle-paper");
-
-  if (!paper) {
-    return [];
-  }
-
-  return contentHeadings(paper)
-    .map((el) => ({
-      el,
-      level: Number(el.tagName.slice(1)),
-      title: headingText(el),
-    }))
-    .filter((h) => h.title.length > 0);
-};
+import {
+  beginOutlineSession,
+  closeOutlineMenu,
+  createOutlineMenuState,
+  disposeOutlineMenu,
+  renderOutlineMenuList,
+  suspendOutlineMenu,
+} from "./outlineMenuList";
+import { OUTLINE_FACTORIES, createOutlineProvider } from "./outlineProviders";
 
 export const KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM = "kuusi-article-outline";
 
-const ARTICLE_RENDER_FACTORIES = new Set([
-  FACTORY_KUUSI_NOTEBOOK_ARTICLE,
-  FACTORY_MARKDOWN_PREVIEW,
-]);
-
-/** Trigger pill + portaled menu — same chrome as the Export/Sync buttons on
- * this same toolbar (renderExportButton.ts's `EditorOutlineWidget`-style
- * shell), so the button reads as a sibling of theirs, not a stray capsule
- * pill transplanted onto a plain toolbar. */
-class ArticleOutlineToolbarWidget extends Widget {
+/** Icon trigger + portaled menu. */
+class ViewOutlineToolbarWidget extends Widget {
   private menu: HTMLElement;
 
-  /** How deep the list goes (H1-H6); survives a rebuild while open. */
-  private maxLevel = 2;
+  /** Depth, numbering … — what the outline remembers between openings. */
+  private state = createOutlineMenuState();
+
+  /** Where the reader was when the button was pressed. Pressing a toolbar
+   * button can re-flow a view and move it a moment later (Article scrolls
+   * elsewhere), so reading the position only when the menu opens could report
+   * the wrong heading. undefined = not pressed with a pointer. */
+  private pressedAt: number | null | undefined;
 
   constructor(
-    private articleRoot: HTMLElement,
+    private widget: IDocumentWidget,
+    private factoryName: string,
     private t: KuusiTranslator,
   ) {
     super();
-    this.addClass("jp-KuusiRenderExport");
+    // Icon-only, same chrome as the Outline button on the Notebook / Editor
+    // toolbars (editorOutlineButton.ts), so every view's Outline looks alike.
+    this.addClass("jp-KuusiOutlineButton");
 
     const trigger = document.createElement("button");
     trigger.type = "button";
-    trigger.className = "jp-KuusiRenderExport-trigger";
+    trigger.className = "jp-KuusiOutlineButton-trigger";
     trigger.setAttribute("aria-haspopup", "menu");
     trigger.setAttribute("aria-label", t.sidebarOutline());
     trigger.title = t.sidebarOutline();
-    trigger.textContent = t.sidebarOutline();
+    tocIcon.render(trigger);
 
     this.menu = document.createElement("div");
     this.menu.className =
@@ -82,40 +66,74 @@ class ArticleOutlineToolbarWidget extends Widget {
     this.menu.setAttribute("aria-label", t.sidebarOutline());
     this.menu.dataset.kuusiPortal = "true";
 
+    trigger.addEventListener("pointerdown", () => {
+      this.pressedAt =
+        createOutlineProvider(this.widget, this.factoryName)?.().current() ?? null;
+      window.setTimeout(() => {
+        this.pressedAt = undefined;
+      }, 1000);
+    });
+
     trigger.addEventListener("click", (event) => {
       event.stopPropagation();
-      const isOpen = this.menu.classList.contains("is-open");
-      closeKuusiDropdownMenus(this.node);
-
-      if (!isOpen) {
-        this._buildMenu();
-        openKuusiDropdownMenu(this.menu, this.node);
+      if (this.menu.classList.contains("is-open")) {
+        closeOutlineMenu(this.menu, this.node);
+        return;
       }
+
+      closeKuusiDropdownMenus(this.node);
+      beginOutlineSession(this.state);
+      const locate = this._buildMenu();
+      openKuusiDropdownMenu(this.menu, this.node);
+      // After the menu is shown and sized (openKuusiDropdownMenu lays it out
+      // over two animation frames), so its rows have real positions.
+      requestAnimationFrame(() => requestAnimationFrame(locate));
     });
 
     const dropdown = document.createElement("div");
-    dropdown.className = "jp-KuusiFormatDropdown jp-KuusiRenderExport-dropdown";
+    dropdown.className = "jp-KuusiFormatDropdown jp-KuusiOutlineButton-dropdown";
     dropdown.append(trigger, this.menu);
     this.node.appendChild(dropdown);
   }
 
-  private _buildMenu(): void {
-    renderOutlineMenuList(
-      this.menu,
-      this.t,
-      headingsIn(this.articleRoot),
-      this.maxLevel,
-      (heading) => {
-        scrollDeskTo(heading.el);
+  protected onAfterHide(msg: Message): void {
+    super.onAfterHide(msg);
+    suspendOutlineMenu(this.menu, true);
+  }
+
+  protected onAfterShow(msg: Message): void {
+    super.onAfterShow(msg);
+    suspendOutlineMenu(this.menu, false);
+  }
+
+  dispose(): void {
+    disposeOutlineMenu(this.menu);
+    super.dispose();
+  }
+
+  private _buildMenu(): () => void {
+    const provider = createOutlineProvider(this.widget, this.factoryName);
+    const snapshot = provider?.() ?? {
+      headings: [],
+      current: () => null,
+      jump: () => undefined,
+    };
+    const pressedAt = this.pressedAt;
+    this.pressedAt = undefined;
+
+    return renderOutlineMenuList({
+      menu: this.menu,
+      t: this.t,
+      headings: snapshot.headings,
+      state: this.state,
+      currentIndex: () => (pressedAt !== undefined ? pressedAt : snapshot.current()),
+      onPick: (heading) => {
+        snapshot.jump(snapshot.headings.indexOf(heading));
       },
-      (level) => {
-        this.maxLevel = level;
-        rebuildMenuPreservingState(this.menu, () => this._buildMenu());
+      onClose: () => {
+        closeOutlineMenu(this.menu, this.node);
       },
-      () => {
-        closeKuusiDropdownMenus(this.node);
-      },
-    );
+    });
   }
 }
 
@@ -124,23 +142,23 @@ class ArticleOutlineToolbarWidget extends Widget {
 export const registerKuusiArticleOutlineToolbars = (
   toolbarRegistry: IToolbarWidgetRegistry,
 ): void => {
-  ARTICLE_RENDER_FACTORIES.forEach((factoryName) => {
+  OUTLINE_FACTORIES.forEach((factoryName) => {
     toolbarRegistry.addFactory<IDocumentWidget>(
       factoryName,
       KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM,
-      (widget) => new ArticleOutlineToolbarWidget(widget.node, createKuusiTranslator()),
+      (widget) =>
+        new ViewOutlineToolbarWidget(widget, factoryName, createKuusiTranslator()),
     );
   });
 };
 
-/** Insert right after the render-view switcher, before Export/Sync — a
- * no-op for any factory other than Article's (Mind Map, Book, Slides and
- * Card never had this button and don't get it from this call). */
+/** Insert at the far left of the toolbar, before the view switcher — a
+ * no-op for a factory that is not one of the render views. */
 export const ensureKuusiArticleOutlineOnToolbar = (
   widget: IDocumentWidget,
   factoryName: string,
 ): void => {
-  if (!ARTICLE_RENDER_FACTORIES.has(factoryName)) {
+  if (!OUTLINE_FACTORIES.has(factoryName)) {
     return;
   }
 
@@ -150,11 +168,9 @@ export const ensureKuusiArticleOutlineOnToolbar = (
     return;
   }
 
-  const switcherIndex = names.indexOf(KUUSI_RENDER_VIEW_SWITCHER_ITEM);
-  const index = switcherIndex >= 0 ? switcherIndex + 1 : 1;
   widget.toolbar.insertItem(
-    index,
+    0,
     KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM,
-    new ArticleOutlineToolbarWidget(widget.node, createKuusiTranslator()),
+    new ViewOutlineToolbarWidget(widget, factoryName, createKuusiTranslator()),
   );
 };
