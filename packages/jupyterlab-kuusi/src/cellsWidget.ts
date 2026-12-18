@@ -23,6 +23,7 @@ import {
   loadMarkdownIntoCellsNotebook,
 } from "./cellsNotebookSync";
 import { createKuusiTranslator } from "./kuusiI18n";
+import { attachCellsEditorFormatBar } from "./markdownEditorFormatBar";
 import { cellsIcon } from "./kuusiIcon";
 import { applyKuusiTabIcon } from "./kuusiTabIcon";
 import {
@@ -99,6 +100,9 @@ export class CellsPanel extends Panel {
     this.notebook.model = this._model;
     this.notebook.addClass("jp-NotebookPanel-notebook");
     this.addWidget(this.notebook);
+    // The same floating Kuusi edit toolbar (Aa, Body, List, Math, …) a plain
+    // notebook has, acting on the selected cell's editor.
+    attachCellsEditorFormatBar(this);
 
     this.node.addEventListener("keydown", this._onKeyDown);
     this.node.addEventListener("dblclick", this._onDoubleClick);
@@ -366,6 +370,17 @@ export class CellsDocumentWidget extends DocumentWidget<CellsPanel, TextModel> {
     this.toolbar.addClass("jp-NotebookPanel-toolbar");
     applyKuusiTabIcon(this.title, cellsIcon, "Kuusi Cells");
 
+  }
+
+  /** The "Number cells" button, placed at `index` on the toolbar — right
+   * beside the Outline icon (articleToc.ts calls this once it has put Outline
+   * at the far left). A no-op if it is already there. */
+  ensureNumberingButton(index: number): void {
+    const name = "kuusi-cells-numbering";
+    if (Array.from(this.toolbar.names()).includes(name)) {
+      return;
+    }
+
     const t = createKuusiTranslator();
     const numbering = new ToolbarButton({
       icon: numberingIcon,
@@ -376,7 +391,7 @@ export class CellsDocumentWidget extends DocumentWidget<CellsPanel, TextModel> {
         numbering.pressed = this.content.numbering;
       },
     });
-    this.toolbar.addItem("kuusi-cells-numbering", numbering);
+    this.toolbar.insertItem(index, name, numbering);
   }
 
   protected onAfterShow(msg: Message): void {

@@ -1,15 +1,16 @@
 /**
  * Shared body for every "Outline" dropdown (Article/Markdown capsule,
- * Notebook and Editor toolbars): a close button, drag handle and
- * expand/collapse-all, then a row of H1–H4 depth buttons plus Numbering,
- * Search and Float toggles, all pinned to the top while the list below
- * scrolls, then the heading list itself. A depth button shows headings down
+ * Notebook and Editor toolbars): a close button and drag handle, then a row of
+ * H1–H4 depth buttons plus Numbering, Search and Pin toggles, then the
+ * expand/collapse-all buttons — all pinned to the top while the list below
+ * scrolls — then the heading list itself. A depth button shows headings down
  * to and including that level (H4 = H4 and deeper), like Word's
  * outline-navigation levels. Every heading with children folds and unfolds,
  * and on open the list scrolls to and marks the heading the cursor is in.
  * Picking a heading jumps but never closes the menu — only the close
- * button, Escape or an outside click does, unless Float is on, which keeps
- * it open until the close button; the drag handle lets the menu sit free of
+ * button, Escape or an outside click does. That is while the menu is pinned
+ * under its button (the default). Clicking the pin (or dragging the handle)
+ * unpins it: it floats, stays open until the close button, and sits free of
  * its trigger — see `data-kuusi-dragged` in formatToolbar.ts, which stops
  * the normal anchor-under-trigger repositioning once the user has moved it.
  *
@@ -20,13 +21,13 @@ import {
   caretRightIcon,
   collapseAllIcon,
   expandAllIcon,
-  launchIcon,
   numberingIcon,
   searchIcon,
   type LabIcon,
 } from "@jupyterlab/ui-components";
 
 import { closeKuusiDropdownMenus } from "./formatToolbar";
+import { pinnedIcon, unpinnedIcon } from "./kuusiIcon";
 import type { KuusiTranslator } from "./kuusiI18n";
 import {
   OUTLINE_DEPTH_BUTTONS,
@@ -61,8 +62,13 @@ const createCloseButton = (t: KuusiTranslator, onClose: () => void): HTMLElement
   return button;
 };
 
-/** Pointer-drag the menu to anywhere on screen; released with the pointer. */
-const createDragHandle = (menu: HTMLElement, t: KuusiTranslator): HTMLElement => {
+/** Pointer-drag the menu to anywhere on screen; released with the pointer.
+ * `onDragStart` runs when a drag begins (dragging a pinned menu unpins it). */
+const createDragHandle = (
+  menu: HTMLElement,
+  t: KuusiTranslator,
+  onDragStart: () => void,
+): HTMLElement => {
   const handle = document.createElement("div");
   handle.className = "jp-KuusiOutlineMenu-dragHandle";
   handle.title = t.outlineMenuDragHandle();
@@ -94,6 +100,7 @@ const createDragHandle = (menu: HTMLElement, t: KuusiTranslator): HTMLElement =>
     startLeft = rect.left;
     startTop = rect.top;
     menu.dataset.kuusiDragged = "true";
+    onDragStart();
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp, { once: true });
   });
@@ -164,6 +171,8 @@ export type OutlineMenuState = {
   /** Which depth button is active (1–OUTLINE_DEPTH_BUTTONS). */
   depthButton: number;
   numbered: boolean;
+  /** False (the default) = pinned under the button, a plain dropdown; true =
+   * unpinned: free to float, stays open until its close button. */
   floating: boolean;
   searchOpen: boolean;
   query: string;
@@ -312,10 +321,19 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
       delete menu.dataset.kuusiFloating;
       onClose();
     }),
-    createDragHandle(menu, t),
-    expandAll,
-    collapseAll,
+    createDragHandle(menu, t, () => {
+      if (!state.floating) {
+        state.floating = true;
+        syncHeader();
+      }
+    }),
   );
+
+  // Fold controls sit right above the heading list, as in Jupyter's own
+  // table of contents, rather than up with close / drag.
+  const foldRow = document.createElement("div");
+  foldRow.className = "jp-KuusiOutlineMenu-foldRow";
+  foldRow.append(expandAll, collapseAll);
 
   const depthButtons: HTMLButtonElement[] = [];
   const filterBar = document.createElement("div");
@@ -360,13 +378,14 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
   });
   setButtonLabel(searchButton, t.outlineMenuSearch());
 
-  const floatButton = createIconButton(launchIcon, toggleClass, () => {
+  // The pin: pressed (the default) = pinned under the button; click to unpin
+  // and let the menu float.
+  const pinButton = createIconButton(pinnedIcon, toggleClass, () => {
     state.floating = !state.floating;
     refresh();
   });
-  setButtonLabel(floatButton, t.outlineMenuFloat());
 
-  filterBar.append(numberButton, searchButton, floatButton);
+  filterBar.append(numberButton, searchButton, pinButton);
 
   const searchRow = document.createElement("div");
   searchRow.className = "jp-KuusiOutlineMenu-searchRow";
@@ -395,7 +414,7 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
 
   const header = document.createElement("div");
   header.className = "jp-KuusiOutlineMenu-header";
-  header.append(topRow, filterBar, searchRow);
+  header.append(topRow, filterBar, searchRow, foldRow);
   menu.appendChild(header);
 
   const list = document.createElement("div");
@@ -418,13 +437,20 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
     const toggles: Array<[HTMLButtonElement, boolean]> = [
       [numberButton, state.numbered],
       [searchButton, state.searchOpen],
-      [floatButton, state.floating],
+      [pinButton, !state.floating],
     ];
     toggles.forEach(([button, on]) => {
       button.classList.toggle("is-active", on);
       button.setAttribute("aria-pressed", String(on));
     });
     searchRow.hidden = !state.searchOpen;
+    const pinned = !state.floating;
+    pinButton.replaceChildren();
+    (pinned ? pinnedIcon : unpinnedIcon).render(pinButton);
+    setButtonLabel(
+      pinButton,
+      pinned ? t.outlineMenuPinned() : t.outlineMenuUnpinned(),
+    );
     if (state.floating) {
       menu.dataset.kuusiFloating = "true";
     } else {

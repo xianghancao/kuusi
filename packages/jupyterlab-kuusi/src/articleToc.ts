@@ -14,6 +14,7 @@ import type { Message } from "@lumino/messaging";
 import { tocIcon } from "@jupyterlab/ui-components";
 import { Widget } from "@lumino/widgets";
 
+import { CellsDocumentWidget } from "./cellsWidget";
 import { closeKuusiDropdownMenus, openKuusiDropdownMenu } from "./formatToolbar";
 import { createKuusiTranslator, type KuusiTranslator } from "./kuusiI18n";
 import {
@@ -173,4 +174,9 @@ export const ensureKuusiArticleOutlineOnToolbar = (
     KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM,
     new ViewOutlineToolbarWidget(widget, factoryName, createKuusiTranslator()),
   );
+
+  // Cells: its "Number cells" button sits right beside Outline.
+  if (widget instanceof CellsDocumentWidget) {
+    widget.ensureNumberingButton(1);
+  }
 };

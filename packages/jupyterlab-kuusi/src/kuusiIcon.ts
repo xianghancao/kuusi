@@ -204,5 +204,20 @@ export const cellsIcon = new LabIcon({
   svgstr: CELLS_ICON_SVG,
 });
 
+/** Push-pin (thumbtack): upright = pinned under its button, tilted = unpinned
+ * and free to float. Outline menu. */
+const PIN_PATH =
+  "M5.2 1.5h5.6v1.3l-1 1v3.1l2.2 2.4v1.2H8.7V14l-.7 1-.7-1v-2.7H4V10.3l2.2-2.4V3.8l-1-1z";
+
+export const pinnedIcon = new LabIcon({
+  name: "jupyterlab-kuusi:pinned",
+  svgstr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="currentColor" d="${PIN_PATH}"/></svg>`,
+});
+
+export const unpinnedIcon = new LabIcon({
+  name: "jupyterlab-kuusi:unpinned",
+  svgstr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="currentColor" transform="rotate(45 8 8)" d="${PIN_PATH}"/></svg>`,
+});
+
 /** @deprecated Use {@link kuusiBrandIcon} or {@link mindMapIcon} explicitly. */
 export const kuusiIcon = kuusiBrandIcon;

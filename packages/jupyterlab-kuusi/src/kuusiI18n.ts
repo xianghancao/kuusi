@@ -224,7 +224,10 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   outlineMenuNumbering: () => t.__("Number headings"),
   outlineMenuSearch: () => t.__("Search headings"),
   outlineMenuSearchPlaceholder: () => t.__("Search headings…"),
-  outlineMenuFloat: () => t.__("Float (keep the outline open)"),
+  outlineMenuPinned: () =>
+    t.__("Pinned under the button — click to let it float"),
+  outlineMenuUnpinned: () =>
+    t.__("Floating (stays open) — click to pin it under the button"),
   outlineMenuNoMatches: () => t.__("No matching headings"),
   connectorLineAppearance: () => t.__("Connector line appearance"),
   currentVersion: () => t.__("Local"),

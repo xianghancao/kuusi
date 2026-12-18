@@ -567,6 +567,14 @@ body[data-jp-theme-light="false"] .jp-KuusiFormatDropdown-menu {
   background: var(--jp-ui-font-color2);
 }
 
+/* Expand / collapse all: the row just above the heading list. */
+.jp-KuusiOutlineMenu-foldRow {
+  align-items: center;
+  display: flex;
+  gap: 2px;
+  padding: 0 6px 4px;
+}
+
 .jp-KuusiOutlineMenu-filterBar {
   display: flex;
   gap: 2px;

@@ -2,7 +2,8 @@ import type { IMarkdownCellModel } from "@jupyterlab/cells";
 import { CodeCell, MarkdownCell } from "@jupyterlab/cells";
 import type { IDocumentWidget } from "@jupyterlab/docregistry";
 import type { FileEditor } from "@jupyterlab/fileeditor";
-import type { NotebookPanel } from "@jupyterlab/notebook";
+import type { Notebook, NotebookPanel } from "@jupyterlab/notebook";
+import type { ISignal } from "@lumino/signaling";
 import { PathExt } from "@jupyterlab/coreutils";
 
 import {
@@ -42,7 +43,7 @@ const fileEditorBindings = new WeakMap<
   FileEditorFormatBinding
 >();
 
-const notebookBindings = new WeakMap<NotebookPanel, NotebookFormatBinding>();
+const notebookBindings = new WeakMap<object, NotebookFormatBinding>();
 
 export const isMarkdownEditorPath = (path: string | null | undefined): boolean =>
   Boolean(path && PathExt.extname(path).toLowerCase() === ".md");
@@ -231,34 +232,58 @@ export const bindMarkdownEditorFormatBars = bindFileEditorFormatBars;
 export const attachMarkdownEditorFormatBar = attachFileEditorFormatBar;
 
 export const attachNotebookEditorFormatBar = (panel: NotebookPanel): void => {
-  if (
-    notebookBindings.has(panel) ||
-    panel.isDisposed ||
-    !isClassicNotebookPanel(panel)
-  ) {
+  if (!isClassicNotebookPanel(panel)) {
+    return;
+  }
+
+  attachFormatBarToNotebook(panel, panel.content);
+};
+
+/** A Markdown file shown as cells (the Cells view): its `Notebook` is the
+ * panel's child, not the panel's content, but the format bar is the same. */
+export const attachCellsEditorFormatBar = (panel: {
+  node: HTMLElement;
+  isDisposed: boolean;
+  disposed: ISignal<any, void>;
+  notebook: Notebook;
+}): void => {
+  attachFormatBarToNotebook(panel, panel.notebook);
+};
+
+type FormatBarOwner = {
+  node: HTMLElement;
+  isDisposed: boolean;
+  disposed: ISignal<any, void>;
+};
+
+const attachFormatBarToNotebook = (
+  panel: FormatBarOwner,
+  notebook: Notebook,
+): void => {
+  if (notebookBindings.has(panel) || panel.isDisposed) {
     return;
   }
 
   const t = createKuusiTranslator();
 
   const getActiveMarkdownCell = (): IMarkdownCellModel | null => {
-    const cell = panel.content.activeCell;
+    const cell = notebook.activeCell;
     return cell instanceof MarkdownCell ? cell.model : null;
   };
 
   const isEnabled = (): boolean => {
-    const cell = panel.content.activeCell;
+    const cell = notebook.activeCell;
     return (
-      panel.content.mode === "edit" &&
-      panel.content.activeCellIndex >= 0 &&
+      notebook.mode === "edit" &&
+      notebook.activeCellIndex >= 0 &&
       cell instanceof MarkdownCell
     );
   };
 
   const getDisabledReason = (): string | null => {
-    const cell = panel.content.activeCell;
+    const cell = notebook.activeCell;
 
-    if (panel.content.mode !== "edit" || panel.content.activeCellIndex < 0) {
+    if (notebook.mode !== "edit" || notebook.activeCellIndex < 0) {
       return t.editModeHint();
     }
 
@@ -270,7 +295,7 @@ export const attachNotebookEditorFormatBar = (panel: NotebookPanel): void => {
   };
 
   const formatToolbar = createFormatToolbar({
-    getEditor: () => panel.content.activeCell?.editor ?? null,
+    getEditor: () => notebook.activeCell?.editor ?? null,
     getActiveMarkdownCell,
     isEnabled,
     getDisabledReason,
@@ -281,7 +306,7 @@ export const attachNotebookEditorFormatBar = (panel: NotebookPanel): void => {
   const overlay = createOverlay(
     createFormatCluster(formatToolbar, t.markdownFormatting()),
   );
-  const host = panel.content.node;
+  const host = notebook.node;
   host.classList.add(EDITOR_FORMAT_HOST_CLASS);
   host.insertBefore(overlay, host.firstChild);
   panel.node.classList.add(EDITOR_FORMAT_HOST_CLASS);
@@ -303,8 +328,8 @@ export const attachNotebookEditorFormatBar = (panel: NotebookPanel): void => {
     formatToolbar.syncActiveStates();
   };
 
-  panel.content.activeCellChanged.connect(onActiveCellChanged);
-  panel.content.stateChanged.connect(onStateChanged);
+  notebook.activeCellChanged.connect(onActiveCellChanged);
+  notebook.stateChanged.connect(onStateChanged);
   panel.node.addEventListener("keyup", onEditorInteraction);
   panel.node.addEventListener("mouseup", onEditorInteraction);
   panel.node.addEventListener("focusin", onEditorInteraction, true);
@@ -326,8 +351,8 @@ export const attachNotebookEditorFormatBar = (panel: NotebookPanel): void => {
       return;
     }
 
-    panel.content.activeCellChanged.disconnect(binding.onActiveCellChanged);
-    panel.content.stateChanged.disconnect(binding.onStateChanged);
+    notebook.activeCellChanged.disconnect(binding.onActiveCellChanged);
+    notebook.stateChanged.disconnect(binding.onStateChanged);
     panel.node.removeEventListener("keyup", binding.onEditorInteraction);
     panel.node.removeEventListener("mouseup", binding.onEditorInteraction);
     panel.node.removeEventListener(
@@ -337,7 +362,7 @@ export const attachNotebookEditorFormatBar = (panel: NotebookPanel): void => {
     );
     closeKuusiDropdownMenus(binding.overlay);
     binding.overlay.remove();
-    panel.content.node.classList.remove(EDITOR_FORMAT_HOST_CLASS);
+    notebook.node.classList.remove(EDITOR_FORMAT_HOST_CLASS);
     panel.node.classList.remove(EDITOR_FORMAT_HOST_CLASS);
     notebookBindings.delete(panel);
   });

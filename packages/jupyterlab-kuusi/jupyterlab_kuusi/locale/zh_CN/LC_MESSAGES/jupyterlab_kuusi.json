@@ -473,8 +473,11 @@
   "Search headings…": [
     "搜索标题…"
   ],
-  "Float (keep the outline open)": [
-    "悬浮（保持目录打开）"
+  "Pinned under the button — click to let it float": [
+    "已钉在按钮下方 — 点击后可悬浮"
+  ],
+  "Floating (stays open) — click to pin it under the button": [
+    "悬浮中（保持打开）— 点击钉回按钮下方"
   ],
   "No matching headings": [
     "没有匹配的标题"

@@ -1675,7 +1675,14 @@ export class KuusiChatWidget extends Widget {
   /** One row per agent: its mark, name, and whether it can be used yet. */
   private _fillBackendMenu(): void {
     this._backendMenu.replaceChildren();
-    for (const b of AI_BACKENDS) {
+    // Usable agents first: connected, then installed (or unknown), then not
+    // installed. Within a group the usual order is kept (sort is stable).
+    const rank = (id: string): number => {
+      const state = this._agentState(id);
+      return state === "ready" ? 0 : state === "missing" ? 2 : 1;
+    };
+    const ordered = [...AI_BACKENDS].sort((x, y) => rank(x.id) - rank(y.id));
+    for (const b of ordered) {
       const item = document.createElement("button");
       item.type = "button";
       item.className = "jp-KuusiAi-backendItem";
