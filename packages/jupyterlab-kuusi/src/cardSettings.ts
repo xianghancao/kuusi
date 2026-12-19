@@ -70,6 +70,9 @@ import {
 
 export const CARD_SETTINGS_PLUGIN_ID = "jupyterlab-kuusi:card";
 
+import { isCardsPerRow, type CardsPerRow } from "./cardRow";
+import { cardThemePreset, isCardTheme, type CardTheme } from "./cardThemes";
+
 export type CardTextAlign = "left" | "center" | "right";
 export type CardBackAlign = "auto" | CardTextAlign;
 
@@ -110,10 +113,16 @@ const isCardBackground = (value: unknown): value is ArticleBackground =>
 export type CardSettings = TypographyValues & {
   frontHeadingLevel: CardHeadingLevel;
   order: CardOrder;
+  /** Which theme the card colors started from (see cardThemes.ts). */
+  theme: CardTheme;
   /** Pane color behind the deck (Book's "Desk" equivalent). */
   background: ArticleBackground;
   /** Empty string follows `background`'s preset. */
   backgroundColor: string;
+  /** The card's face color; empty follows JupyterLab's layout color. */
+  cardColor: string;
+  /** The front's text color; empty inherits. */
+  frontColor: string;
   /** Empty string follows the theme border color. */
   cardBorderColor: string;
   cardBorderWidth: number;
@@ -125,6 +134,8 @@ export type CardSettings = TypographyValues & {
   cardPaddingY: number;
   /** Space left/right of the card's text, in px. */
   cardPaddingX: number;
+  /** Cards shown side by side: 1 = the single card, 3–5 = a row. */
+  cardsPerRow: CardsPerRow;
   /** Horizontal alignment of the front's text. */
   frontAlign: CardTextAlign;
   /** Horizontal alignment of the back's text; "auto" keeps the Paragraph /
@@ -154,8 +165,11 @@ export type CardSettings = TypographyValues & {
 export const DEFAULT_CARD_SETTINGS: CardSettings = {
   frontHeadingLevel: 2,
   order: "sequential",
+  theme: "classic",
   background: "theme",
   backgroundColor: "",
+  cardColor: "",
+  frontColor: "",
   cardBorderColor: "",
   cardBorderWidth: 1,
   cardRadius: 12,
@@ -163,6 +177,7 @@ export const DEFAULT_CARD_SETTINGS: CardSettings = {
   cardWidth: 640,
   cardPaddingY: 28,
   cardPaddingX: 32,
+  cardsPerRow: 1,
   frontAlign: "center",
   backAlign: "auto",
   showStats: true,
@@ -257,6 +272,13 @@ export const normalizeCardSettings = (raw: unknown): CardSettings => {
       typeof source.backgroundColor === "string"
         ? source.backgroundColor
         : defaults.backgroundColor,
+    theme: isCardTheme(source.theme) ? source.theme : defaults.theme,
+    cardColor:
+      typeof source.cardColor === "string" ? source.cardColor : defaults.cardColor,
+    frontColor:
+      typeof source.frontColor === "string"
+        ? source.frontColor
+        : defaults.frontColor,
     cardBorderColor:
       typeof source.cardBorderColor === "string"
         ? source.cardBorderColor
@@ -289,6 +311,9 @@ export const normalizeCardSettings = (raw: unknown): CardSettings => {
       { min: 12, max: 48, step: 2 },
       defaults.cardPaddingX,
     ),
+    cardsPerRow: isCardsPerRow(source.cardsPerRow)
+      ? source.cardsPerRow
+      : defaults.cardsPerRow,
     frontAlign: isCardTextAlign(source.frontAlign)
       ? source.frontAlign
       : defaults.frontAlign,
@@ -613,16 +638,32 @@ export const applyCardChrome = (
   );
   host.style.setProperty("--kuusi-card-radius", `${settings.cardRadius}px`);
   host.dataset.kuusiCardShadow = settings.cardShadow;
+  if (settings.cardColor) {
+    host.style.setProperty("--kuusi-card-face", settings.cardColor);
+  } else {
+    host.style.removeProperty("--kuusi-card-face");
+  }
+  if (settings.frontColor) {
+    host.style.setProperty("--kuusi-card-front-color", settings.frontColor);
+  } else {
+    host.style.removeProperty("--kuusi-card-front-color");
+  }
   host.style.setProperty("--kuusi-card-width", `${settings.cardWidth}px`);
   host.style.setProperty("--kuusi-card-padding-y", `${settings.cardPaddingY}px`);
   host.style.setProperty("--kuusi-card-padding-x", `${settings.cardPaddingX}px`);
+  host.dataset.kuusiCardRow = String(settings.cardsPerRow);
   host.dataset.kuusiCardFrontAlign = settings.frontAlign;
   host.dataset.kuusiCardBackAlign = settings.backAlign;
   host.dataset.kuusiCardShowStats = settings.showStats ? "1" : "0";
   host.dataset.kuusiCardFlipEnabled = settings.flipEnabled ? "1" : "0";
   host.dataset.kuusiCardShowFlipHint = settings.showFlipHint ? "1" : "0";
-  host.dataset.kuusiCardFlipEffect = settings.flipEffect;
-  host.dataset.kuusiCardDualColumn = settings.dualColumnEnabled ? "1" : "0";
+  // The row layout flips each card in place, one simple way: the flip effects
+  // and Dual column are about the single stage, so they are switched off
+  // there rather than fought rule by rule in cards.css.
+  const inRow = settings.cardsPerRow > 1;
+  host.dataset.kuusiCardFlipEffect = inRow ? "reveal" : settings.flipEffect;
+  host.dataset.kuusiCardDualColumn =
+    settings.dualColumnEnabled && !inRow ? "1" : "0";
   host.dataset.kuusiCardDualColumnAxis = settings.dualColumnAxis;
   if (settings.dualColumnDividerColor) {
     host.style.setProperty(
@@ -725,6 +766,11 @@ export class CardSettingsManager {
     } finally {
       this._writing -= 1;
     }
+  }
+
+  /** Pick a theme: its name and the settings that go with it. */
+  async applyTheme(theme: CardTheme): Promise<void> {
+    await this.update({ theme, ...cardThemePreset(theme) });
   }
 
   /**

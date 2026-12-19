@@ -430,6 +430,9 @@ different on a machine with different settings.
 |---|---|---|---|
 | `frontHeadingLevel` | one of `2`, `3`, `4` | `2` | Card front heading level — Which heading level (##, ### or ####) starts a new card; its text is the front, the content under it is the back. |
 | `order` | one of `sequential`, `shuffle`, `priority` | `"sequential"` | Card order — Sequential (document order), Shuffle (random order), or Priority (cards you get wrong, or haven't seen in a while, more often). Never changes the source file. |
+| `theme` | one of `classic`, `paper`, `night`, `sepia`, `forest`, `ocean`, `mono` | `"classic"` | Card theme — Which theme the desk and card colors started from. Picking a theme sets the desk, the card's face, border and corners, and the text colors and font together. |
+| `cardColor` | string (empty = automatic) | `""` | Card face color — Color of the card's face. Empty follows JupyterLab's own color. |
+| `frontColor` | string (empty = automatic) | `""` | Card front text color — Color of the text on the front of a card. Empty inherits. |
 | `background` | one of `theme`, `paper`, `newspaper`, `eye-care`, `ink`, `sepia`, `mist` | `"theme"` | Card desk background — Pane color behind the deck. |
 | `backgroundColor` | string (empty = automatic) | `""` | Card desk background color — Custom CSS color for the pane behind the deck; empty follows the preset above. |
 | `cardBorderColor` | string (empty = automatic) | `""` | Card border color — CSS color of the card's own border; empty follows the theme border color. |
@@ -439,6 +442,7 @@ different on a machine with different settings.
 | `cardWidth` | number, 480 to 840 | `640` | Card width — Maximum width of the deck, in px (480–840). |
 | `cardPaddingY` | number, 12 to 48 | `28` | Card padding (top/bottom) — Space above and below the card's text, in px (12–48). |
 | `cardPaddingX` | number, 12 to 48 | `32` | Card padding (left/right) — Space left and right of the card's text, in px (12–48). |
+| `cardsPerRow` | one of `1`, `3`, `4`, `5` | `1` | Cards per row — 1 shows one card at a time; 3, 4 or 5 lay that many cards side by side (fewer when the pane is narrow), each flipping on its own — for skimming a deck fast. |
 | `frontAlign` | one of `left`, `center`, `right` | `"center"` | Card front text alignment — Horizontal alignment of the text on the front of a card. |
 | `backAlign` | one of `auto`, `left`, `center`, `right` | `"auto"` | Card back text alignment — Horizontal alignment of the text on the back of a card. Auto follows the paragraph and heading alignment settings. |
 | `showStats` | boolean | `true` | Show stats line — Show the Correct / Incorrect / Accuracy line below the deck. |
@@ -699,7 +703,7 @@ different on a machine with different settings.
 | `markdownAutoReloadDefault` | boolean | `true` | Auto reload Markdown by default — Reload Markdown views when the .md file changes on disk. |
 | `cellBarEditColor` | string (empty = automatic) | `""` | Edit-mode cell bar color — CSS hex color of the bar beside the notebook cell being edited. Empty follows the command-mode bar color. |
 | `cellBorderColor` | string (empty = automatic) | `""` | Selected cell border color — CSS hex color of the border round the selected notebook cell. Empty keeps JupyterLab's own color. |
-| `enabledViews` | list of `article`, `book`, `mindmap`, `slides`, `card`, `cells` | `["article", "mindmap", "slides"]` | Enabled views — Views shown in the view menu. Book, Card and Cells are off by default (still experimental); turn them on here. |
+| `enabledViews` | list of `article`, `book`, `mindmap`, `slides`, `card`, `cells` | `["article", "mindmap", "slides"]` | Enabled views — Views shown in the view menu. Book, Cards and Cells are off by default (still experimental); turn them on here. |
 | `splitViewOnOpen` | boolean | `true` | Open views beside the editor — Switching from Editor to a view (Article, Book, Mind Map, Slides) in the view menu splits the pane, with the view opening beside the editor. Turn this off to open the view as a plain tab next to the editor instead. The Launcher's "Kuusi" entry and "Toggle split editor and view" always split either way. |
 | `enableAiChat` | boolean | `false` | Kuusi AI Agent (experimental) — Show Kuusi AI Agent in the Launcher and command palette. Off by default (experimental): talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block. |
 | `aiAgent` | one of `claude`, `cursor`, `gemini`, `codex`, `copilot`, `opencode` | `"claude"` | Kuusi AI: default agent backend — Which ACP agent a new chat starts on. 'claude' → claude-agent-acp; 'cursor' → cursor-agent acp; 'gemini' → gemini --acp; 'codex' → codex-acp; 'copilot' → copilot --acp --stdio; 'opencode' → opencode acp. Each agent must be installed and signed in. You can also switch per chat from the input-bar picker. |
@@ -732,4 +736,4 @@ different on a machine with different settings.
 | `aiPanelBackgroundColor` | string | `"#2d6a4f"` | Kuusi AI: Queue / session panel background color — CSS hex color of the background of the Queue card and the session ("Ready") drawer above the chat input. Empty keeps the theme layout color. Default matches the chat input box's own default background. |
 | `aiPanelBackgroundOpacity` | number, 10 to 100 | `20` | Kuusi AI: Queue / session panel background opacity — Opacity of the Queue card / session drawer background in percent (10–100). Default 20. |
 | `outlineMenuOpacity` | number, 10 to 100 | `100` | Outline menu background opacity — Opacity of the Outline dropdown's background in percent (10–100), shared by the Article/Markdown view, the Notebook toolbar and the Editor toolbar. Default 100. |
-| `viewOrder` | list of `article`, `book`, `mindmap`, `slides`, `card`, `cells` | `["article", "book", "mindmap", "slides", "card", "cells"]` | View button order — Left-to-right order of the Article / Book / Mind Map / Slides / Card / Cells buttons in the view menu. The first one opens by default. |
+| `viewOrder` | list of `article`, `book`, `mindmap`, `slides`, `card`, `cells` | `["article", "book", "mindmap", "slides", "card", "cells"]` | View button order — Left-to-right order of the Article / Book / Mind Map / Slides / Cards / Cells buttons in the view menu. The first one opens by default. |

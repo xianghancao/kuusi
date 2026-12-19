@@ -533,10 +533,18 @@ button.jp-KuusiMarkdownSlides-navBtn:disabled {
   text-align: center;
 }
 
+/* Icon + word in a pill (it was a bare 32px "▤" glyph at half opacity). */
 button.jp-KuusiMarkdownSlides-notesBtn {
-  font-size: 15px;
-  opacity: 0.5;
+  gap: 6px;
+  opacity: 0.8;
+  padding: 0 12px 0 10px;
   position: relative;
+  width: auto;
+}
+
+button.jp-KuusiMarkdownSlides-notesBtn svg {
+  height: 16px;
+  width: 16px;
 }
 
 button.jp-KuusiMarkdownSlides-notesBtn.has-notes {

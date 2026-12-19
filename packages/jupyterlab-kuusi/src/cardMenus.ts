@@ -15,6 +15,15 @@ import {
   type CardSettingsManager,
   type CardTextAlign,
 } from "./cardSettings";
+import type { CardsPerRow } from "./cardRow";
+import {
+  CARD_THEMES,
+  cardThemePreset,
+  cardThemeSwatch,
+  type CardTheme,
+} from "./cardThemes";
+import { createThemeCapsule } from "./themeCapsule";
+import { presetMatches } from "./themeRestore";
 import type { TypographyModel } from "./typographyMenus";
 import { appendMenuFooterAction, createKeyedReset } from "./menuFooter";
 import { mountSecondaryMenu } from "./secondaryMenu";
@@ -46,9 +55,31 @@ const fillCardDeckSection = (
   panel: HTMLElement,
   manager: CardSettingsManager,
   t: KuusiTranslator,
+  rebuild: () => void,
 ): void => {
   const settings: CardSettings = manager.settings;
   renderPanelWidgets(panel, [
+    {
+      kind: "choice",
+      sectionLabel: t.layout(),
+      value: String(settings.cardsPerRow),
+      options: [
+        {
+          value: "1",
+          label: t.cardLayoutSingle(),
+          title: t.cardLayoutSingleTitle(),
+        },
+        ...([3, 4, 5] as const).map((n) => ({
+          value: String(n),
+          label: t.cardLayoutRow(n),
+          title: t.cardLayoutRowTitle(n),
+        })),
+      ],
+      onChange: (value) => {
+        void manager.update({ cardsPerRow: Number(value) as CardsPerRow });
+        rebuild();
+      },
+    },
     {
       kind: "choice",
       sectionLabel: t.cardFrontHeadingLevel(),
@@ -110,12 +141,78 @@ const lastCardSection: Record<CardMenuKind, CardAppearanceSection> = {
   card: "deck",
 };
 
+/** Theme capsule: the named bundles of desk, card face, border and text colors. */
+const cardThemeLabels = (
+  t: KuusiTranslator,
+): Record<CardTheme, string> => ({
+  classic: t.slidesThemeClassic(),
+  paper: t.slidesThemePaper(),
+  night: t.slidesThemeNight(),
+  sepia: t.cardThemeSepia(),
+  forest: t.slidesThemeForest(),
+  ocean: t.slidesThemeOcean(),
+  mono: t.cardThemeMono(),
+});
+
+const createCardThemeThumbnail = (theme: CardTheme): HTMLElement => {
+  const swatch = cardThemeSwatch(theme);
+  const preview = document.createElement("span");
+  preview.className = "jp-KuusiCardTheme-preview";
+  preview.setAttribute("aria-hidden", "true");
+  preview.style.background = swatch.desk;
+  const card = document.createElement("span");
+  card.className = "jp-KuusiCardTheme-previewCard";
+  card.style.background = swatch.face;
+  card.style.border = `${swatch.borderWidth}px solid ${swatch.border}`;
+  card.style.borderRadius = `${swatch.radius}px`;
+  card.style.color = swatch.text;
+  card.textContent = "Aa";
+  preview.appendChild(card);
+  return preview;
+};
+
+export const createCardThemeToolbar = (
+  root: HTMLElement,
+  manager: CardSettingsManager,
+  t: KuusiTranslator,
+): HTMLElement => {
+  const labels = cardThemeLabels(t);
+  return createThemeCapsule({
+    root,
+    t,
+    toolbarClass: "jp-KuusiCard-theme-toolbar",
+    dropdownClass: "jp-KuusiCardThemeDropdown",
+    triggerClass: "jp-KuusiCardThemeDropdown-trigger",
+    ariaLabel: t.theme(),
+    themes: () =>
+      CARD_THEMES.map((value) => ({
+        value,
+        label: labels[value],
+        title: t.cardThemeTitle(labels[value]),
+      })),
+    current: () => manager.settings.theme,
+    thumbnail: (value) => createCardThemeThumbnail(value as CardTheme),
+    apply: (value) => manager.applyTheme(value as CardTheme),
+    preview: (value) =>
+      manager.setPreview(
+        value === null
+          ? null
+          : { theme: value as CardTheme, ...cardThemePreset(value as CardTheme) },
+      ),
+    isCustomized: () =>
+      !presetMatches(manager.settings, cardThemePreset(manager.settings.theme)),
+    connect: (listener) => manager.changed.connect(listener),
+  });
+};
+
 const CARD_DESK_KEYS = [
   "background",
   "backgroundColor",
 ] as const satisfies ReadonlyArray<keyof CardSettings>;
 
 const CARD_APPEARANCE_KEYS = [
+  "cardColor",
+  "frontColor",
   "cardBorderColor",
   "cardBorderWidth",
   "cardRadius",
@@ -174,7 +271,11 @@ export const createCardAppearanceToolbar = (
   const reset = createKeyedReset<CardSettings>({
     keys: isDesk ? CARD_DESK_KEYS : CARD_APPEARANCE_KEYS,
     getSettings: () => manager.settings,
-    baseline: () => ({ ...DEFAULT_CARD_SETTINGS }),
+    // Back to the current theme's look, not to Classic.
+    baseline: (settings) => ({
+      ...DEFAULT_CARD_SETTINGS,
+      ...cardThemePreset(settings.theme),
+    }),
     update: (partial) => manager.update(partial),
   });
 
@@ -217,7 +318,7 @@ export const createCardAppearanceToolbar = (
         },
         fillSection: (id, panel) => {
           if (id === "deck") {
-            fillCardDeckSection(panel, manager, t);
+            fillCardDeckSection(panel, manager, t, rebuild);
             return;
           }
 
@@ -256,6 +357,26 @@ export const createCardAppearanceToolbar = (
 
           if (id === "shape") {
             renderPanelWidgets(panel, [
+              {
+                kind: "color",
+                sectionLabel: t.cardFaceColor(),
+                value: settings.cardColor,
+                swatches: BACKGROUND_COLOR_SWATCHES,
+                includeDefaultSwatch: true,
+                onChange: (color) => {
+                  void manager.update({ cardColor: color });
+                },
+              },
+              {
+                kind: "color",
+                sectionLabel: t.cardFrontColor(),
+                value: settings.frontColor,
+                swatches: APPEARANCE_COLOR_SWATCHES,
+                includeDefaultSwatch: true,
+                onChange: (color) => {
+                  void manager.update({ frontColor: color });
+                },
+              },
               {
                 kind: "color",
                 sectionLabel: t.cardBorderColor(),

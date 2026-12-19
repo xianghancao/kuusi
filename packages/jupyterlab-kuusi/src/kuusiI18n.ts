@@ -1168,6 +1168,12 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   cardStatsSection: () => t.__("Stats"),
   cardDualColumnSection: () => t.__("Dual column"),
   cardBorderColor: () => t.__("Border color"),
+  cardFaceColor: () => t.__("Card color"),
+  cardFrontColor: () => t.__("Front text color"),
+  cardThemeSepia: () => t.__("Sepia"),
+  cardThemeMono: () => t.__("Mono"),
+  cardThemeTitle: (name: string) =>
+    t.__("%1: the desk, the card's face, border and corners, and the text colors", name),
   cardBorderWidth: () => t.__("Border width"),
   cardRadius: () => t.__("Corner radius"),
   cardShadow: () => t.__("Shadow"),
@@ -1179,6 +1185,13 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   cardShadowNormalTitle: () => t.__("The default shadow"),
   cardShadowStrong: () => t.__("Strong"),
   cardShadowStrongTitle: () => t.__("A bolder, deeper shadow"),
+  cardLayoutSingle: () => t.__("One card"),
+  cardLayoutSingleTitle: () => t.__("One card at a time"),
+  cardLayoutRow: (n: number) => t.__("%1 in a row", String(n)),
+  cardLayoutRowTitle: (n: number) =>
+    t.__("%1 cards side by side, each flips on its own", String(n)),
+  cardFlipAll: () => t.__("Flip all"),
+  cardFlipAllTitle: () => t.__("Show the back of every card on screen (again: hide them)"),
   cardFrontAlign: () => t.__("Front text alignment"),
   cardBackAlign: () => t.__("Back text alignment"),
   cardWidth: () => t.__("Card width"),
@@ -1435,6 +1448,7 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
   slidesNoteShadowTitle: () =>
     t.__("Drop shadow under the speaker-notes strip"),
   slidesSpeakerNotes: () => t.__("Speaker notes"),
+  slidesNotesButton: () => t.__("Notes"),
   slidesSpeakerNotesTitle: () =>
     t.__("Show or hide speaker notes for this slide (N)"),
   slidesSpeakerNotesEmpty: () =>

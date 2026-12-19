@@ -19,7 +19,7 @@ import { Widget } from "@lumino/widgets";
 import { FACTORY_KUUSI_MARKDOWN_SLIDES } from "../defaultOpeners/constants";
 import { createNotebookMarkdownContext } from "../notebookMarkdownContext";
 import type { INotebookModel } from "@jupyterlab/notebook";
-import { slidesIcon } from "../kuusiIcon";
+import { slidesIcon, speakerNotesIcon } from "../kuusiIcon";
 import { createKuusiTranslator } from "../kuusiI18n";
 import { applyKuusiTabIcon } from "../kuusiTabIcon";
 import {
@@ -290,7 +290,12 @@ export class MarkdownSlidesViewer extends Widget {
     this._notesBtn.type = "button";
     this._notesBtn.className =
       "jp-KuusiMarkdownSlides-navBtn jp-KuusiMarkdownSlides-notesBtn";
-    this._notesBtn.textContent = "▤";
+    // An icon and a word: the bare "▤" glyph said nothing about what it opens.
+    speakerNotesIcon.render(this._notesBtn);
+    const notesLabel = document.createElement("span");
+    notesLabel.className = "jp-KuusiMarkdownSlides-notesLabel";
+    notesLabel.textContent = t.slidesNotesButton();
+    this._notesBtn.appendChild(notesLabel);
     this._notesBtn.title = t.slidesSpeakerNotesTitle();
     this._notesBtn.setAttribute("aria-label", t.slidesSpeakerNotes());
     this._notesBtn.setAttribute("aria-pressed", "false");
@@ -1187,6 +1192,57 @@ export class MarkdownSlidesViewer extends Widget {
     this._requestKeyboardFocus();
   }
 
+  /**
+   * What the live stage shows around slide `index` — header, footer (author /
+   * title / page number), progress bar, and the classes and CSS variables that
+   * go with them — frozen, for an overview thumbnail. It runs the very sync
+   * the live stage runs, for that index, and then puts the live stage back,
+   * so a thumbnail cannot drift from the real slide.
+   */
+  private _snapshotStageChrome(index: number): {
+    header: HTMLElement;
+    footer: HTMLElement;
+    progress: HTMLElement;
+    hasHeader: boolean;
+    hasFooter: boolean;
+    vars: Array<[string, string]>;
+  } {
+    const savedIndex = this._index;
+    const slide = this._slides[index];
+
+    try {
+      this._index = index;
+      this._syncNav();
+      if (slide) {
+        this._syncFooter(slide);
+      }
+
+      const vars: Array<[string, string]> = [];
+      for (let i = 0; i < this._stage.style.length; i += 1) {
+        const name = this._stage.style[i]!;
+        if (name.startsWith("--")) {
+          vars.push([name, this._stage.style.getPropertyValue(name)]);
+        }
+      }
+
+      return {
+        header: this._stageHeader.cloneNode(true) as HTMLElement,
+        footer: this._footer.cloneNode(true) as HTMLElement,
+        progress: this._progress.cloneNode(true) as HTMLElement,
+        hasHeader: this._stage.classList.contains("has-stage-header"),
+        hasFooter: this._stage.classList.contains("has-stage-footer"),
+        vars,
+      };
+    } finally {
+      this._index = savedIndex;
+      this._syncNav();
+      const current = this._slides[savedIndex];
+      if (current) {
+        this._syncFooter(current);
+      }
+    }
+  }
+
   async openOverview(): Promise<void> {
     if (this._overview || this._slides.length === 0) {
       return;
@@ -1243,11 +1299,39 @@ export class MarkdownSlidesViewer extends Widget {
       stage.className = "jp-KuusiMarkdownSlides-stage jp-KuusiSlides-overviewStage";
       stage.style.width = `${stageW}px`;
       stage.style.height = `${stageH}px`;
+      // Built like the live stage (see `_renderCurrent`): the same stage
+      // attributes, the slide element with its layout classes and the same
+      // inner renderer node, then the header / footer / progress bar. The
+      // thumbnails used to hold the bare slide body only, so they lost the
+      // header and footer, the page number, and every rule keyed on the stage.
+      const chrome = this._snapshotStageChrome(index);
+      stage.dataset.kuusiSlidesLayout = slide.layout;
+      stage.classList.toggle("has-stage-header", chrome.hasHeader);
+      stage.classList.toggle("has-stage-footer", chrome.hasFooter);
+      chrome.vars.forEach(([name, value]) => {
+        stage.style.setProperty(name, value);
+      });
+
       const body = document.createElement("div");
       body.className =
         "jp-KuusiMarkdownSlides-slide jp-RenderedHTMLCommon jp-RenderedMarkdown";
       body.dataset.kuusiSlidesLayout = slide.layout;
-      stage.appendChild(body);
+      body.classList.toggle(
+        "jp-KuusiMarkdownSlides-slide--title",
+        slide.layout === "title",
+      );
+      body.classList.toggle(
+        "jp-KuusiMarkdownSlides-slide--section",
+        slide.layout === "section",
+      );
+      body.classList.toggle(
+        "jp-KuusiMarkdownSlides-slide--columns",
+        slide.layout === "columns",
+      );
+      const inner = document.createElement("div");
+      inner.className = this._renderer.node.className;
+      body.appendChild(inner);
+      stage.append(body, chrome.header, chrome.footer, chrome.progress);
       box.appendChild(stage);
 
       const label = document.createElement("span");
@@ -1286,7 +1370,8 @@ export class MarkdownSlidesViewer extends Widget {
         return;
       }
 
-      const body = thumbs[i].stage.firstElementChild as HTMLElement;
+      const body = thumbs[i].stage.firstElementChild!
+        .firstElementChild as HTMLElement;
       try {
         const html = await this._renderSlideHtml(this._slides[i], settings);
         if (token !== this._overviewToken) {

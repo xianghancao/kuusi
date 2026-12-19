@@ -25,7 +25,7 @@ msgstr ""
 msgid "Slides"
 msgstr ""
 
-msgid "Card"
+msgid "Cards"
 msgstr ""
 
 msgid "Views and order"
@@ -911,6 +911,9 @@ msgid "Map"
 msgstr ""
 
 msgid "Slide"
+msgstr ""
+
+msgid "Card"
 msgstr ""
 
 msgid "Equal width"
@@ -2503,6 +2506,15 @@ msgstr ""
 msgid "Dual column"
 msgstr ""
 
+msgid "Card color"
+msgstr ""
+
+msgid "Front text color"
+msgstr ""
+
+msgid "%1: the desk, the card's face, border and corners, and the text colors"
+msgstr ""
+
 msgid "Corner radius"
 msgstr ""
 
@@ -2516,6 +2528,24 @@ msgid "The default shadow"
 msgstr ""
 
 msgid "A bolder, deeper shadow"
+msgstr ""
+
+msgid "One card"
+msgstr ""
+
+msgid "One card at a time"
+msgstr ""
+
+msgid "%1 in a row"
+msgstr ""
+
+msgid "%1 cards side by side, each flips on its own"
+msgstr ""
+
+msgid "Flip all"
+msgstr ""
+
+msgid "Show the back of every card on screen (again: hide them)"
 msgstr ""
 
 msgid "Front text alignment"
@@ -2987,6 +3017,9 @@ msgid "Drop shadow under the speaker-notes strip"
 msgstr ""
 
 msgid "Speaker notes"
+msgstr ""
+
+msgid "Notes"
 msgstr ""
 
 msgid "Show or hide speaker notes for this slide (N)"

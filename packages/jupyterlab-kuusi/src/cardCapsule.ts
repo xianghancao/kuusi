@@ -2,6 +2,7 @@ import type { Widget } from "@lumino/widgets";
 
 import {
   createCardAppearanceToolbar,
+  createCardThemeToolbar,
   createCardTypographyModel,
 } from "./cardMenus";
 import type { CardSettingsManager } from "./cardSettings";
@@ -48,6 +49,12 @@ export const ensureKuusiCardChrome = (
             root: widget.node,
             t,
           }),
+      },
+      {
+        id: "theme",
+        group: "appearance",
+        order: 10,
+        create: () => createCardThemeToolbar(widget.node, manager, t),
       },
       {
         id: "desk",

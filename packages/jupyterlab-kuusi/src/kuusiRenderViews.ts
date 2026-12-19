@@ -74,7 +74,7 @@ const NOTEBOOK_WORKSPACE: KuusiWorkspaceSpec = {
     {
       id: "card",
       factory: FACTORY_KUUSI_NOTEBOOK_CARD,
-      label: "Card",
+      label: "Cards",
       title: "Notebook flashcards",
     },
   ],
@@ -112,7 +112,7 @@ const MARKDOWN_WORKSPACE: KuusiWorkspaceSpec = {
     {
       id: "card",
       factory: FACTORY_KUUSI_MARKDOWN_CARD,
-      label: "Card",
+      label: "Cards",
       title: "Markdown flashcards",
     },
     {
@@ -213,7 +213,7 @@ export const translateRenderViewSpec = (
     case "card":
       return {
         ...view,
-        label: trans.__("Card"),
+        label: trans.__("Cards"),
         title:
           view.factory === FACTORY_KUUSI_MARKDOWN_CARD
             ? trans.__("Markdown flashcards")

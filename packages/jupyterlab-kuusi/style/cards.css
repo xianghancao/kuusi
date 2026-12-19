@@ -122,6 +122,12 @@
   --kuusi-card-desk: #121314;
 }
 
+/* The counter, stats and the like sit on the desk, not on a card: on the dark
+   desk they need light text (they were dark on near-black). */
+.jp-KuusiCardViewer[data-kuusi-card-background="ink"] {
+  color: #e8e8ea;
+}
+
 .jp-KuusiCardViewer[data-kuusi-card-background="sepia"] {
   --kuusi-card-desk: #e8d9c0;
 }
@@ -148,7 +154,9 @@
   border: var(--kuusi-card-border-width, 1px) solid
     var(--kuusi-card-border-color, var(--jp-border-color2));
   border-radius: var(--kuusi-card-radius, 12px);
-  background: var(--jp-layout-color1);
+  background: var(--kuusi-card-face, var(--jp-layout-color1));
+  /* A themed face needs text that reads on it (hints, stats and all). */
+  color: var(--kuusi-card-front-color, inherit);
   box-shadow: var(--jp-elevation-z2, 0 2px 8px rgba(0, 0, 0, 0.1));
   cursor: pointer;
   display: flex;
@@ -189,6 +197,7 @@
 }
 
 .jp-KuusiCard-front {
+  color: var(--kuusi-card-front-color, inherit);
   font-size: 1.3em;
   font-weight: 600;
   text-align: var(--kuusi-card-front-align, center);
@@ -604,3 +613,94 @@
 .jp-KuusiCardViewer[data-kuusi-card-back-align="left"] { --kuusi-card-back-align: left; }
 .jp-KuusiCardViewer[data-kuusi-card-back-align="center"] { --kuusi-card-back-align: center; }
 .jp-KuusiCardViewer[data-kuusi-card-back-align="right"] { --kuusi-card-back-align: right; }
+
+/* === Row layout (Layout ▸ 3 / 4 / 5 in a row) ===========================
+ * Several cards side by side, each flipping in place. The cards reuse the
+ * single stage's classes, so look and typography match; cardSettings.ts
+ * switches the flip effects and Dual column off while a row is showing. */
+.jp-KuusiCard-row,
+.jp-KuusiCard-flipAll {
+  display: none;
+}
+
+.jp-KuusiCardViewer:not([data-kuusi-card-row="1"]) .jp-KuusiCard-row {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(var(--kuusi-card-row-count, 3), minmax(0, 1fr));
+  width: 100%;
+}
+
+.jp-KuusiCardViewer:not([data-kuusi-card-row="1"]) .jp-KuusiCard-flipAll {
+  display: inline-flex;
+  width: auto;
+  padding: 0 12px;
+}
+
+.jp-KuusiCardViewer:not([data-kuusi-card-row="1"]) .jp-KuusiCard-deck {
+  max-width: none;
+}
+
+.jp-KuusiCardViewer:not([data-kuusi-card-row="1"]) .jp-KuusiCard-deck > .jp-KuusiCard-stage:not(.jp-KuusiCardRow-card),
+.jp-KuusiCardViewer:not([data-kuusi-card-row="1"]) .jp-KuusiCard-deck > .jp-KuusiCard-actions {
+  display: none;
+}
+
+.jp-KuusiCardRow-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.jp-KuusiCardRow-card {
+  /* A fixed height keeps the row even; a long back scrolls inside the card. */
+  height: var(--kuusi-card-row-height, 260px);
+  justify-content: safe center;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 14px;
+}
+
+.jp-KuusiCardRow-card.is-right {
+  border-color: var(--jp-success-color1, #2e7d32);
+}
+
+.jp-KuusiCardRow-card.is-wrong {
+  border-color: var(--jp-error-color1, #c62828);
+}
+
+.jp-KuusiCardRow-cell > .jp-KuusiCard-actions {
+  justify-content: center;
+}
+
+/* Card theme thumbnails (Theme menu): the desk, and a card on it, painted
+   from the theme's own preset (cardThemes.ts → cardThemeSwatch). */
+.jp-KuusiCardTheme-preview {
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--jp-ui-font-color0) 14%, transparent);
+  border-radius: 4px;
+  box-sizing: border-box;
+  display: inline-flex;
+  height: 26px;
+  justify-content: center;
+  padding: 3px;
+  width: 40px;
+}
+
+.jp-KuusiCardTheme-previewCard {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  font-size: 10px;
+  font-weight: 650;
+  height: 100%;
+  justify-content: center;
+  width: 100%;
+}
+
+/* The back borrows Article's paper for its typography, and with it a white
+   background that only looked right on a white card. The card's face is the
+   background (Card color / theme). */
+.jp-KuusiCard-back.jp-KuusiArticle-paper {
+  background: transparent !important;
+}

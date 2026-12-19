@@ -18,6 +18,11 @@ import { Widget } from "@lumino/widgets";
 
 import { splitMarkdownIntoCards, type CardOrder, type CardUnit } from "./cardModel";
 import {
+  effectiveCardsPerRow,
+  pageRowStart,
+  rowCounterLabel,
+} from "./cardRow";
+import {
   loadCardStats,
   recordCardOutcome,
   summarizeCardStats,
@@ -41,6 +46,20 @@ import {
 import { createNotebookMarkdownContext } from "./notebookMarkdownContext";
 
 type TextModel = DocumentRegistry.ICodeModel;
+
+/** One card of the row layout: its element, faces and answer buttons. */
+type RowSlot = {
+  card: CardUnit;
+  el: HTMLElement;
+  front: HTMLElement;
+  back: HTMLElement;
+  backContent: HTMLElement;
+  statsEl: HTMLElement;
+  right: HTMLButtonElement;
+  wrong: HTMLButtonElement;
+  flipped: boolean;
+  answered: boolean;
+};
 
 /**
  * Weakest-first: net mistakes (wrong - right) descending, tie-broken by
@@ -160,6 +179,18 @@ export class CardViewer extends Widget {
 
   private _renderToken = 0;
 
+  /** Row layout (Cards per row > 1): the cards on screen, and the row's size
+   * as the pane's width allows it. */
+  private readonly _row: HTMLElement;
+
+  private readonly _flipAllBtn: HTMLButtonElement;
+
+  private _rowSlots: RowSlot[] = [];
+
+  private _rowPer = 1;
+
+  private _rowObserver: ResizeObserver | null = null;
+
   constructor(
     context: DocumentRegistry.IContext<TextModel>,
     rendermime: IRenderMimeRegistry,
@@ -273,19 +304,53 @@ export class CardViewer extends Widget {
     this._statsEl = document.createElement("div");
     this._statsEl.className = "jp-KuusiCard-stats";
 
-    this._deck.append(this._stage, this._actions);
+    this._row = document.createElement("div");
+    this._row.className = "jp-KuusiCard-row";
+
+    this._flipAllBtn = document.createElement("button");
+    this._flipAllBtn.type = "button";
+    this._flipAllBtn.className = "jp-KuusiCard-navBtn jp-KuusiCard-flipAll";
+    this._flipAllBtn.textContent = t.cardFlipAll();
+    this._flipAllBtn.title = t.cardFlipAllTitle();
+    this._flipAllBtn.addEventListener("click", () => this._flipAll());
+    this._nav.insertBefore(this._flipAllBtn, this._jumpSelect);
+
+    this._deck.append(this._stage, this._actions, this._row);
     this.node.append(this._deck, this._nav, this._statsEl);
 
     applyCardAppearance(this._back, this._settings.settings);
     applyCardChrome(this.node, this._settings.settings);
+    let lastPerRow = this._settings.settings.cardsPerRow;
     const typographyConn = this._settings.changed.connect((settings) => {
       applyCardAppearance(this._back, settings);
       applyCardChrome(this.node, settings);
       // flipEnabled changes which face shows without a navigate/render in
       // between (toggled live from the settings menu) — reflect it now.
       this._syncFlipState();
+      this._rowSlots.forEach((slot) => applyCardAppearance(slot.back, settings));
+      this._rowSlots.forEach((_, i) => this._syncRowFlip(i));
+
+      if (settings.cardsPerRow !== lastPerRow) {
+        lastPerRow = settings.cardsPerRow;
+        this._rowPer = this._measureRowPer();
+        void this._renderCurrent();
+      }
     });
     this.disposed.connect(() => typographyConn.disconnect());
+
+    // The row shows fewer cards when the pane is too narrow for them.
+    if (typeof ResizeObserver !== "undefined") {
+      this._rowObserver = new ResizeObserver(() => {
+        const per = this._measureRowPer();
+        if (per !== this._rowPer && this._settings.settings.cardsPerRow > 1) {
+          this._rowPer = per;
+          void this._renderCurrent();
+        }
+      });
+      this._rowObserver.observe(this.node);
+      this.disposed.connect(() => this._rowObserver?.disconnect());
+    }
+    this._rowPer = this._measureRowPer();
 
     this._stage.addEventListener("click", () => this._toggleFlip());
     this._stage.addEventListener("keydown", (event) => {
@@ -295,6 +360,19 @@ export class CardViewer extends Widget {
       }
     });
     this.node.addEventListener("keydown", (event) => {
+      // A focused card of the row flips by itself (Enter / Space).
+      if (
+        (event.key === "Enter" || event.key === " ") &&
+        event.target instanceof HTMLElement &&
+        event.target.classList.contains("jp-KuusiCardRow-card")
+      ) {
+        event.preventDefault();
+        const i = this._rowSlots.findIndex((slot) => slot.el === event.target);
+        if (i >= 0) {
+          this._toggleRowFlip(i);
+        }
+        return;
+      }
       if (event.key === "ArrowRight") {
         this._navigate(1);
       } else if (event.key === "ArrowLeft") {
@@ -459,6 +537,22 @@ export class CardViewer extends Widget {
     if (this._order.length === 0) {
       return;
     }
+
+    if (this._isRowMode()) {
+      const page = pageRowStart(
+        this._index,
+        delta < 0 ? -1 : 1,
+        this._rowPer,
+        this._order.length,
+      );
+      this._index = page.start;
+      if (page.wrapped && this._settings.settings.order === "priority") {
+        this._order = computeCardOrder(this._cards, this._stats, "priority");
+      }
+      void this._renderCurrent();
+      return;
+    }
+
     const raw = this._index + delta;
     const wrapped = raw < 0 || raw >= this._order.length;
     this._index = (raw + this._order.length) % this._order.length;
@@ -563,18 +657,218 @@ export class CardViewer extends Widget {
     await refreshMarkdownImageSources(host, this._resolver);
   }
 
+  // --- Row layout: several cards side by side --------------------------- //
+
+  private _isRowMode(): boolean {
+    return this._settings.settings.cardsPerRow > 1;
+  }
+
+  /** How many cards the pane can show right now (the setting, or fewer when it
+   * is too narrow). */
+  private _measureRowPer(): number {
+    // The viewer has 24px of padding on each side.
+    const width = Math.max(0, this.node.clientWidth - 48);
+    return effectiveCardsPerRow(this._settings.settings.cardsPerRow, width);
+  }
+
+  private _rowSlotFlipped(slot: RowSlot): boolean {
+    return slot.flipped || !this._settings.settings.flipEnabled;
+  }
+
+  private _syncRowFlip(index: number): void {
+    const slot = this._rowSlots[index];
+    if (!slot) {
+      return;
+    }
+    const flipped = this._rowSlotFlipped(slot);
+    slot.el.classList.toggle("is-flipped", flipped);
+    slot.el.setAttribute("aria-expanded", String(flipped));
+    const canAnswer = flipped && !slot.answered;
+    slot.right.disabled = !canAnswer;
+    slot.wrong.disabled = !canAnswer;
+    const title = canAnswer ? "" : createKuusiTranslator().cardAnswerDisabledTitle();
+    slot.right.title = slot.answered ? "" : title;
+    slot.wrong.title = slot.answered ? "" : title;
+    this._syncFlipAllButton();
+  }
+
+  private _syncFlipAllButton(): void {
+    this._flipAllBtn.disabled =
+      this._rowSlots.length === 0 || !this._settings.settings.flipEnabled;
+  }
+
+  private _toggleRowFlip(index: number): void {
+    const slot = this._rowSlots[index];
+    if (!slot || !this._settings.settings.flipEnabled) {
+      return;
+    }
+    slot.flipped = !slot.flipped;
+    this._syncRowFlip(index);
+  }
+
+  /** Show every back on screen; when they all show already, hide them again. */
+  private _flipAll(): void {
+    if (!this._settings.settings.flipEnabled || this._rowSlots.length === 0) {
+      return;
+    }
+    const allFlipped = this._rowSlots.every((slot) => slot.flipped);
+    this._rowSlots.forEach((slot, i) => {
+      slot.flipped = !allFlipped;
+      this._syncRowFlip(i);
+    });
+  }
+
+  private _rowAnswer(index: number, outcome: "right" | "wrong"): void {
+    const slot = this._rowSlots[index];
+    if (!slot || slot.answered || !this._rowSlotFlipped(slot)) {
+      return;
+    }
+    const t = createKuusiTranslator();
+    this._stats = recordCardOutcome(
+      window.localStorage,
+      this._path,
+      slot.card.id,
+      outcome,
+    );
+    slot.answered = true;
+    slot.el.classList.add(outcome === "right" ? "is-right" : "is-wrong");
+    const stat = this._stats[slot.card.id];
+    slot.statsEl.textContent = stat
+      ? t.cardPerCardStatsLine(stat.right, stat.wrong)
+      : "";
+    this._renderStats();
+    this._syncRowFlip(index);
+  }
+
+  /** The cards of the current row: `_rowPer` of them from `_index` on. */
+  private async _renderRow(token: number): Promise<void> {
+    const t = createKuusiTranslator();
+    const settings = this._settings.settings;
+    const cards: CardUnit[] = [];
+    for (let k = 0; k < this._rowPer; k += 1) {
+      const slot = this._order[this._index + k];
+      if (slot === undefined) {
+        break;
+      }
+      const card = this._cards[slot];
+      if (card) {
+        cards.push(card);
+      }
+    }
+
+    this._row.replaceChildren();
+    this._rowSlots = [];
+    this._row.style.setProperty("--kuusi-card-row-count", String(this._rowPer));
+
+    if (cards.length === 0) {
+      this._row.textContent = t.cardEmpty();
+      this._syncFlipAllButton();
+      return;
+    }
+
+    const built = cards.map((card, i): RowSlot => {
+      const cell = document.createElement("div");
+      cell.className = "jp-KuusiCardRow-cell";
+
+      // Same classes as the single card's stage and faces, so the card looks
+      // and types the same; the row only fixes its height and scrolls inside.
+      const el = document.createElement("div");
+      el.className =
+        "jp-KuusiCard-stage jp-KuusiCardRow-card jp-RenderedHTMLCommon jp-RenderedMarkdown";
+      el.setAttribute("role", "button");
+      el.setAttribute("tabindex", "0");
+      el.setAttribute("aria-label", t.cardFlip());
+      el.addEventListener("click", () => this._toggleRowFlip(i));
+
+      const front = document.createElement("div");
+      front.className = "jp-KuusiCard-front";
+      const back = document.createElement("div");
+      back.className = "jp-KuusiCard-back";
+      applyCardAppearance(back, settings);
+      const backContent = document.createElement("div");
+      backContent.className = "jp-RenderedHTMLCommon jp-RenderedMarkdown";
+      const statsEl = document.createElement("div");
+      statsEl.className = "jp-KuusiCard-cardStats";
+      back.append(backContent, statsEl);
+
+      const inner = document.createElement("div");
+      inner.className = "jp-KuusiCard-flipInner";
+      inner.append(front, back);
+      el.appendChild(inner);
+
+      const actions = document.createElement("div");
+      actions.className = "jp-KuusiCard-actions";
+      const wrong = document.createElement("button");
+      wrong.type = "button";
+      wrong.className = "jp-KuusiCard-actionBtn jp-KuusiCard-wrong";
+      wrong.textContent = t.cardWrong();
+      wrong.addEventListener("click", () => this._rowAnswer(i, "wrong"));
+      const right = document.createElement("button");
+      right.type = "button";
+      right.className = "jp-KuusiCard-actionBtn jp-KuusiCard-right";
+      right.textContent = t.cardRight();
+      right.addEventListener("click", () => this._rowAnswer(i, "right"));
+      actions.append(wrong, right);
+
+      cell.append(el, actions);
+      this._row.appendChild(cell);
+      return {
+        card,
+        el,
+        front,
+        back,
+        backContent,
+        statsEl,
+        right,
+        wrong,
+        flipped: false,
+        answered: false,
+      };
+    });
+    this._rowSlots = built;
+    built.forEach((_, i) => this._syncRowFlip(i));
+
+    await Promise.all(
+      built.map(async (slot) => {
+        const [frontHtml, backHtml] = await Promise.all([
+          this._renderMarkdown(slot.card.front || " "),
+          this._renderMarkdown(slot.card.body || t.cardEmptyBack()),
+        ]);
+        if (token !== this._renderToken || this.isDisposed) {
+          return;
+        }
+        await Promise.all([
+          this._mountCardHtml(slot.front, frontHtml),
+          this._mountCardHtml(slot.backContent, backHtml),
+        ]);
+        const stat = this._stats[slot.card.id];
+        slot.statsEl.textContent = stat
+          ? t.cardPerCardStatsLine(stat.right, stat.wrong)
+          : "";
+      }),
+    );
+  }
+
   private async _renderCurrent(): Promise<void> {
     const token = (this._renderToken += 1);
     const card = this._currentCard();
     const t = createKuusiTranslator();
 
+    const rowMode = this._isRowMode();
     this._counter.textContent =
       this._cards.length > 0
-        ? `${this._index + 1} / ${this._cards.length}`
+        ? rowMode
+          ? rowCounterLabel(this._index, this._rowPer, this._cards.length)
+          : `${this._index + 1} / ${this._cards.length}`
         : "—";
     this._prevBtn.disabled = this._cards.length <= 1;
     this._nextBtn.disabled = this._cards.length <= 1;
     this._syncJumpSelectValue();
+
+    if (rowMode) {
+      await this._renderRow(token);
+      return;
+    }
 
     if (!card) {
       this._front.textContent = t.cardEmpty();
@@ -621,7 +915,7 @@ export class CardDocumentWidget extends DocumentWidget<CardViewer, TextModel> {
   ) {
     super(options);
     this.addClass("jp-KuusiCardDocument");
-    applyKuusiTabIcon(this.title, cardIcon, "Kuusi Card");
+    applyKuusiTabIcon(this.title, cardIcon, "Kuusi Cards");
 
     ensureKuusiCardChrome(this, this._settings);
 

@@ -14,7 +14,7 @@
   "Slides": [
     "幻灯片"
   ],
-  "Card": [
+  "Cards": [
     "卡片"
   ],
   "Views and order": [
@@ -901,6 +901,9 @@
   ],
   "Slide": [
     "幻灯片"
+  ],
+  "Card": [
+    "卡片"
   ],
   "Equal width": [
     "等宽"
@@ -2402,6 +2405,15 @@
   "Dual column": [
     "双栏"
   ],
+  "Card color": [
+    "卡片底色"
+  ],
+  "Front text color": [
+    "正面文字颜色"
+  ],
+  "%1: the desk, the card's face, border and corners, and the text colors": [
+    "%1：桌面、卡片底色、边框和圆角，以及文字颜色"
+  ],
   "Corner radius": [
     "圆角"
   ],
@@ -2416,6 +2428,24 @@
   ],
   "A bolder, deeper shadow": [
     "更明显、更深的阴影"
+  ],
+  "One card": [
+    "单张卡片"
+  ],
+  "One card at a time": [
+    "一次显示一张卡片"
+  ],
+  "%1 in a row": [
+    "一行 %1 张"
+  ],
+  "%1 cards side by side, each flips on its own": [
+    "一行并排 %1 张卡片，各自独立翻面"
+  ],
+  "Flip all": [
+    "全部翻面"
+  ],
+  "Show the back of every card on screen (again: hide them)": [
+    "显示屏幕上所有卡片的背面（再点一次：收起）"
   ],
   "Front text alignment": [
     "正面文字对齐"
@@ -2887,6 +2917,9 @@
   ],
   "Speaker notes": [
     "演讲者讲稿"
+  ],
+  "Notes": [
+    "备注"
   ],
   "Show or hide speaker notes for this slide (N)": [
     "显示或隐藏本页的演讲者讲稿（N）"

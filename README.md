@@ -1,6 +1,6 @@
 # Kuusi
 
-*Kuusi* (Finnish for spruce) — Jupyter-native **Article**, **Slides**, and **Mind Map** for `.ipynb` and `.md` (plus experimental **Book** and **Card** views). The mind map rearranges cells on a spatial canvas by heading hierarchy, using **Jupyter's own cell renderers** (CodeCell / MarkdownCell — not a custom rich-text editor).
+*Kuusi* (Finnish for spruce) — Jupyter-native **Article**, **Slides**, and **Mind Map** for `.ipynb` and `.md` (plus experimental **Book** and **Cards** views). The mind map rearranges cells on a spatial canvas by heading hierarchy, using **Jupyter's own cell renderers** (CodeCell / MarkdownCell — not a custom rich-text editor).
 
   
 <p align="center">
@@ -33,7 +33,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for release notes.
 
 ## Release tiers
 
-From **0.3.0**, `pip install jupyterlab-kuusi` turns on the **full** tier for everyone: Article, Book, Mind Map, Slides, and Card all register, plus export and Markdown preview (Article/Slides/Mind Map are enabled by default in the view switcher; Book/Card are experimental and opt-in — see [Views](#views-article-book-mind-map-slides-card)). Live PDF, Image hub, TeX compile, Voice, transfer-speed monitor, and ZIP live outside Kuusi in `~/Documents/GoogleDrive/Life_OS/academic-toolkit/`.
+From **0.3.0**, `pip install jupyterlab-kuusi` turns on the **full** tier for everyone: Article, Book, Mind Map, Slides, and Cards all register, plus export and Markdown preview (Article/Slides/Mind Map are enabled by default in the view switcher; Book/Cards are experimental and opt-in — see [Views](#views-article-book-mind-map-slides-cards)). Live PDF, Image hub, TeX compile, Voice, transfer-speed monitor, and ZIP live outside Kuusi in `~/Documents/GoogleDrive/Life_OS/academic-toolkit/`.
 
 **Still on 0.2.x?** That release registered **core** only (Mind Map, plus Settings in the Launcher's Kuusi tiles) — the View stack was bundled in the wheel but did not activate. `pip install -U jupyterlab-kuusi` to move to full tier.
 
@@ -48,12 +48,12 @@ From **0.3.0**, `pip install jupyterlab-kuusi` turns on the **full** tier for ev
 
 ## Features
 
-- **Kuusi View** — editor plus a render pane for `.ipynb` and `.md`: **Article**, **Slides**, and **Mind Map** are on by default; **Book** and **Card** are also in the switcher but off by default (experimental — enable them in Settings)
+- **Kuusi View** — editor plus a render pane for `.ipynb` and `.md`: **Article**, **Slides**, and **Mind Map** are on by default; **Book** and **Cards** are also in the switcher but off by default (experimental — enable them in Settings)
 - **AI Agent** (experimental, off by default: `enableAiChat`) — chat with Claude, Cursor, Gemini, or Codex via the Agent Client Protocol; a reply's Markdown blocks insert straight into the open document with one click, so the agent edits alongside you instead of staying stuck in a side chat panel
 - **Article** — reading page with Theme / Page / Header & footer / Text / Paragraph / Headings / Code / Image capsules; scroll or paged paper; export PDF and images
 - **Slides** — live deck from the same source (headings or `---`); overflow paginates; same typography and Image capsules
 - **Book** (experimental) — the Article page with page-turn navigation instead of continuous scroll
-- **Card** (experimental) — headings become flashcards; Sequential / Shuffle / Priority (weakest-first) review order
+- **Cards** (experimental) — headings become flashcards; Sequential / Shuffle / Priority (weakest-first) review order
 - **Native Jupyter cells** on a pannable, zoomable mind-map canvas
 - **Heading-driven tree** — `#`–`###` roots/branches, nesting to depth 20 (levels 4+ keep Body chrome via metadata), other cells attach as Body under the current frame
 - **Edit & structure** — Tab/Enter insert nodes, drag-and-drop reorder; editor ↔ view position sync when both panes are open
@@ -177,9 +177,9 @@ Then open `examples/example.ipynb` or `examples/slides-deck.md` and click **Kuus
 
 ## Using Kuusi
 
-### Views (Article, Book, Mind Map, Slides, Card)
+### Views (Article, Book, Mind Map, Slides, Cards)
 
-After **Kuusi View**, the switcher picks the render. Article, Mind Map and Slides are on by default; Book and Card are experimental — enable them in **Launcher → Kuusi → Settings → Views and order**:
+After **Kuusi View**, the switcher picks the render. Article, Mind Map and Slides are on by default; Book and Cards are experimental — enable them in **Launcher → Kuusi → Settings → Views and order**:
 
 | View | Notebook (`.ipynb`) | Markdown (`.md`) |
 |------|---------------------|------------------|
@@ -187,11 +187,11 @@ After **Kuusi View**, the switcher picks the render. Article, Mind Map and Slide
 | **Book** *(experimental)* | Article's page, with page-turn navigation | Article's page, with page-turn navigation |
 | **Mind Map** | Heading tree on the canvas | Heading tree on the canvas |
 | **Slides** | Same source as a live deck | Split on headings or `---` |
-| **Card** *(experimental)* | Headings become flashcards | Headings become flashcards |
+| **Cards** *(experimental)* | Headings become flashcards | Headings become flashcards |
 
 Moving the editor caret (or the notebook’s active cell) scrolls or pages an open view. Clicking Article, changing slide, or selecting a mind-map node moves the editor to the matching place.
 
-**Shared capsules** (Article / Book / Mind Map / Slides / Card): Text · Paragraph · Headings · Code · Image. Article / Book / Slides also have Theme · Page · Header & footer. Mind Map keeps Tree · Layout · Theme · Line · Node · Background. Card also has its own deck/appearance chrome (background, border, shadow, flip effect) and a Sequential / Shuffle / Priority review order.
+**Shared capsules** (Article / Book / Mind Map / Slides / Cards): Text · Paragraph · Headings · Code · Image. Article / Book / Slides also have Theme · Page · Header & footer. Mind Map keeps Tree · Layout · Theme · Line · Node · Background. Cards also has its own Theme, Desk and Card menus (theme, background, card face, border, flip effect, one card or a row of 3–5) (background, border, shadow, flip effect) and a Sequential / Shuffle / Priority review order.
 
 | Capsule | What it does |
 |---------|----------------|

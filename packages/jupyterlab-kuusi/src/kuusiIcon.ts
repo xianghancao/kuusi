@@ -204,6 +204,12 @@ export const cellsIcon = new LabIcon({
   svgstr: CELLS_ICON_SVG,
 });
 
+/** A note page with a folded corner and text lines — Slides' speaker notes. */
+export const speakerNotesIcon = new LabIcon({
+  name: "jupyterlab-kuusi:speaker-notes",
+  svgstr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none"><path stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" d="M3 2.5h10v7.5l-3.5 3.5H3z"/><path stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" d="M9.5 13.5V10H13"/><path stroke="currentColor" stroke-width="1.3" stroke-linecap="round" d="M5.5 5.5h5M5.5 8h3"/></svg>`,
+});
+
 /** Fullscreen, in the square-corners style: four brackets pointing outward to
  * enter, inward to leave. One mark for every view's corner button. */
 export const fullscreenEnterIcon = new LabIcon({

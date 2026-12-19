@@ -23,7 +23,7 @@ const viewLabels = (): Record<string, string> => {
     book: trans.__("Book"),
     mindmap: trans.__("Mind Map"),
     slides: trans.__("Slides"),
-    card: trans.__("Card"),
+    card: trans.__("Cards"),
   };
 };
 
