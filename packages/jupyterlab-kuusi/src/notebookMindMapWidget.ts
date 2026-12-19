@@ -536,13 +536,28 @@ export class NotebookMindMapWidget extends Widget {
         create: () => this._createHistoryToolbar(),
       },
       {
+        // "Map": Layout, Node and Line in one menu, between Desk and Text.
         id: "layout",
-        group: "structure",
-        order: 30,
+        group: "appearance",
+        order: 17,
         create: () =>
           createMindMapLayoutToolbar(
             this.node,
             {
+              extraGroups: (menu, rebuild) => [
+                {
+                  id: "node",
+                  label: this._t.node(),
+                  mount: (host) =>
+                    this._appearanceToolbar!.mountNode(host, menu, rebuild),
+                },
+                {
+                  id: "line",
+                  label: this._t.line(),
+                  mount: (host) =>
+                    this._appearanceToolbar!.mountLine(host, menu, rebuild),
+                },
+              ],
               customization: (() => {
                 const layoutReset = createKeyedReset<MindMapUserSettings>({
                   keys: [
@@ -719,18 +734,6 @@ export class NotebookMindMapWidget extends Widget {
         orderStart: 20,
         orderStep: 2,
       }),
-      {
-        id: "node",
-        group: "appearance",
-        order: 30,
-        create: () => this._appearanceToolbar!.node,
-      },
-      {
-        id: "line",
-        group: "appearance",
-        order: 32,
-        create: () => this._appearanceToolbar!.lineNode,
-      },
     ];
 
     // Keep room for the vertical Aa strip (44 px) plus its gap.

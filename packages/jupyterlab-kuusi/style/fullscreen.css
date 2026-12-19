@@ -42,12 +42,28 @@
   width: 100% !important;
 }
 
+/* In fullscreen the capsule menu starts hidden; the corner "menu" button next
+   to the fullscreen button brings it back (kuusiFullscreen.ts). */
+.is-kuusi-capsule-collapsed {
+  display: none !important;
+}
+
+/* Article, Book and Card hang their capsule below Jupyter's toolbar
+   (top: toolbar height). In fullscreen that toolbar is hidden, which left
+   their capsule 28px lower than Mind Map's and Slides' (top: 0). Same place
+   in every view. */
 .is-kuusi-view-fullscreen .jp-KuusiArticle-header,
 .is-kuusi-view-fullscreen .jp-KuusiBook-header,
-.is-kuusi-view-fullscreen .jp-KuusiCard-header,
-.is-kuusi-view-fullscreen .jp-KuusiNotebookMindMap-header,
-.is-kuusi-view-fullscreen .jp-KuusiSlides-header {
-  display: none !important;
+.is-kuusi-view-fullscreen .jp-KuusiCard-header {
+  top: 0;
+}
+
+.jp-KuusiCornerControl {
+  gap: 6px;
+}
+
+.jp-KuusiCornerControl > button[hidden] {
+  display: none;
 }
 
 /* Shared bottom-right corner control (fullscreen / slides play). */

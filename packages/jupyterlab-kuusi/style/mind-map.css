@@ -213,10 +213,12 @@ button.jp-KuusiNotebookMindMap-format-btn {
 .jp-KuusiNotebookMindMap-history-btn {
   align-items: center;
   display: inline-flex;
-  height: 26px;
+  /* 22px like the other capsule buttons; at 26px the whole capsule came out
+     34px tall against 30px in Article, Book, Card and Slides. */
+  height: 22px;
   justify-content: center;
   min-width: 28px;
-  padding: 4px 6px;
+  padding: 0 6px;
 }
 
 .jp-KuusiNotebookMindMap-history-btn svg {

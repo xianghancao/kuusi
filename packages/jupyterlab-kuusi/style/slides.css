@@ -81,10 +81,12 @@
   display: none !important;
 }
 
-.jp-KuusiMarkdownSlidesDocument.is-kuusi-playing .jp-KuusiSlides-header,
-.jp-KuusiMarkdownSlidesViewer.is-kuusi-playing .jp-KuusiSlides-header,
-.jp-KuusiMarkdownSlidesDocument.is-kuusi-playing .jp-KuusiRenderChrome,
-.jp-KuusiMarkdownSlidesViewer.is-kuusi-playing .jp-KuusiRenderChrome {
+/* While playing, the stage stays clean: of the bottom-right controls only the
+   fullscreen button and the menu button next to it remain (the menu button
+   brings the capsule back for tweaking settings mid-show). The capsule itself
+   starts hidden (kuusiFullscreen.ts). */
+.jp-KuusiMarkdownSlidesDocument.is-kuusi-playing .jp-KuusiRenderChrome > :not(.jp-KuusiNotebookMindMap-status-fullscreen),
+.jp-KuusiMarkdownSlidesViewer.is-kuusi-playing .jp-KuusiRenderChrome > :not(.jp-KuusiNotebookMindMap-status-fullscreen) {
   display: none !important;
 }
 

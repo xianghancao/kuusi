@@ -455,6 +455,9 @@
   "Collapse all": [
     "全部折叠"
   ],
+  "Go to the current heading": [
+    "定位到当前标题"
+  ],
   "Expand": [
     "展开"
   ],
@@ -505,6 +508,12 @@
   ],
   "Exit fullscreen": [
     "退出全屏"
+  ],
+  "Show the menu": [
+    "显示菜单"
+  ],
+  "Hide the menu": [
+    "隐藏菜单"
   ],
   "JupyterLab fullscreen": [
     "JupyterLab 全屏"
@@ -886,6 +895,12 @@
   ],
   "Layout": [
     "布局"
+  ],
+  "Map": [
+    "导图"
+  ],
+  "Slide": [
+    "幻灯片"
   ],
   "Equal width": [
     "等宽"

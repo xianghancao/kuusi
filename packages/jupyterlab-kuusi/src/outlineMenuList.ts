@@ -26,8 +26,8 @@ import {
   type LabIcon,
 } from "@jupyterlab/ui-components";
 
-import { closeKuusiDropdownMenus } from "./formatToolbar";
-import { pinnedIcon, unpinnedIcon } from "./kuusiIcon";
+import { closeKuusiDropdownMenus, repinKuusiDropdownMenu } from "./formatToolbar";
+import { locateIcon, pinnedIcon, unpinnedIcon } from "./kuusiIcon";
 import type { KuusiTranslator } from "./kuusiI18n";
 import {
   OUTLINE_DEPTH_BUTTONS,
@@ -42,7 +42,7 @@ import {
 
 export type OutlineMenuHeading = { title: string; level: number };
 
-const MIN_OUTLINE_MENU_WIDTH = 160;
+const MIN_OUTLINE_MENU_WIDTH = 80;
 const MIN_OUTLINE_MENU_HEIGHT = 120;
 
 /** Top-left close button — the only click on a heading row ever closes the
@@ -63,12 +63,9 @@ const createCloseButton = (t: KuusiTranslator, onClose: () => void): HTMLElement
 };
 
 /** Pointer-drag the menu to anywhere on screen; released with the pointer.
- * `onDragStart` runs when a drag begins (dragging a pinned menu unpins it). */
-const createDragHandle = (
-  menu: HTMLElement,
-  t: KuusiTranslator,
-  onDragStart: () => void,
-): HTMLElement => {
+ * Only while the menu is unpinned — pinned, the handle is hidden and the menu
+ * stays under its button. */
+const createDragHandle = (menu: HTMLElement, t: KuusiTranslator): HTMLElement => {
   const handle = document.createElement("div");
   handle.className = "jp-KuusiOutlineMenu-dragHandle";
   handle.title = t.outlineMenuDragHandle();
@@ -99,8 +96,10 @@ const createDragHandle = (
     startY = event.clientY;
     startLeft = rect.left;
     startTop = rect.top;
+    if (menu.dataset.kuusiFloating !== "true") {
+      return;
+    }
     menu.dataset.kuusiDragged = "true";
-    onDragStart();
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp, { once: true });
   });
@@ -298,7 +297,11 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
     expandAllIcon,
     "jp-KuusiOutlineMenu-iconButton",
     () => {
+      // Everything: unfold every heading AND show every level — with the
+      // default depth (H2) nothing is folded, so unfolding alone changed
+      // nothing visible.
       state.collapsed.clear();
+      state.depthButton = OUTLINE_DEPTH_BUTTONS;
       refresh();
     },
   );
@@ -321,19 +324,20 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
       delete menu.dataset.kuusiFloating;
       onClose();
     }),
-    createDragHandle(menu, t, () => {
-      if (!state.floating) {
-        state.floating = true;
-        syncHeader();
-      }
-    }),
+    createDragHandle(menu, t),
   );
 
   // Fold controls sit right above the heading list, as in Jupyter's own
   // table of contents, rather than up with close / drag.
   const foldRow = document.createElement("div");
   foldRow.className = "jp-KuusiOutlineMenu-foldRow";
-  foldRow.append(expandAll, collapseAll);
+  const locateButton = createIconButton(
+    locateIcon,
+    "jp-KuusiOutlineMenu-iconButton",
+    () => locateCurrent(true),
+  );
+  setButtonLabel(locateButton, t.outlineMenuLocate());
+  foldRow.append(expandAll, collapseAll, locateButton);
 
   const depthButtons: HTMLButtonElement[] = [];
   const filterBar = document.createElement("div");
@@ -383,9 +387,17 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
   const pinButton = createIconButton(pinnedIcon, toggleClass, () => {
     state.floating = !state.floating;
     refresh();
+    if (!state.floating) {
+      // Pinned again: back under the button, at the default size.
+      repinKuusiDropdownMenu(menu);
+    }
   });
 
-  filterBar.append(numberButton, searchButton, pinButton);
+  // The depth buttons fill the first row; the tools wrap onto the next, as
+  // the menu is narrow.
+  const rowBreak = document.createElement("span");
+  rowBreak.className = "jp-KuusiOutlineMenu-break";
+  filterBar.append(rowBreak, numberButton, searchButton, pinButton);
 
   const searchRow = document.createElement("div");
   searchRow.className = "jp-KuusiOutlineMenu-searchRow";
@@ -497,7 +509,7 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
       const heading = headings[index]!;
       const line = document.createElement("div");
       line.className = "jp-KuusiOutlineMenu-row";
-      line.style.paddingLeft = `${(heading.level - top) * 4}ch`;
+      line.style.paddingLeft = `calc(${heading.level - top} * var(--kuusi-outline-indent, 4ch))`;
       line.classList.toggle("is-current", index === row);
 
       const foldable = !searching && hasVisibleChildren(headings, index, maxLevel());
@@ -557,7 +569,11 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
 
   refresh();
 
-  return () => {
+  // Unfold the path down to the cursor's heading and scroll it to the middle.
+  // `reveal` (the locate button) also widens the depth filter and drops a
+  // search, so the heading is certain to be listed; on open it leaves the
+  // reader's own depth alone.
+  function locateCurrent(reveal: boolean): void {
     current = options.currentIndex();
 
     if (current === null) {
@@ -565,7 +581,17 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
       return;
     }
 
-    // Unfold the path down to the cursor's heading, or it would stay hidden.
+    if (reveal) {
+      state.query = "";
+      state.searchOpen = false;
+      searchInput.value = "";
+      const level = headings[current]!.level;
+      if (level > maxLevel()) {
+        state.depthButton = Math.min(level, OUTLINE_DEPTH_BUTTONS);
+      }
+      syncHeader();
+    }
+
     outlineAncestors(headings, current).forEach((ancestor) => {
       state.collapsed.delete(ancestor);
     });
@@ -580,5 +606,7 @@ export const renderOutlineMenuList = <H extends OutlineMenuHeading>(
     const rowRect = target.getBoundingClientRect();
     menu.scrollTop +=
       rowRect.top - menuRect.top - (menu.clientHeight - rowRect.height) / 2;
-  };
+  }
+
+  return () => locateCurrent(false);
 };

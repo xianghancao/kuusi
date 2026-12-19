@@ -14,6 +14,7 @@ import { fillViewBehaviorMenu, type ViewBehaviorApi } from "./viewBehaviorMenu";
 import {
   mountComposedSecondaryMenu,
   mountSecondaryMenu,
+  type ComposedMenuGroup,
 } from "./secondaryMenu";
 
 export type MindMapLayoutCapsuleApi = {
@@ -25,6 +26,9 @@ export type MindMapLayoutCapsuleApi = {
     title: string;
   }>;
   getLayoutState: () => LayoutSpacingState;
+  /** More groups for the same menu, after Layout — Node and Line. Built with
+   * the open menu and its `rebuild`, so they can redraw it. */
+  extraGroups?: (menu: HTMLElement, rebuild: () => void) => ComposedMenuGroup[];
   onDensityChange: (density: LayoutDensity) => void;
   onGapChange: (gaps: { siblingGap?: number; childGap?: number }) => void;
   /** Dot + "reset" for the menu's settings versus the theme defaults. */
@@ -52,7 +56,7 @@ let lastLayoutGroup = "tree";
 
 let lastDeskGroup = "background";
 
-/** Layout: tree direction · density / spacing (on the map itself). */
+/** Map: Layout (tree direction · density / spacing), then Node and Line. */
 export const createMindMapLayoutToolbar = (
   root: HTMLElement,
   api: MindMapLayoutCapsuleApi,
@@ -63,7 +67,7 @@ export const createMindMapLayoutToolbar = (
     dropdownClass: "jp-KuusiLayoutDropdown",
     triggerClass: "jp-KuusiLayoutDropdown-trigger",
     ariaLabel: t.nodeLayoutSpacing(),
-    triggerLabel: t.layout(),
+    triggerLabel: t.mindMapMenu(),
     menuClassName: CAPSULE_MENU_SECONDARY,
     isCustomized: api.customization?.isCustomized,
     connectSync: api.customization?.connect,
@@ -94,6 +98,7 @@ export const createMindMapLayoutToolbar = (
         groups: [
           {
             id: "tree",
+            label: t.layout(),
             mount: (host) =>
               mountSecondaryMenu(host, {
                 ariaLabel: t.tree(),
@@ -127,6 +132,7 @@ export const createMindMapLayoutToolbar = (
                 rebuild,
               ),
           },
+          ...(api.extraGroups ? api.extraGroups(menu, rebuild) : []),
         ],
       });
     },

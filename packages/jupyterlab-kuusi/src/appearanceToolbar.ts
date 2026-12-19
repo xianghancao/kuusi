@@ -20,7 +20,6 @@ import { APPEARANCE_COLOR_SWATCHES } from "./colorPicker";
 import type { KuusiTranslator } from "./kuusiI18n";
 import type { PanelWidget } from "./panelWidgets";
 import { renderPanelWidgets } from "./panelWidgets";
-import { CAPSULE_MENU_SECONDARY, createCapsuleDropdown } from "./capsuleDropdown";
 import {
   mountSecondaryMenu,
   type SecondaryMenuController,
@@ -1391,17 +1390,22 @@ export const fillNodeAppearanceMenu = (
 };
 
 export type AppearanceToolbarHandle = {
-  /** The Node capsule. */
-  node: HTMLElement;
-  /** The Line (connector) capsule. */
-  lineNode: HTMLElement;
-  /** Remount Node / Line shells (e.g. after notebook is ready). */
+  /**
+   * Mount the Node appearance menu into `host`, a group of the Map menu.
+   * `menu` is the open Map dropdown itself and `rebuild` redraws it, so a
+   * selection change can refresh what is showing.
+   */
+  mountNode: (host: HTMLElement, menu: HTMLElement, rebuild: () => void) => void;
+  /** Mount the Line (connector) appearance menu into `host`. */
+  mountLine: (host: HTMLElement, menu: HTMLElement, rebuild: () => void) => void;
+  /** Redraw the Map menu if it is open (e.g. after the notebook is ready). */
   refresh: () => void;
   /** Sync selection-dependent Node → Fill UI without remounting shells. */
   syncSelection: () => void;
 };
 
-/** Two capsules: "Node" (card appearance) and "Line" (connector lines). */
+/** Node (card appearance) and Line (connector) menus, mounted as groups of the
+ * Map capsule menu (mindMapLayoutCapsule.ts). */
 export const createAppearanceToolbar = (
   root: HTMLElement,
   getSettings: () => AppearanceSettings,
@@ -1410,56 +1414,32 @@ export const createAppearanceToolbar = (
   nodeWidth: NodeWidthMenuApi,
   t: KuusiTranslator,
 ): AppearanceToolbarHandle => {
-  const openMenus = new Map<
-    string,
-    { menu: HTMLElement; rebuild: () => void }
-  >();
-
-  const createCapsule = (
-    id: "node" | "line",
-    label: string,
-    fill: (menu: HTMLElement, rebuild: () => void) => void,
-  ): HTMLElement =>
-    createCapsuleDropdown(root, {
-      toolbarClass: `jp-KuusiNotebookMindMap-appearance-toolbar jp-KuusiNotebookMindMap-appearance-toolbar--${id}`,
-      dropdownClass: "jp-KuusiAppearanceDropdown",
-      triggerClass: "jp-KuusiAppearanceDropdown-btn",
-      ariaLabel: id === "node" ? t.nodeAppearance() : t.connectorLineAppearance(),
-      triggerLabel: label,
-      menuClassName: `${CAPSULE_MENU_SECONDARY} jp-KuusiAppearanceDropdown-menu`,
-      fillMenu: (menu, rebuild) => {
-        openMenus.set(id, { menu, rebuild });
-        fill(menu, rebuild);
-      },
-    });
-
-  const nodeCapsule = createCapsule("node", t.node(), (menu, rebuild) => {
-    fillNodeAppearanceMenu(
-      root,
-      menu,
-      getSettings,
-      onChange,
-      nodeFill,
-      nodeWidth,
-      rebuild,
-      t,
-    );
-  });
-  const lineCapsule = createCapsule("line", t.line(), (menu, rebuild) => {
-    fillLineAppearanceMenu(root, menu, getSettings, onChange, rebuild, t);
-  });
+  let open: { menu: HTMLElement; rebuild: () => void } | null = null;
 
   const rebuildIfOpen = (): void => {
-    openMenus.forEach(({ menu, rebuild }) => {
-      if (menu.classList.contains("is-open")) {
-        rebuild();
-      }
-    });
+    if (open?.menu.classList.contains("is-open")) {
+      open.rebuild();
+    }
   };
 
   return {
-    node: nodeCapsule,
-    lineNode: lineCapsule,
+    mountNode: (host, menu, rebuild) => {
+      open = { menu, rebuild };
+      fillNodeAppearanceMenu(
+        root,
+        host,
+        getSettings,
+        onChange,
+        nodeFill,
+        nodeWidth,
+        rebuild,
+        t,
+      );
+    },
+    mountLine: (host, menu, rebuild) => {
+      open = { menu, rebuild };
+      fillLineAppearanceMenu(root, host, getSettings, onChange, rebuild, t);
+    },
     refresh: rebuildIfOpen,
     syncSelection: rebuildIfOpen,
   };

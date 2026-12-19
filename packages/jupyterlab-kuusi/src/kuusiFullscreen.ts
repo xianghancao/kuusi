@@ -1,6 +1,10 @@
 import { MessageLoop } from "@lumino/messaging";
 import { Widget } from "@lumino/widgets";
-import { collapseIcon, expandIcon } from "@jupyterlab/ui-components";
+import {
+  capsuleToggleIcon,
+  fullscreenEnterIcon,
+  fullscreenExitIcon,
+} from "./kuusiIcon";
 
 import type { KuusiTranslator } from "./kuusiI18n";
 
@@ -35,6 +39,15 @@ export const findKuusiDocumentWidget = (
 
   return null;
 };
+
+/** Every view's capsule header (the Theme / Desk / … menus). */
+const CAPSULE_HEADER_SELECTOR = [
+  ".jp-KuusiArticle-header",
+  ".jp-KuusiBook-header",
+  ".jp-KuusiCard-header",
+  ".jp-KuusiNotebookMindMap-header",
+  ".jp-KuusiSlides-header",
+].join(", ");
 
 /** Applied to the document itself while it fills the screen. */
 const VIEW_FULLSCREEN_CLASS = "jp-KuusiViewFullscreen";
@@ -86,6 +99,14 @@ export class KuusiDocumentFullscreen {
 
   private _hiddenChrome: Widget[] = [];
 
+  /** Fullscreen only: shows / hides the view's capsule menu. It starts hidden
+   * (a clean stage) every time the view goes fullscreen. */
+  private _capsuleButton: HTMLButtonElement | null = null;
+
+  private _capsuleShown = false;
+
+  private _wasActive = false;
+
   constructor(private _options: KuusiDocumentFullscreenOptions) {}
 
   createButtons(cornerAction: KuusiCornerAction = "fullscreen"): HTMLElement {
@@ -94,6 +115,22 @@ export class KuusiDocumentFullscreen {
     const wrapper = document.createElement("div");
     wrapper.className =
       "jp-KuusiCornerControl jp-KuusiNotebookMindMap-status-fullscreen";
+
+    // To the left of the fullscreen button; only there while fullscreen.
+    const capsuleButton = document.createElement("button");
+    capsuleButton.type = "button";
+    capsuleButton.hidden = true;
+    capsuleButton.className =
+      "jp-KuusiCornerBtn jp-KuusiNotebookMindMap-status-fullscreen-btn jp-KuusiCornerBtn-capsule";
+    capsuleToggleIcon.render(capsuleButton);
+    capsuleButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this._capsuleShown = !this._capsuleShown;
+      this._syncCapsule(this._isKuusiFullscreen());
+    });
+    this._capsuleButton = capsuleButton;
+    wrapper.append(capsuleButton);
 
     if (cornerAction === "play") {
       const playButton = document.createElement("button");
@@ -136,9 +173,43 @@ export class KuusiDocumentFullscreen {
     return wrapper;
   }
 
+  /** The view's capsule header, wherever this view keeps it. */
+  private _capsuleHeader(): HTMLElement | null {
+    return (
+      this._options
+        .getDocumentWidget()
+        ?.node.querySelector<HTMLElement>(CAPSULE_HEADER_SELECTOR) ?? null
+    );
+  }
+
+  private _syncCapsule(active: boolean): void {
+    if (active && !this._wasActive) {
+      this._capsuleShown = false;
+    }
+    this._wasActive = active;
+
+    this._capsuleHeader()?.classList.toggle(
+      "is-kuusi-capsule-collapsed",
+      active && !this._capsuleShown,
+    );
+
+    const button = this._capsuleButton;
+    if (button) {
+      const t = this._options.t;
+      const label = this._capsuleShown
+        ? t.hideFullscreenMenu()
+        : t.showFullscreenMenu();
+      button.hidden = !active;
+      button.title = label;
+      button.setAttribute("aria-label", label);
+      button.classList.toggle("is-active", this._capsuleShown);
+    }
+  }
+
   syncButtons(): void {
     const t = this._options.t;
     const kuusiActive = this._isKuusiFullscreen();
+    this._syncCapsule(kuusiActive);
 
     this._syncPresentationClass(kuusiActive);
 
@@ -151,7 +222,9 @@ export class KuusiDocumentFullscreen {
         this._kuusiButton.replaceChildren();
         // Same mark as every other view's fullscreen button; only the label
         // says this one starts the slideshow.
-        (kuusiActive ? collapseIcon : expandIcon).render(this._kuusiButton);
+        (kuusiActive ? fullscreenExitIcon : fullscreenEnterIcon).render(
+          this._kuusiButton,
+        );
       }
 
       this._emitActiveChange(kuusiActive);
@@ -164,7 +237,9 @@ export class KuusiDocumentFullscreen {
       this._kuusiButton.setAttribute("aria-label", label);
       this._kuusiButton.classList.toggle("is-active", kuusiActive);
       this._kuusiButton.replaceChildren();
-      (kuusiActive ? collapseIcon : expandIcon).render(this._kuusiButton);
+      (kuusiActive ? fullscreenExitIcon : fullscreenEnterIcon).render(
+          this._kuusiButton,
+        );
     }
 
     this._emitActiveChange(kuusiActive);
@@ -183,6 +258,7 @@ export class KuusiDocumentFullscreen {
     this._syncPresentationClass(false);
     this._emitActiveChange(false);
     this._kuusiButton = null;
+    this._capsuleButton = null;
   }
 
   private _emitActiveChange(active: boolean): void {

@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-12-18\n"
-"PO-Revision-Date: 2026-12-18\n"
+"POT-Creation-Date: 2026-12-19\n"
+"PO-Revision-Date: 2026-12-19\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -463,6 +463,9 @@ msgstr "全部展开"
 msgid "Collapse all"
 msgstr "全部折叠"
 
+msgid "Go to the current heading"
+msgstr "定位到当前标题"
+
 msgid "Expand"
 msgstr "展开"
 
@@ -513,6 +516,12 @@ msgstr "进入全屏"
 
 msgid "Exit fullscreen"
 msgstr "退出全屏"
+
+msgid "Show the menu"
+msgstr "显示菜单"
+
+msgid "Hide the menu"
+msgstr "隐藏菜单"
 
 msgid "JupyterLab fullscreen"
 msgstr "JupyterLab 全屏"
@@ -894,6 +903,12 @@ msgstr "PyPI 最新版"
 
 msgid "Layout"
 msgstr "布局"
+
+msgid "Map"
+msgstr "导图"
+
+msgid "Slide"
+msgstr "幻灯片"
 
 msgid "Equal width"
 msgstr "等宽"

@@ -69,6 +69,12 @@ export class CellsPanel extends Panel {
 
   private _pendingDelete = false;
 
+  /** The Markdown this view last wrote to (or read from) the file. The file's
+   * change signal for our own write must not trigger a reload: a reload built
+   * from that text drops whatever was typed after it was written, and
+   * replaces the cell's editor, so the next keystrokes go nowhere. */
+  private _lastSynced: string | null = null;
+
   constructor(
     private readonly _context: DocumentRegistry.IContext<TextModel>,
     rendermime: IRenderMimeRegistry,
@@ -196,12 +202,17 @@ export class CellsPanel extends Panel {
 
     const markdown = cellsNotebookToMarkdown(this._model);
     if (markdown !== this._context.model.sharedModel.getSource()) {
+      this._lastSynced = markdown;
       this._context.model.sharedModel.setSource(markdown);
     }
   }
 
   private _onTextChanged(): void {
     if (this.isDisposed) {
+      return;
+    }
+    // Echo of our own push (see `_lastSynced`).
+    if (this._context.model.sharedModel.getSource() === this._lastSynced) {
       return;
     }
     if (!this.isVisible) {
@@ -225,9 +236,15 @@ export class CellsPanel extends Panel {
     const markdown = this._context.model.sharedModel.getSource();
 
     // Echo of our own push: reloading would only reset selection and flicker.
-    if (cellsNotebookToMarkdown(this._model) === markdown) {
+    // Compared with what we wrote, not with the cells now — the cells may
+    // already hold keystrokes typed since.
+    if (
+      markdown === this._lastSynced ||
+      cellsNotebookToMarkdown(this._model) === markdown
+    ) {
       return;
     }
+    this._lastSynced = markdown;
 
     this._syncingFromText = true;
     try {

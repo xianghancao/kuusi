@@ -117,7 +117,6 @@ const mountSlidesHeader = (
       ...createTypographyCapsuleItems(host, typography, t),
     ],
   });
-  const header = capsule.header;
 
   const playFitRo =
     typeof ResizeObserver !== "undefined"
@@ -149,7 +148,6 @@ const mountSlidesHeader = (
     onLayout: () => syncSlidesPlayFit(host),
     onActiveChange: (playing) => {
       host.classList.toggle("is-kuusi-playing", playing);
-      header.hidden = playing;
       requestAnimationFrame(() => {
         requestAnimationFrame(() => syncSlidesPlayFit(host));
       });

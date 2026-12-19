@@ -206,6 +206,12 @@ const clearKuusiDropdownMenuPosition = (menu: HTMLElement): void => {
  * has taken control of where it sits, a resize or reflow should not snap it
  * back under its trigger. Clearing the menu's position on close resets this.
  */
+/** Put a moved or resized menu back under its trigger (the Outline's pin). */
+export const repinKuusiDropdownMenu = (menu: HTMLElement): void => {
+  clearKuusiDropdownMenuPosition(menu);
+  positionKuusiDropdownMenu(menu, kuusiMenuRoots.get(menu) ?? menu);
+};
+
 export const positionKuusiDropdownMenu = (
   menu: HTMLElement,
   root: HTMLElement,
@@ -274,13 +280,23 @@ export const positionKuusiDropdownMenu = (
   menu.style.bottom = "";
   void menu.offsetWidth;
 
+  // Outline menus hang from the toolbar's bottom edge, not from their button,
+  // so they never cover the toolbar, and are 3/4 as tall as other menus.
+  const isOutlineMenu =
+    menu.classList.contains("jp-KuusiArticleTocMenu") ||
+    menu.classList.contains("jp-KuusiEditorOutline-menu");
+  const outlineToolbar = isOutlineMenu
+    ? (trigger.closest(".jp-Toolbar") as HTMLElement | null)
+    : null;
+
   if (menu.classList.contains("jp-KuusiFormatDropdown-menu--fixed")) {
     // Tall menus scroll inside the panel instead of running off-screen.
     const available =
       Math.min(rootRect.bottom, window.innerHeight) -
       Math.max(rootRect.top, 0) -
       pad * 2;
-    menu.style.maxHeight = `${Math.max(160, Math.floor(available))}px`;
+    const fit = Math.max(160, Math.floor(available));
+    menu.style.maxHeight = `${isOutlineMenu ? Math.floor(fit * 0.75) : fit}px`;
     menu.style.overflowY = "auto";
   }
 
@@ -296,16 +312,19 @@ export const positionKuusiDropdownMenu = (
     );
     leftPx = Math.min(Math.max(leftPx, minLeft), Math.max(minLeft, maxLeft));
 
+    const belowEdge = outlineToolbar
+      ? outlineToolbar.getBoundingClientRect().bottom
+      : triggerRect.bottom + 6;
     const spaceBelow = Math.min(
       rootRect.bottom,
       window.innerHeight,
-    ) - triggerRect.bottom - pad;
+    ) - belowEdge - pad;
     const spaceAbove = triggerRect.top - Math.max(rootRect.top, 0) - pad;
     const openAbove =
       menuRect.height > spaceBelow + 1 && spaceAbove > spaceBelow;
     let topPx = openAbove
       ? triggerRect.top - menuRect.height - 6
-      : triggerRect.bottom + 6;
+      : belowEdge;
     topPx = Math.min(
       Math.max(pad, topPx),
       Math.max(pad, window.innerHeight - pad - menuRect.height),

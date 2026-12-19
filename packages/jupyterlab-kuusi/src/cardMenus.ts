@@ -40,74 +40,82 @@ export const createCardTypographyModel = (
   lineHeightRange: { min: 0.9, max: 2.4, step: 0.05 },
 });
 
-/** Deck capsule: which heading level is a card's front, plus deck order. */
-export const createCardDeckToolbar = (
-  root: HTMLElement,
+/** Deck section of the Card menu: which heading level is a card's front,
+ * plus deck order. */
+const fillCardDeckSection = (
+  panel: HTMLElement,
   manager: CardSettingsManager,
   t: KuusiTranslator,
-): HTMLElement =>
-  createCapsuleDropdown(root, {
-    connectSync: (listener) => manager.changed.connect(listener),
-    toolbarClass: "jp-KuusiCard-deck-toolbar",
-    dropdownClass: "jp-KuusiCardDeckDropdown",
-    triggerClass: "jp-KuusiCardDeckDropdown-trigger",
-    ariaLabel: t.cardDeck(),
-    triggerLabel: t.cardDeck(),
-    menuClassName: CAPSULE_MENU_SECONDARY,
-    fillMenu: (menu) => {
-      const settings: CardSettings = manager.settings;
-      renderPanelWidgets(menu, [
-        {
-          kind: "choice",
-          sectionLabel: t.cardFrontHeadingLevel(),
-          value: String(settings.frontHeadingLevel),
-          options: [
-            { value: "2", label: t.cardHeadingH2(), title: t.cardHeadingH2Title() },
-            { value: "3", label: t.cardHeadingH3(), title: t.cardHeadingH3Title() },
-            { value: "4", label: t.cardHeadingH4(), title: t.cardHeadingH4Title() },
-          ],
-          onChange: (value) => {
-            void manager.update({
-              frontHeadingLevel: Number(value) as CardHeadingLevel,
-            });
-          },
-        },
-        {
-          kind: "choice",
-          sectionLabel: t.cardOrder(),
-          value: settings.order,
-          options: [
-            {
-              value: "sequential",
-              label: t.cardOrderSequential(),
-              title: t.cardOrderSequentialTitle(),
-            },
-            {
-              value: "shuffle",
-              label: t.cardOrderShuffle(),
-              title: t.cardOrderShuffleTitle(),
-            },
-            {
-              value: "priority",
-              label: t.cardOrderPriority(),
-              title: t.cardOrderPriorityTitle(),
-            },
-          ],
-          onChange: (value) => {
-            void manager.update({ order: value as CardOrder });
-          },
-        },
-      ]);
+): void => {
+  const settings: CardSettings = manager.settings;
+  renderPanelWidgets(panel, [
+    {
+      kind: "choice",
+      sectionLabel: t.cardFrontHeadingLevel(),
+      value: String(settings.frontHeadingLevel),
+      options: [
+        { value: "2", label: t.cardHeadingH2(), title: t.cardHeadingH2Title() },
+        { value: "3", label: t.cardHeadingH3(), title: t.cardHeadingH3Title() },
+        { value: "4", label: t.cardHeadingH4(), title: t.cardHeadingH4Title() },
+      ],
+      onChange: (value) => {
+        void manager.update({
+          frontHeadingLevel: Number(value) as CardHeadingLevel,
+        });
+      },
     },
-  });
+    {
+      kind: "choice",
+      sectionLabel: t.cardOrder(),
+      value: settings.order,
+      options: [
+        {
+          value: "sequential",
+          label: t.cardOrderSequential(),
+          title: t.cardOrderSequentialTitle(),
+        },
+        {
+          value: "shuffle",
+          label: t.cardOrderShuffle(),
+          title: t.cardOrderShuffleTitle(),
+        },
+        {
+          value: "priority",
+          label: t.cardOrderPriority(),
+          title: t.cardOrderPriorityTitle(),
+        },
+      ],
+      onChange: (value) => {
+        void manager.update({ order: value as CardOrder });
+      },
+    },
+  ]);
+};
 
-type CardAppearanceSection = "background" | "shape" | "flip" | "stats" | "dualColumn";
+type CardAppearanceSection =
+  | "background"
+  | "deck"
+  | "shape"
+  | "flip"
+  | "stats"
+  | "dualColumn";
 
-let lastCardAppearanceSection: CardAppearanceSection = "background";
+/** The two capsule menus made from what used to be "Appearance": Desk holds
+ * the desk's background; Card holds the deck, the card itself, flip, stats
+ * and the dual column. */
+export type CardMenuKind = "desk" | "card";
 
-const CARD_APPEARANCE_KEYS = [
+const lastCardSection: Record<CardMenuKind, CardAppearanceSection> = {
+  desk: "background",
+  card: "deck",
+};
+
+const CARD_DESK_KEYS = [
   "background",
   "backgroundColor",
+] as const satisfies ReadonlyArray<keyof CardSettings>;
+
+const CARD_APPEARANCE_KEYS = [
   "cardBorderColor",
   "cardBorderWidth",
   "cardRadius",
@@ -152,17 +160,19 @@ const getCardBackgrounds = (
   { value: "mist", label: t.pageMist(), title: t.pageMistTitle() },
 ];
 
-/** Appearance capsule: desk background, the card's own border/shadow/
- * radius/width, which bits of UI show, and the flip effect. Separate from
- * the shared Text/Paragraph/Elements typography capsule, which only governs
- * the back face's content. */
+/** Desk and Card capsules (see `CardMenuKind`). Separate from the shared
+ * Text / Paragraph / Elements typography capsules, which only govern the
+ * back face's content. */
 export const createCardAppearanceToolbar = (
   root: HTMLElement,
   manager: CardSettingsManager,
   t: KuusiTranslator,
+  kind: CardMenuKind = "card",
 ): HTMLElement => {
+  const isDesk = kind === "desk";
+  const triggerLabel = isDesk ? t.desk() : t.cardMenu();
   const reset = createKeyedReset<CardSettings>({
-    keys: CARD_APPEARANCE_KEYS,
+    keys: isDesk ? CARD_DESK_KEYS : CARD_APPEARANCE_KEYS,
     getSettings: () => manager.settings,
     baseline: () => ({ ...DEFAULT_CARD_SETTINGS }),
     update: (partial) => manager.update(partial),
@@ -182,28 +192,35 @@ export const createCardAppearanceToolbar = (
         },
       });
     },
-    toolbarClass: "jp-KuusiCard-appearance-toolbar",
+    toolbarClass: `jp-KuusiCard-${kind}-toolbar jp-KuusiCard-appearance-toolbar`,
     dropdownClass: "jp-KuusiCardAppearanceDropdown",
     triggerClass: "jp-KuusiCardAppearanceDropdown-trigger",
-    ariaLabel: t.cardAppearance(),
-    triggerLabel: t.cardAppearance(),
+    ariaLabel: triggerLabel,
+    triggerLabel,
     menuClassName: CAPSULE_MENU_SECONDARY,
     fillMenu: (menu, rebuild) => {
       const settings = manager.settings;
       mountSecondaryMenu<CardAppearanceSection>(menu, {
-        ariaLabel: t.cardAppearance(),
-        sections: [
-          { id: "background", label: t.background() },
-          { id: "shape", label: t.cardShapeSection() },
-          { id: "flip", label: t.cardFlipSection() },
-          { id: "stats", label: t.cardStatsSection() },
-          { id: "dualColumn", label: t.cardDualColumnSection() },
-        ],
-        getActive: () => lastCardAppearanceSection,
+        ariaLabel: triggerLabel,
+        sections: isDesk
+          ? [{ id: "background", label: t.background() }]
+          : [
+              { id: "deck", label: t.cardDeck() },
+              { id: "shape", label: t.cardShapeSection() },
+              { id: "flip", label: t.cardFlipSection() },
+              { id: "stats", label: t.cardStatsSection() },
+              { id: "dualColumn", label: t.cardDualColumnSection() },
+            ],
+        getActive: () => lastCardSection[kind],
         setActive: (id) => {
-          lastCardAppearanceSection = id;
+          lastCardSection[kind] = id;
         },
         fillSection: (id, panel) => {
+          if (id === "deck") {
+            fillCardDeckSection(panel, manager, t);
+            return;
+          }
+
           if (id === "background") {
             renderPanelWidgets(panel, [
               {

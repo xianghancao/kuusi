@@ -649,7 +649,7 @@ export const createSlidesPageToolbar = (
     dropdownClass: "jp-KuusiSlidesPageDropdown",
     triggerClass: "jp-KuusiSlidesPageDropdown-trigger",
     ariaLabel: t.pageSetup(),
-    triggerLabel: t.page(),
+    triggerLabel: t.slideMenu(),
     menuClassName: `${CAPSULE_MENU_SECONDARY} jp-KuusiSecondaryMenu-host--tall`,
     fillMenu: (menu, rebuild) => {
       const settings = manager.settings;

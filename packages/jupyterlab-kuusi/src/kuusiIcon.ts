@@ -204,6 +204,31 @@ export const cellsIcon = new LabIcon({
   svgstr: CELLS_ICON_SVG,
 });
 
+/** Fullscreen, in the square-corners style: four brackets pointing outward to
+ * enter, inward to leave. One mark for every view's corner button. */
+export const fullscreenEnterIcon = new LabIcon({
+  name: "jupyterlab-kuusi:fullscreen-enter",
+  svgstr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none"><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>`,
+});
+
+export const fullscreenExitIcon = new LabIcon({
+  name: "jupyterlab-kuusi:fullscreen-exit",
+  svgstr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none"><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M2.5 6H6V2.5M10 2.5V6h3.5M13.5 10H10v3.5M6 13.5V10H2.5"/></svg>`,
+});
+
+/** A window with its menu bar on top — show / hide the capsule menu while
+ * the view is fullscreen. */
+export const capsuleToggleIcon = new LabIcon({
+  name: "jupyterlab-kuusi:capsule-toggle",
+  svgstr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="2" stroke="currentColor" stroke-width="1.4"/><rect x="4.2" y="5.2" width="5.2" height="2" rx="1" fill="currentColor"/></svg>`,
+});
+
+/** Crosshair — "locate the current heading" in the Outline menu. */
+export const locateIcon = new LabIcon({
+  name: "jupyterlab-kuusi:locate",
+  svgstr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3.4" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="1" fill="currentColor"/><path stroke="currentColor" stroke-width="1.4" stroke-linecap="round" d="M8 1.2v2.2M8 12.6v2.2M1.2 8h2.2M12.6 8h2.2"/></svg>`,
+});
+
 /** Push-pin (thumbtack): upright = pinned under its button, tilted = unpinned
  * and free to float. Outline menu. */
 const PIN_PATH =
