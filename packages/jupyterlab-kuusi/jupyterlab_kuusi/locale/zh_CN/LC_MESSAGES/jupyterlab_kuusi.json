@@ -2654,8 +2654,8 @@
   "Kuusi AI Agent (experimental)": [
     "Kuusi AI Agent（实验功能）"
   ],
-  "Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block.": [
-    "在启动器和命令面板中显示 Kuusi AI Agent。通过 ACP 与 Claude、Cursor、Gemini 或 Codex 对话，并按块将回复插入文档。"
+  "Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Antigravity, or Codex via ACP and insert replies block-by-block.": [
+    "在启动器和命令面板中显示 Kuusi AI Agent。通过 ACP 与 Claude、Cursor、Antigravity 或 Codex 对话，并按块将回复插入文档。"
   ],
   "Agent & session": [
     "代理与会话"

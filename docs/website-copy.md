@@ -75,7 +75,7 @@ notebook cell or Markdown file with one click — the agent is editing alongside
 you, not holding a transcript you have to copy out of.
 
 ### Key points
-- **Bring your own backend.** Talk to **Claude, Cursor, Gemini, or Codex** through
+- **Bring your own backend.** Talk to **Claude, Cursor, Antigravity, or Codex** through
   the Agent Client Protocol (ACP) — pick whichever agent you already use.
 - **Insert, don't copy-paste.** A reply's Markdown blocks insert directly into
   the document you last had focused — a notebook cell or a Markdown editor —

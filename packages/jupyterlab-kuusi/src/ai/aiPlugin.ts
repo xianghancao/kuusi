@@ -150,7 +150,7 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
     const guideBtn: ToolbarButton = new ToolbarButton({
       icon: infoIcon,
       label: "Guide",
-      tooltip: "How to install Claude, Cursor, Gemini, Codex, GitHub Copilot, or OpenCode for Kuusi AI",
+      tooltip: "How to install Claude, Cursor, Antigravity, Codex, GitHub Copilot, or OpenCode for Kuusi AI",
       onClick: () => {
         void commands.execute(AGENT_GUIDE_COMMAND);
         resetButtonChrome(guideBtn);
@@ -200,7 +200,7 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
 const aiPlugin: JupyterFrontEndPlugin<void> = {
   id: "jupyterlab-kuusi:ai",
   description:
-    "Kuusi AI Agent — talk to Claude, Cursor, Gemini, Codex, GitHub Copilot, or OpenCode (via ACP), insert replies block-by-block, saved as .agent (experimental).",
+    "Kuusi AI Agent — talk to Claude, Cursor, Antigravity, Codex, GitHub Copilot, or OpenCode (via ACP), insert replies block-by-block, saved as .agent (experimental).",
   autoStart: true,
   requires: [INotebookTracker, IDocumentManager, IRenderMimeRegistry],
   optional: [IEditorTracker, ILauncher, ICommandPalette, IDefaultFileBrowser],
@@ -261,7 +261,7 @@ const aiPlugin: JupyterFrontEndPlugin<void> = {
 
     app.commands.addCommand(AGENT_GUIDE_COMMAND, {
       label: "Add an agent (Kuusi AI)",
-      caption: "How to install Claude, Cursor, Gemini, Codex, GitHub Copilot, or OpenCode for Kuusi AI",
+      caption: "How to install Claude, Cursor, Antigravity, Codex, GitHub Copilot, or OpenCode for Kuusi AI",
       icon: aiChatIcon,
       isEnabled: () => getAiChatEnabled(),
       execute: (args) => {

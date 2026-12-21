@@ -164,7 +164,7 @@ def set_session_id(working_dir: str | os.PathLike, session_id: str) -> None:
 
 
 def set_agent_id(working_dir: str | os.PathLike, agent_id: str) -> None:
-    """Record which ACP backend (claude/cursor/gemini/codex) this chat last used,
+    """Record which ACP backend (claude/cursor/antigravity/codex) this chat last used,
     so a later open of the same `.agent` can default back to it instead of the
     globally configured backend."""
     wd = Path(working_dir)

@@ -883,7 +883,7 @@ export const ZH_CN: Record<string, string> = {
   "Reload notebook views when the .ipynb file changes on disk.": "笔记本文件在磁盘上变化时重新加载笔记本视图。",
   "Reload Markdown views when the .md file changes on disk.": "Markdown 文件在磁盘上变化时重新加载 Markdown 视图。",
   "Kuusi AI Agent (experimental)": "Kuusi AI Agent（实验功能）",
-  "Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block.": "在启动器和命令面板中显示 Kuusi AI Agent。通过 ACP 与 Claude、Cursor、Gemini 或 Codex 对话，并按块将回复插入文档。",
+  "Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Antigravity, or Codex via ACP and insert replies block-by-block.": "在启动器和命令面板中显示 Kuusi AI Agent。通过 ACP 与 Claude、Cursor、Antigravity 或 Codex 对话，并按块将回复插入文档。",
   "Agent & session": "代理与会话",
   "Activity & history": "活动与历史记录",
   "Insert button": "插入按钮",

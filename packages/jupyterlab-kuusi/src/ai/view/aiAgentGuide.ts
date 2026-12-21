@@ -159,49 +159,50 @@ const SECTIONS: GuideSection[] = [
     ],
   },
   {
-    id: "gemini",
-    title: "Gemini",
-    binary: "gemini",
-    summary: "Gemini CLI in ACP mode (`gemini --acp`)",
+    id: "antigravity",
+    title: "Antigravity",
+    binary: "agy",
+    summary: "Google Antigravity CLI in ACP mode (`agy acp`)",
     authNote:
-      "Billing: Google login, or GEMINI_API_KEY / GOOGLE_AI_API_KEY. Kuusi stores no key. Per Google, Gemini CLI was replaced by Antigravity CLI (June 2026) for free-tier and Google One accounts — check the docs for your account.",
-    docsUrl: "https://geminicli.com/docs/cli/acp-mode/",
-    docsLabel: "Gemini ACP mode",
+      "Billing: Google login or a Gemini API key. Kuusi stores no key. Antigravity CLI replaced Gemini CLI, which Google no longer lets personal accounts use. Google Cloud / Enterprise accounts: see Google's authentication docs.",
+    docsUrl: "https://antigravity.google/docs/ide/extensions/acp/",
+    docsLabel: "Antigravity ACP",
     steps: [
       {
-        title: "Install Gemini CLI",
-        body: "Needs Node 20+ for npm. Pick a method (as in the Gemini CLI docs; they list no update command for MacPorts). This CLI already has an ACP mode (`gemini --acp`) — no separate adapter to install:",
+        title: "Install Antigravity CLI",
+        body: "Pick the method for your system (as in the Antigravity download page). The CLI already includes an ACP server (`agy acp`) — no separate adapter to install. `agy` is a standalone binary, not an npm package:",
         tabs: [
           {
-            label: "npm",
-            install: "npm install -g @google/gemini-cli",
-            update: "npm install -g @google/gemini-cli@latest",
+            label: "macOS/Linux",
+            install: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
             platform: "other",
           },
           {
-            label: "Homebrew",
-            install: "brew install gemini-cli",
-            update: "brew upgrade gemini-cli",
+            label: "Windows PowerShell",
+            install: "irm https://antigravity.google/cli/install.ps1 | iex",
+            platform: "windows",
           },
           {
-            label: "MacPorts",
-            install: "sudo port install gemini-cli",
+            label: "Windows CMD",
+            install:
+              "curl -fsSL https://antigravity.google/cli/install.cmd -o install.cmd && install.cmd && del install.cmd",
+            platform: "windows",
           },
         ],
         link: {
-          href: "https://geminicli.com/docs/get-started/installation/",
-          label: "Gemini CLI installation",
+          href: "https://antigravity.google/download",
+          label: "Antigravity download",
         },
       },
       {
         title: "Sign in",
-        body: "Run `gemini` and choose “Sign in with Google”, or set GEMINI_API_KEY on the Jupyter server:",
-        command: "gemini",
+        body: "Run `agy` once and sign in with your Google account (or use a Gemini API key). `agy acp` shares the same saved credentials:",
+        command: "agy",
       },
       {
         title: "Confirm PATH",
         body: "From the same environment as JupyterLab:",
-        command: "which gemini",
+        command: "which agy",
       },
     ],
   },
@@ -616,7 +617,7 @@ export const fillAgentGuide = (
       body: "Install CLIs into the PATH that runs `jupyter lab` (conda env `bin`, Homebrew, etc.). A missing binary usually means Jupyter cannot see it.",
     },
     {
-      title: "Node.js 20+ (Claude, Gemini, Codex)",
+      title: "Node.js 20+ (Claude, Codex)",
       body: "Those agents ship as npm packages — Cursor’s CLI does not need Node. Skip ahead if `node -v` already reports 20 or newer.",
       commands: [
         { label: "Install:", command: nodeInstallCommand },
@@ -784,7 +785,7 @@ export const openAgentGuide = (
   widget.id = GUIDE_ID;
   widget.title.label = "Add an agent";
   widget.title.caption =
-    "Install Claude, Cursor, Gemini, Codex, GitHub Copilot, or OpenCode for Kuusi AI";
+    "Install Claude, Cursor, Antigravity, Codex, GitHub Copilot, or OpenCode for Kuusi AI";
   widget.title.icon = aiChatIcon;
   widget.title.closable = true;
 

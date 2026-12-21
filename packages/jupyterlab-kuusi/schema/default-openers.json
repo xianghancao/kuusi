@@ -82,18 +82,18 @@
     },
     "enableAiChat": {
       "title": "Kuusi AI Agent (experimental)",
-      "description": "Show Kuusi AI Agent in the Launcher and command palette. Off by default (experimental): talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block.",
+      "description": "Show Kuusi AI Agent in the Launcher and command palette. Off by default (experimental): talk to Claude, Cursor, Antigravity, or Codex via ACP and insert replies block-by-block.",
       "type": "boolean",
       "default": false
     },
     "aiAgent": {
       "title": "Kuusi AI: default agent backend",
-      "description": "Which ACP agent a new chat starts on. 'claude' → claude-agent-acp; 'cursor' → cursor-agent acp; 'gemini' → gemini --acp; 'codex' → codex-acp; 'copilot' → copilot --acp --stdio; 'opencode' → opencode acp. Each agent must be installed and signed in. You can also switch per chat from the input-bar picker.",
+      "description": "Which ACP agent a new chat starts on. 'claude' → claude-agent-acp; 'cursor' → cursor-agent acp; 'antigravity' → agy acp; 'codex' → codex-acp; 'copilot' → copilot --acp --stdio; 'opencode' → opencode acp. Each agent must be installed and signed in. You can also switch per chat from the input-bar picker.",
       "type": "string",
       "enum": [
         "claude",
         "cursor",
-        "gemini",
+        "antigravity",
         "codex",
         "copilot",
         "opencode"

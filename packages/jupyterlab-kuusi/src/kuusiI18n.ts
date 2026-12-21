@@ -1313,7 +1313,7 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
     t.__("Reload Markdown views when the .md file changes on disk."),
   enableAiChat: () => t.__("Kuusi AI Agent (experimental)"),
   enableAiChatTitle: () =>
-    t.__("Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Gemini, or Codex via ACP and insert replies block-by-block."),
+    t.__("Show Kuusi AI Agent in the Launcher and command palette. Talk to Claude, Cursor, Antigravity, or Codex via ACP and insert replies block-by-block."),
   aiSectionAgent: () => t.__("Agent & session"),
   aiSectionActivity: () => t.__("Activity & history"),
   aiSectionInsertButton: () => t.__("Insert button"),

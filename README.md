@@ -49,7 +49,7 @@ From **0.3.0**, `pip install jupyterlab-kuusi` turns on the **full** tier for ev
 ## Features
 
 - **Kuusi View** — editor plus a render pane for `.ipynb` and `.md`: **Article**, **Slides**, and **Mind Map** are on by default; **Book** and **Cards** are also in the switcher but off by default (experimental — enable them in Settings)
-- **AI Agent** (experimental, off by default: `enableAiChat`) — chat with Claude, Cursor, Gemini, or Codex via the Agent Client Protocol; a reply's Markdown blocks insert straight into the open document with one click, so the agent edits alongside you instead of staying stuck in a side chat panel
+- **AI Agent** (experimental, off by default: `enableAiChat`) — chat with Claude, Cursor, Antigravity, or Codex via the Agent Client Protocol; a reply's Markdown blocks insert straight into the open document with one click, so the agent edits alongside you instead of staying stuck in a side chat panel
 - **Article** — reading page with Theme / Page / Header & footer / Text / Paragraph / Headings / Code / Image capsules; scroll or paged paper; export PDF and images
 - **Slides** — live deck from the same source (headings or `---`); overflow paginates; same typography and Image capsules
 - **Book** (experimental) — the Article page with page-turn navigation instead of continuous scroll

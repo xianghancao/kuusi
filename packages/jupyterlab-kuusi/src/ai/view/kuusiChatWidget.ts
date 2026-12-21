@@ -757,7 +757,7 @@ export class KuusiChatWidget extends Widget {
     rendermime: IRenderMimeRegistry;
     title?: string;
     agentPath?: string;
-    /** Opens the in-app “Add an agent” guide (install Claude / Cursor / Gemini / Codex / Copilot / OpenCode). */
+    /** Opens the in-app “Add an agent” guide (install Claude / Cursor / Antigravity / Codex / Copilot / OpenCode). */
     openAgentGuide?: (agentId?: string) => void;
   }) {
     super();
@@ -780,7 +780,7 @@ export class KuusiChatWidget extends Widget {
     this._emptyEl.className = "jp-KuusiAi-empty";
     this._emptyEl.innerHTML =
       `<div class="jp-KuusiAi-emptyTitle">Kuusi AI Agent</div>` +
-      `<div class="jp-KuusiAi-emptyBody">Ask Claude, Cursor, Gemini, Codex, GitHub Copilot, or OpenCode about this workspace. ` +
+      `<div class="jp-KuusiAi-emptyBody">Ask Claude, Cursor, Antigravity, Codex, GitHub Copilot, or OpenCode about this workspace. ` +
       `Replies arrive as Markdown blocks you can insert into the open document.</div>` +
       `<div class="jp-KuusiAi-emptyLoading" hidden>Loading conversation…</div>`;
     this._log.appendChild(this._emptyEl);
@@ -3855,7 +3855,7 @@ export class KuusiChatWidget extends Widget {
       addBtn.type = "button";
       addBtn.className = "jp-KuusiAi-agentBanner-switch";
       addBtn.textContent = "Add agent";
-      addBtn.title = "How to install Claude, Cursor, Gemini, Codex, GitHub Copilot, or OpenCode for Kuusi AI";
+      addBtn.title = "How to install Claude, Cursor, Antigravity, Codex, GitHub Copilot, or OpenCode for Kuusi AI";
       addBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
         this._openAgentGuide?.(this._agentId);

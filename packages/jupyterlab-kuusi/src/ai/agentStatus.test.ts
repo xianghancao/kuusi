@@ -15,7 +15,7 @@ test("a missing executable is missing even if it connected once", () => {
 });
 
 test("installed and connected before is ready; otherwise only installed", () => {
-  const info = { binary: "gemini", installed: true };
+  const info = { binary: "agy", installed: true };
   assert.equal(resolveAgentState(info, true), "ready");
   assert.equal(resolveAgentState(info, false), "installed");
 });

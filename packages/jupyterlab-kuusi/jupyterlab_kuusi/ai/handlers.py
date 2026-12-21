@@ -36,8 +36,9 @@ from .chat_session import ChatSession
 AI_AGENTS = {
     "claude": ["claude-agent-acp"],
     "cursor": ["cursor-agent", "acp"],
-    # Gemini CLI speaks ACP natively (`gemini --acp`).
-    "gemini": ["gemini", "--acp"],
+    # Antigravity CLI (`agy`) speaks ACP natively. It replaced Gemini CLI, which Google
+    # no longer lets personal accounts use.
+    "antigravity": ["agy", "acp"],
     # OpenAI Codex via the ACP adapter package (`npm i -g @agentclientprotocol/codex-acp`).
     "codex": ["codex-acp"],
     # GitHub Copilot CLI's ACP server (public preview): `copilot --acp --stdio`.
