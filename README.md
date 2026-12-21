@@ -1,8 +1,14 @@
 # Kuusi
 
-*Kuusi* (Finnish for spruce) — Jupyter-native **Article**, **Slides**, and **Mind Map** for `.ipynb` and `.md` (plus experimental **Book** and **Cards** views). The mind map rearranges cells on a spatial canvas by heading hierarchy, using **Jupyter's own cell renderers** (CodeCell / MarkdownCell — not a custom rich-text editor).
+*Kuusi* (Finnish for spruce) — one notebook or Markdown file, several ways to see it. Jupyter-native **Article**, **Slides**, **Mind Map** and **Cards** views (plus experimental **Book** and **Cells**) for `.ipynb` and `.md`, and an experimental **Kuusi AI** chat that works with a coding agent on the document you have open. The mind map rearranges cells on a spatial canvas by heading hierarchy, using **Jupyter's own cell renderers** (CodeCell / MarkdownCell — not a custom rich-text editor).
 
   
+<p align="center">
+  <img src="docs/assets/0.3.1/kuusi-views.png" alt="One notebook in four views: Article, Mind Map, Slides and Cards" width="880"/>
+</p>
+
+<p align="center"><em>One notebook, four views — Article, Mind Map, Slides and Cards</em></p>
+
 <p align="center">
   <img src="docs/assets/0.2.6/kuusi-overview-light.png" alt="Kuusi mind map overview (light)" width="720"/>
 </p>
@@ -16,10 +22,72 @@
 <p align="center"><em>Same notebook on a dark canvas with glass toolbars</em></p>
 
 <p align="center">
-  <img src="docs/assets/0.2.6/kuusi-launcher-core.png" alt="Kuusi Launcher (core tier)" width="720"/>
+  <img src="docs/assets/0.3.1/launcher.png" alt="Kuusi section of the JupyterLab Launcher: Notebook, Markdown, AI Agent and Kuusi Settings" width="720"/>
 </p>
 
-<p align="center"><em>Launcher → Kuusi on 0.2.6 PyPI (Mind Map + Settings, the core-tier tiles of that release). From 0.3.0, the same spot shows Notebook and Markdown (each opens in the default Kuusi view) and Settings, plus an experimental AI Agent tile when enabled in settings.</em></p>
+<p align="center"><em>Launcher → Kuusi — Notebook and Markdown (each opens in your default Kuusi view), the experimental AI Agent tile (shown once Kuusi AI is turned on in settings) and Kuusi Settings</em></p>
+
+## The views
+
+Kuusi opens one notebook (`.ipynb`) or Markdown file in several views. They all read the same source, so switching never copies or converts anything; pick one in the view switcher at the top of the file. Article, Mind Map, Slides and Cards are on by default; Book and Cells are experimental and off by default (turn them on in **Launcher → Kuusi → Settings → Views and order**).
+
+### Article
+
+<p align="center">
+  <img src="docs/assets/0.3.1/view-article.png" alt="Article view: a notebook as one reading page" width="360"/>
+</p>
+
+A reading page for your notebook or Markdown file. Cells are flattened into one page, with Theme, Page, Header & footer, Text, Paragraph and Elements menus. Scroll continuously, or use paged paper with a contents page, numbered chapters, running heads, page numbers and a watermark. Export to PDF, PNG, JPEG, WebP or HTML.
+
+### Mind Map
+
+<p align="center">
+  <img src="docs/assets/0.3.1/view-mindmap.png" alt="Mind Map view: headings as branches on a canvas" width="360"/>
+</p>
+
+Headings become branches on a pannable, zoomable canvas, and the cells under a heading attach to it as nodes. The nodes are Jupyter's own cell renderers, so code and Markdown cells behave as they do in a notebook. Tab and Enter add nodes, and dragging reorders them, which reorders the file.
+
+### Slides
+
+<p align="center">
+  <img src="docs/assets/0.3.1/view-slides.png" alt="Slides view: the same source as a live deck" width="360"/>
+</p>
+
+The same source as a live deck, split on headings or `---`. Overflowing slides paginate, and the typography menus are shared with Article. A Notes button shows speaker notes.
+
+### Cards
+
+<p align="center">
+  <img src="docs/assets/0.3.1/view-cards.png" alt="Cards view: headings as flashcards" width="360"/>
+</p>
+
+Headings become flashcards: one card at a time or a row of three to five, with a flip effect. Review in Sequential, Shuffle or Priority (weakest first) order, marking each card Correct or Incorrect.
+
+### Cells *(experimental)*
+
+For Markdown files only: the file shown as a real Jupyter notebook. The file is split into cells and displayed with JupyterLab's own notebook widget. There is no kernel, so running a cell only renders it. Edits go back to the file, and an untouched document is written back byte for byte.
+
+### Outline
+
+Every view has an **Outline** button at the far left of its toolbar. It lists the headings (a depth row picks H1–H6); click one to jump there.
+
+## Kuusi AI *(experimental)*
+
+Talk to a coding agent about the document you have open, without leaving JupyterLab. Turn it on with `enableAiChat` (Settings → Kuusi AI); it then appears in the Launcher and the command palette.
+
+<p align="center">
+  <img src="docs/assets/0.3.1/ai-chat-start.png" alt="Kuusi AI: a new chat with the agent picker and input bar" height="440"/>
+  &nbsp;&nbsp;
+  <img src="docs/assets/0.3.1/ai-chat-reply.png" alt="Kuusi AI: a reply arriving as Markdown blocks, each with insert buttons" height="440"/>
+</p>
+
+<p align="center"><em>A new chat, and a reply that arrives as Markdown blocks you can insert into the open document</em></p>
+
+- **Bring your own agent.** Kuusi AI talks to local agents over the [Agent Client Protocol](https://agentclientprotocol.com): Claude, Cursor, Antigravity, Codex, GitHub Copilot and OpenCode. Kuusi stores no keys; each agent signs in on its own. The in-app **Add an agent** guide shows how to install and sign in to each one.
+- **Replies go into your document.** A reply's Markdown blocks insert into the open file block by block, with one click, so the agent edits alongside you instead of staying in a side panel.
+- **Choose how much it may do.** A new chat starts in Manual (asks before edits), Plan (read-only) or Accept edits mode.
+- **Chats are files.** A conversation is saved as a `.agent` file (an open bundle format, see [docs/agent-specification.md](docs/agent-specification.md)), so you can reopen, review and keep it with the project.
+- **Local models and DeepSeek.** Run a local model (Ollama, LM Studio, vLLM) or DeepSeek through OpenCode; the guide has a page on it.
 
 ## Version
 
@@ -33,7 +101,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for release notes.
 
 ## Release tiers
 
-From **0.3.0**, `pip install jupyterlab-kuusi` turns on the **full** tier for everyone: Article, Book, Mind Map, Slides, and Cards all register, plus export and Markdown preview (Article/Slides/Mind Map are enabled by default in the view switcher; Book/Cards are experimental and opt-in — see [Views](#views-article-book-mind-map-slides-cards)). Live PDF, Image hub, TeX compile, Voice, transfer-speed monitor, and ZIP live outside Kuusi in `~/Documents/GoogleDrive/Life_OS/academic-toolkit/`.
+From **0.3.0**, `pip install jupyterlab-kuusi` turns on the **full** tier for everyone: Article, Book, Mind Map, Slides, Cards, and Cells all register, plus export and Markdown preview (Article/Slides/Mind Map/Cards are enabled by default in the view switcher; Book/Cells are experimental and opt-in — see [Views](#views-article-book-mind-map-slides-cards-cells)). Live PDF, Image hub, TeX compile, Voice, transfer-speed monitor, and ZIP live outside Kuusi in `~/Documents/GoogleDrive/Life_OS/academic-toolkit/`.
 
 **Still on 0.2.x?** That release registered **core** only (Mind Map, plus Settings in the Launcher's Kuusi tiles) — the View stack was bundled in the wheel but did not activate. `pip install -U jupyterlab-kuusi` to move to full tier.
 
@@ -48,12 +116,14 @@ From **0.3.0**, `pip install jupyterlab-kuusi` turns on the **full** tier for ev
 
 ## Features
 
-- **Kuusi View** — editor plus a render pane for `.ipynb` and `.md`: **Article**, **Slides**, and **Mind Map** are on by default; **Book** and **Cards** are also in the switcher but off by default (experimental — enable them in Settings)
-- **AI Agent** (experimental, off by default: `enableAiChat`) — chat with Claude, Cursor, Antigravity, or Codex via the Agent Client Protocol; a reply's Markdown blocks insert straight into the open document with one click, so the agent edits alongside you instead of staying stuck in a side chat panel
+- **Kuusi View** — editor plus a render pane for `.ipynb` and `.md`: **Article**, **Slides**, **Mind Map** and **Cards** are on by default; **Book** and **Cells** are experimental and off by default (enable them in Settings; see [Views](#views-article-book-mind-map-slides-cards-cells))
+- **Kuusi AI** (experimental, off by default: `enableAiChat`) — chat with Claude, Cursor, Antigravity, Codex, GitHub Copilot or OpenCode via the Agent Client Protocol; a reply's Markdown blocks insert straight into the open document with one click, so the agent edits alongside you instead of staying stuck in a side chat panel. Chats are saved as `.agent` files
 - **Article** — reading page with Theme / Page / Header & footer / Text / Paragraph / Headings / Code / Image capsules; scroll or paged paper; export PDF and images
 - **Slides** — live deck from the same source (headings or `---`); overflow paginates; same typography and Image capsules
 - **Book** (experimental) — the Article page with page-turn navigation instead of continuous scroll
-- **Cards** (experimental) — headings become flashcards; Sequential / Shuffle / Priority (weakest-first) review order
+- **Cards** — headings become flashcards; Sequential / Shuffle / Priority (weakest-first) review order
+- **Cells** (experimental) — a Markdown file shown as a real Jupyter notebook, with no kernel
+- **Outline** — an Outline button at the far left of every view's toolbar lists the headings (H1–H6) and jumps to one
 - **Native Jupyter cells** on a pannable, zoomable mind-map canvas
 - **Heading-driven tree** — `#`–`###` roots/branches, nesting to depth 20 (levels 4+ keep Body chrome via metadata), other cells attach as Body under the current frame
 - **Edit & structure** — Tab/Enter insert nodes, drag-and-drop reorder; editor ↔ view position sync when both panes are open
@@ -85,24 +155,6 @@ pip install -U jupyterlab-kuusi
 ```
 
 No Node.js is required for the PyPI install.
-
-### LaTeX / PDF (optional, full tier from 0.3.0)
-
-On **0.2.x PyPI**, TeX compile and Live PDF were **bundled but inactive** (see [Release tiers](#release-tiers)). From **0.3.0** onward, Kuusi can compile `.tex` files and preview PDFs with SyncTeX jumps. **`pip install jupyterlab-kuusi` never includes a TeX distribution** — install these on the machine that runs `jupyter lab`:
-
-| Tool | Used for |
-|------|----------|
-| `pdflatex` | Default LaTeX → PDF compile |
-| `xelatex` | Chinese / `fontspec` / `ctex` documents |
-| `synctex` | PDF ↔ source line jumps |
-
-**macOS** — [MacTeX](https://tug.org/mactex/) or `brew install --cask mactex-no-gui`
-
-**Windows** — [MiKTeX](https://miktex.org/download) or [TeX Live](https://tug.org/texlive/)
-
-**Linux** — e.g. `sudo apt install texlive-latex-extra texlive-xetex`
-
-After installing TeX, restart JupyterLab. In a `.tex` editor, click **Help** in the Kuusi toolbar for platform-specific steps and PATH checks.
 
 ### Verify
 
@@ -177,9 +229,9 @@ Then open `examples/example.ipynb` or `examples/slides-deck.md` and click **Kuus
 
 ## Using Kuusi
 
-### Views (Article, Book, Mind Map, Slides, Cards)
+### Views (Article, Book, Mind Map, Slides, Cards, Cells)
 
-After **Kuusi View**, the switcher picks the render. Article, Mind Map and Slides are on by default; Book and Cards are experimental — enable them in **Launcher → Kuusi → Settings → Views and order**:
+After **Kuusi View**, the switcher picks the render. Article, Mind Map, Slides and Cards are on by default; Book and Cells are experimental and off by default — enable them in **Launcher → Kuusi → Settings → Views and order**:
 
 | View | Notebook (`.ipynb`) | Markdown (`.md`) |
 |------|---------------------|------------------|
@@ -187,11 +239,12 @@ After **Kuusi View**, the switcher picks the render. Article, Mind Map and Slide
 | **Book** *(experimental)* | Article's page, with page-turn navigation | Article's page, with page-turn navigation |
 | **Mind Map** | Heading tree on the canvas | Heading tree on the canvas |
 | **Slides** | Same source as a live deck | Split on headings or `---` |
-| **Cards** *(experimental)* | Headings become flashcards | Headings become flashcards |
+| **Cards** | Headings become flashcards | Headings become flashcards |
+| **Cells** *(experimental)* | — (a notebook already is cells) | The file shown as a real Jupyter notebook, no kernel |
 
 Moving the editor caret (or the notebook’s active cell) scrolls or pages an open view. Clicking Article, changing slide, or selecting a mind-map node moves the editor to the matching place.
 
-**Shared capsules** (Article / Book / Mind Map / Slides / Cards): Text · Paragraph · Headings · Code · Image. Article / Book / Slides also have Theme · Page · Header & footer. Mind Map keeps Tree · Layout · Theme · Line · Node · Background. Cards also has its own Theme, Desk and Card menus (theme, background, card face, border, flip effect, one card or a row of 3–5) (background, border, shadow, flip effect) and a Sequential / Shuffle / Priority review order.
+**Shared capsules** (Article / Book / Mind Map / Slides / Cards; Cells uses the notebook's own toolbar): Text · Paragraph · Headings · Code · Image. Article / Book / Slides also have Theme · Page · Header & footer. Mind Map keeps Tree · Layout · Theme · Line · Node · Background. Cards also has its own Theme, Desk and Card menus (background, card face, border, shadow, flip effect, one card or a row of 3–5) and a Sequential / Shuffle / Priority review order.
 
 | Capsule | What it does |
 |---------|----------------|
