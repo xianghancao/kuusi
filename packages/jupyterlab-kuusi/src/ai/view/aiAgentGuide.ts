@@ -1,5 +1,6 @@
 // In-app guide: how to install and sign in ACP agents for Kuusi AI.
 // Opened from the missing-agent banner ("Add agent") and the command palette.
+// A main-area tab: a list of agents on the left, the selected agent's steps on the right.
 
 import { MainAreaWidget } from "@jupyterlab/apputils";
 import type { JupyterFrontEnd } from "@jupyterlab/application";
@@ -61,6 +62,11 @@ const SECTIONS: GuideSection[] = [
         body: "Pick the method for your system (as in the official Claude Code docs). The native installer updates itself in the background; the others do not:",
         tabs: [
           {
+            label: "npm",
+            install: "npm install -g @anthropic-ai/claude-code@latest",
+            update: "npm install -g @anthropic-ai/claude-code@latest",
+          },
+          {
             label: "macOS/Linux",
             install: "curl -fsSL https://claude.ai/install.sh | bash",
             update: "claude update",
@@ -87,11 +93,6 @@ const SECTIONS: GuideSection[] = [
             label: "WinGet",
             install: "winget install Anthropic.ClaudeCode",
             update: "winget upgrade Anthropic.ClaudeCode",
-          },
-          {
-            label: "npm",
-            install: "npm install -g @anthropic-ai/claude-code@latest",
-            update: "npm install -g @anthropic-ai/claude-code@latest",
           },
         ],
         link: {
@@ -132,7 +133,7 @@ const SECTIONS: GuideSection[] = [
     steps: [
       {
         title: "Install the Cursor agent CLI",
-        body: "macOS / Linux / WSL. Windows and update commands are on Cursor's install page — none are listed here, as that page could not be read when this guide was written:",
+        body: "macOS / Linux / WSL. Windows and update commands are on Cursor's install page — none are listed here, as that page could not be read when this guide was written. This CLI already speaks ACP (`cursor-agent acp`) — unlike Claude or Codex, there's no separate adapter to install:",
         tabs: [
           {
             label: "macOS/Linux",
@@ -169,7 +170,7 @@ const SECTIONS: GuideSection[] = [
     steps: [
       {
         title: "Install Gemini CLI",
-        body: "Needs Node 20+ for npm. Pick a method (as in the Gemini CLI docs; they list no update command for MacPorts):",
+        body: "Needs Node 20+ for npm. Pick a method (as in the Gemini CLI docs; they list no update command for MacPorts). This CLI already has an ACP mode (`gemini --acp`) — no separate adapter to install:",
         tabs: [
           {
             label: "npm",
@@ -219,6 +220,11 @@ const SECTIONS: GuideSection[] = [
         body: "Pick the method for your system (the same install and update commands as the official Codex docs). Needed for `codex` and sign-in:",
         tabs: [
           {
+            label: "npm",
+            install: "npm install -g @openai/codex",
+            update: "npm install -g @openai/codex",
+          },
+          {
             label: "macOS/Linux",
             install: "curl -fsSL https://chatgpt.com/codex/install.sh | sh",
             update: "curl -fsSL https://chatgpt.com/codex/install.sh | sh",
@@ -231,11 +237,6 @@ const SECTIONS: GuideSection[] = [
             update:
               'powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"',
             platform: "windows",
-          },
-          {
-            label: "npm",
-            install: "npm install -g @openai/codex",
-            update: "npm install -g @openai/codex",
           },
           {
             label: "Homebrew",
@@ -282,8 +283,13 @@ const SECTIONS: GuideSection[] = [
     steps: [
       {
         title: "Install the Copilot CLI",
-        body: "Pick the method for your system (as in GitHub's install guide). `copilot update` updates any install:",
+        body: "Pick the method for your system (as in GitHub's install guide). `copilot update` updates any install. This CLI already includes an ACP server (`copilot --acp --stdio`, public preview) — no separate adapter to install:",
         tabs: [
+          {
+            label: "npm",
+            install: "npm install -g @github/copilot",
+            update: "copilot update",
+          },
           {
             label: "macOS/Linux",
             install: "curl -fsSL https://gh.io/copilot-install | bash",
@@ -295,11 +301,6 @@ const SECTIONS: GuideSection[] = [
             install: "winget install GitHub.Copilot",
             update: "copilot update",
             platform: "windows",
-          },
-          {
-            label: "npm",
-            install: "npm install -g @github/copilot",
-            update: "copilot update",
           },
           {
             label: "Homebrew",
@@ -336,18 +337,18 @@ const SECTIONS: GuideSection[] = [
     steps: [
       {
         title: "Install OpenCode",
-        body: "Pick the method for your system (as in the OpenCode docs; they list no update command, and say Windows package managers are not supported):",
+        body: "Pick the method for your system (as in the OpenCode docs; they list no update command, and say Windows package managers are not supported). This CLI already has an ACP agent (`opencode acp`) — no separate adapter to install:",
         tabs: [
-          {
-            label: "macOS/Linux",
-            install: "curl -fsSL https://opencode.ai/v2/install | bash",
-            platform: "other",
-          },
           {
             label: "npm",
             install: "npm install -g @opencode/cli",
             update: "npm install -g @opencode/cli@latest",
             platform: "windows",
+          },
+          {
+            label: "macOS/Linux",
+            install: "curl -fsSL https://opencode.ai/v2/install | bash",
+            platform: "other",
           },
           {
             label: "Homebrew",
@@ -516,24 +517,55 @@ const appendInstallTabs = (
   select(first);
 };
 
-const scrollToAgentCard = (host: HTMLElement, agentId: string): void => {
-  const card = host.querySelector(
-    `.jp-KuusiAi-agentGuide-card[data-agent="${agentId}"]`,
-  ) as HTMLDetailsElement | null;
-  if (!card) {
-    return;
-  }
-  card.open = true;
-  card.scrollIntoView({ behavior: "smooth", block: "start" });
-};
-
-/** Build the scrollable guide body (English, matches the chat banner). */
+/** Build the guide: agent list on the left, one agent's page on the right. */
 export const fillAgentGuide = (
   host: HTMLElement,
   app: JupyterFrontEnd,
   focusAgent?: string,
-): void => {
+): ((id: string) => void) => {
   host.replaceChildren();
+
+  const nav = document.createElement("nav");
+  nav.className = "jp-KuusiAi-agentGuide-nav";
+  nav.setAttribute("aria-label", "Agents");
+  const main = document.createElement("div");
+  main.className = "jp-KuusiAi-agentGuide-main";
+  host.append(nav, main);
+
+  const panes = new Map<string, HTMLElement>();
+  const navButtons = new Map<string, HTMLButtonElement>();
+  const select = (id: string): void => {
+    if (!panes.has(id)) {
+      return;
+    }
+    panes.forEach((pane, key) => {
+      pane.hidden = key !== id;
+    });
+    navButtons.forEach((btn, key) => {
+      btn.classList.toggle("is-active", key === id);
+      btn.setAttribute("aria-current", key === id ? "true" : "false");
+    });
+    main.scrollTop = 0;
+  };
+  const addNavItem = (id: string, label: string, icon?: string): void => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "jp-KuusiAi-agentGuide-navItem";
+    btn.dataset.agent = id;
+    if (icon) {
+      const mark = document.createElement("span");
+      mark.className = "jp-KuusiAi-agentGuide-pillIcon";
+      mark.innerHTML = icon;
+      mark.setAttribute("aria-hidden", "true");
+      btn.appendChild(mark);
+    }
+    const text = document.createElement("span");
+    text.textContent = label;
+    btn.appendChild(text);
+    btn.addEventListener("click", () => select(id));
+    nav.appendChild(btn);
+    navButtons.set(id, btn);
+  };
 
   const hero = document.createElement("header");
   hero.className = "jp-KuusiAi-agentGuide-hero";
@@ -547,7 +579,11 @@ export const fillAgentGuide = (
       AI_BACKENDS.map((b) => b.label).join(", ") +
       ".",
   );
-  host.appendChild(hero);
+  const setupPane = document.createElement("div");
+  setupPane.className = "jp-KuusiAi-agentGuide-pane";
+  setupPane.appendChild(hero);
+  panes.set("setup", setupPane);
+  addNavItem("setup", "Before you start");
 
   const prereq = document.createElement("section");
   prereq.className = "jp-KuusiAi-agentGuide-card jp-KuusiAi-agentGuide-prereq";
@@ -609,7 +645,8 @@ export const fillAgentGuide = (
     prereqList.appendChild(li);
   }
   prereq.appendChild(prereqList);
-  host.appendChild(prereq);
+  setupPane.appendChild(prereq);
+  main.appendChild(setupPane);
 
   const focus =
     focusAgent && isKnownBackend(focusAgent) && SECTIONS.some((s) => s.id === focusAgent)
@@ -617,13 +654,14 @@ export const fillAgentGuide = (
       : undefined;
 
   for (const section of SECTIONS) {
-    const card = document.createElement("details");
-    card.className = "jp-KuusiAi-agentGuide-card";
+    const card = document.createElement("div");
+    card.className = "jp-KuusiAi-agentGuide-card jp-KuusiAi-agentGuide-pane";
     card.dataset.agent = section.id;
     card.id = `kuusi-ai-guide-${section.id}`;
-    card.open = focus === section.id;
+    panes.set(section.id, card);
+    addNavItem(section.id, section.title, backendIcon(section.id));
 
-    const summary = document.createElement("summary");
+    const summary = document.createElement("div");
     summary.className = "jp-KuusiAi-agentGuide-summary";
 
     const iconWrap = document.createElement("span");
@@ -683,11 +721,12 @@ export const fillAgentGuide = (
     );
 
     card.appendChild(body);
-    host.appendChild(card);
+    main.appendChild(card);
   }
 
   const after = document.createElement("section");
-  after.className = "jp-KuusiAi-agentGuide-card jp-KuusiAi-agentGuide-after";
+  after.className =
+    "jp-KuusiAi-agentGuide-card jp-KuusiAi-agentGuide-after jp-KuusiAi-agentGuide-pane";
   const afterTitle = document.createElement("h2");
   afterTitle.textContent = "After installing";
   after.appendChild(afterTitle);
@@ -696,77 +735,30 @@ export const fillAgentGuide = (
     "Return to the chat. If the notice is still visible, click Switch agent and pick the backend you installed, " +
       "or reopen the chat. Kuusi checks PATH when the chat opens and when you switch agents.",
   );
-  host.appendChild(after);
+  after.hidden = true;
+  main.appendChild(after);
+  panes.set("after", after);
+  addNavItem("after", "After installing");
 
-  if (focus) {
-    // Layout may not be ready on first paint — scroll on the next frame.
-    requestAnimationFrame(() => scrollToAgentCard(host, focus));
-  }
+  select(focus ?? "setup");
+  return select;
 };
 
-/** Capsule jump buttons for the MainAreaWidget toolbar (not the page body). */
-class AgentGuideNavToolbar extends Widget {
-  constructor(onSelect: (agentId: string) => void) {
-    super();
-    this.addClass("jp-KuusiAi-agentGuide-toolbarNav");
-    this.node.setAttribute("role", "navigation");
-    this.node.setAttribute("aria-label", "Jump to agent");
-    for (const section of SECTIONS) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "jp-KuusiAi-agentGuide-pill";
-      btn.dataset.agent = section.id;
-      const icon = backendIcon(section.id);
-      if (icon) {
-        const mark = document.createElement("span");
-        mark.className = "jp-KuusiAi-agentGuide-pillIcon";
-        mark.innerHTML = icon;
-        mark.setAttribute("aria-hidden", "true");
-        btn.appendChild(mark);
-      }
-      const label = document.createElement("span");
-      label.textContent = section.title;
-      btn.appendChild(label);
-      btn.title = `Jump to ${section.title}`;
-      btn.addEventListener("click", () => {
-        onSelect(section.id);
-        this.setActive(section.id);
-      });
-      this.node.appendChild(btn);
-    }
-  }
-
-  setActive(agentId: string): void {
-    this.node.querySelectorAll(".jp-KuusiAi-agentGuide-pill").forEach((el) => {
-      el.classList.toggle(
-        "is-active",
-        (el as HTMLElement).dataset.agent === agentId,
-      );
-    });
-  }
-}
-
 class AgentGuideContent extends Widget {
-  private _nav: AgentGuideNavToolbar | null = null;
+  private readonly _select: (id: string) => void;
 
   constructor(app: JupyterFrontEnd, focusAgent?: string) {
     super();
     this.addClass("jp-KuusiAi-agentGuide");
     this.node.tabIndex = -1;
-    fillAgentGuide(this.node, app, focusAgent);
+    this._select = fillAgentGuide(this.node, app, focusAgent);
   }
 
-  attachNav(nav: AgentGuideNavToolbar): void {
-    this._nav = nav;
-  }
-
-  /** Expand + scroll to an agent card (toolbar pill or re-open). */
+  /** Show an agent's page (nav click or re-open). */
   focusAgent(agentId?: string): void {
-    if (!agentId || !isKnownBackend(agentId)) {
-      return;
+    if (agentId && isKnownBackend(agentId)) {
+      this._select(agentId);
     }
-    this._nav?.setActive(agentId);
-    scrollToAgentCard(this.node, agentId);
   }
 }
 
@@ -795,13 +787,6 @@ export const openAgentGuide = (
     "Install Claude, Cursor, Gemini, Codex, GitHub Copilot, or OpenCode for Kuusi AI";
   widget.title.icon = aiChatIcon;
   widget.title.closable = true;
-
-  const nav = new AgentGuideNavToolbar((id) => content.focusAgent(id));
-  content.attachNav(nav);
-  if (focusAgent && isKnownBackend(focusAgent)) {
-    nav.setActive(focusAgent);
-  }
-  widget.toolbar.addItem("kuusiGuideNav", nav);
 
   app.shell.add(widget, "main");
   app.shell.activateById(GUIDE_ID);

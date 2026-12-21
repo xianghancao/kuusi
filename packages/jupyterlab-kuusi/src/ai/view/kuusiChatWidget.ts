@@ -633,7 +633,7 @@ export class KuusiChatWidget extends Widget {
   private _activityTab: ActivityTab = readChoice(
     ACTIVITY_TAB_KEY,
     ["agent", "user"],
-    "agent",
+    "user",
   );
   private _userActivityView: UserActivityView = readChoice(
     USER_ACTIVITY_VIEW_KEY,
@@ -954,9 +954,9 @@ export class KuusiChatWidget extends Widget {
 
     this._drawerBody.append(
       sessionSection.el,
+      activitySection.el,
       skillsSection.el,
       appsSection.el,
-      activitySection.el,
     );
     this._drawer.append(this._drawerToggle, this._drawerBody);
     this._setDrawerExpanded(readDrawerExpanded());
@@ -1411,8 +1411,8 @@ export class KuusiChatWidget extends Widget {
     tabs.className = "jp-KuusiAi-activityTabs";
     tabs.setAttribute("role", "tablist");
     const tabLabels: Array<[ActivityTab, string]> = [
-      ["agent", "Agent Activity"],
       ["user", "User Activity"],
+      ["agent", "Agent Activity"],
     ];
     for (const [id, label] of tabLabels) {
       const tab = document.createElement("button");

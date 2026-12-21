@@ -1245,50 +1245,65 @@ mark.jp-KuusiAi-searchHit.is-current {
 }
 
 /* --- Add-an-agent guide page ------------------------------------------ */
+/* Two columns: agent list on the left, the selected page on the right. */
 .jp-KuusiAi-agentGuide {
-  overflow: auto;
-  padding: 12px 24px 32px;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
   background: var(--jp-layout-color0);
   color: var(--jp-content-font-color1);
   font-size: var(--jp-ui-font-size1);
   line-height: 1.5;
 }
 
-/* Capsule jump buttons live on the MainAreaWidget toolbar. */
-.jp-KuusiAi-agentGuide-toolbarNav {
+.jp-KuusiAi-agentGuide-nav {
+  flex: 0 0 200px;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0 4px;
-  padding: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  overflow-y: auto;
+  background: var(--jp-layout-color1);
+  border-right: 1px solid var(--jp-border-color2);
 }
 
-.jp-KuusiAi-agentGuide-pill {
-  display: inline-flex;
+.jp-KuusiAi-agentGuide-navItem {
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  width: 100%;
   margin: 0;
-  padding: 4px 12px;
-  border: 1px solid var(--jp-border-color2);
-  border-radius: 999px;
-  background: var(--jp-layout-color1);
+  padding: 7px 10px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 4px;
+  background: transparent;
   color: var(--jp-content-font-color1);
   font: inherit;
-  font-size: var(--jp-ui-font-size0);
-  line-height: 1.2;
+  text-align: left;
   cursor: pointer;
 }
 
-.jp-KuusiAi-agentGuide-pill:hover {
-  border-color: var(--jp-border-color1);
+.jp-KuusiAi-agentGuide-navItem:hover {
   background: var(--jp-layout-color2);
 }
 
-.jp-KuusiAi-agentGuide-pill.is-active {
-  border-color: #3483eb;
+.jp-KuusiAi-agentGuide-navItem.is-active {
+  background: var(--jp-layout-color2);
+  border-left-color: #3483eb;
   color: #3483eb;
-  box-shadow: 0 0 0 1px #3483eb;
+  font-weight: 600;
+}
+
+.jp-KuusiAi-agentGuide-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  padding: 16px 24px 32px;
+}
+
+.jp-KuusiAi-agentGuide-pane[hidden] {
+  display: none;
 }
 
 .jp-KuusiAi-agentGuide-pillIcon {
@@ -1344,7 +1359,6 @@ mark.jp-KuusiAi-searchHit.is-current {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  cursor: pointer;
   list-style: none;
 }
 
