@@ -1355,6 +1355,12 @@ mark.jp-KuusiAi-searchHit.is-current {
   font-weight: 600;
 }
 
+.jp-KuusiAi-agentGuide-card h3 {
+  margin: 16px 0 6px;
+  font-size: var(--jp-ui-font-size1);
+  font-weight: 600;
+}
+
 .jp-KuusiAi-agentGuide-summary {
   display: flex;
   align-items: flex-start;

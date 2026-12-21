@@ -385,6 +385,7 @@ const appendCommand = (
   parent: HTMLElement,
   command: string,
   app: JupyterFrontEnd,
+  runnable = true,
 ): void => {
   const wrap = document.createElement("div");
   wrap.className = "jp-KuusiAi-agentGuide-cmdWrap";
@@ -439,7 +440,10 @@ const appendCommand = (
 
   const actions = document.createElement("div");
   actions.className = "jp-KuusiAi-agentGuide-cmdActions";
-  actions.append(run, copy);
+  if (runnable) {
+    actions.append(run);
+  }
+  actions.append(copy);
 
   wrap.append(pre, actions);
   parent.appendChild(wrap);
@@ -516,6 +520,83 @@ const appendInstallTabs = (
 
   parent.append(bar, panel);
   select(first);
+};
+
+const OPENCODE_CUSTOM_PROVIDER = `{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "deepseek": {
+      "name": "DeepSeek",
+      "env": ["DEEPSEEK_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://api.deepseek.com/v1" },
+      "models": { "<model-name-from-DeepSeek-docs>": {} }
+    }
+  }
+}`;
+
+/** Page for people who want a local model or DeepSeek rather than a vendor's own cloud. */
+const buildModelsPane = (app: JupyterFrontEnd): HTMLElement => {
+  const pane = document.createElement("section");
+  pane.className = "jp-KuusiAi-agentGuide-card jp-KuusiAi-agentGuide-pane";
+  const h2 = document.createElement("h2");
+  h2.textContent = "Local models and DeepSeek";
+  pane.appendChild(h2);
+  appendParagraph(
+    pane,
+    "Kuusi AI only starts an ACP agent; the agent decides which model answers. " +
+      "To use a local model or DeepSeek, run it through OpenCode (or Claude Code for DeepSeek), then pick that agent in the chat. " +
+      "Model names and endpoints change often — copy them from the linked docs, not from here.",
+  );
+
+  const section = (title: string, body: string): HTMLElement => {
+    const h3 = document.createElement("h3");
+    h3.textContent = title;
+    pane.appendChild(h3);
+    appendParagraph(pane, body);
+    return h3;
+  };
+
+  section(
+    "Local model (Ollama, LM Studio, vLLM) with OpenCode",
+    "Install OpenCode (see its page), then start your local server. OpenCode finds Ollama at 127.0.0.1:11434, " +
+      "LM Studio at 127.0.0.1:1234 and vLLM at 127.0.0.1:8000 by itself — no account needed. For Ollama:",
+  );
+  appendCommand(pane, "ollama serve\nollama pull qwen3:8b", app);
+  appendParagraph(
+    pane,
+    "Then run `opencode` once in a terminal, use /models to choose the local model, and check it answers. " +
+      "The model must support tool calls; small models often cannot edit files reliably. " +
+      "Then switch to OpenCode in the Kuusi chat.",
+  );
+  appendDocsLink(pane, "https://opencode.ai/docs/providers/", "OpenCode providers");
+
+  section(
+    "DeepSeek with OpenCode",
+    "In OpenCode run /connect and enter your DeepSeek API key if DeepSeek is listed, then /models to choose a model. " +
+      "If it is not listed, add DeepSeek as an OpenAI-compatible provider in your OpenCode config file and set DEEPSEEK_API_KEY:",
+  );
+  appendCommand(pane, OPENCODE_CUSTOM_PROVIDER, app, false);
+  appendDocsLink(pane, "https://api-docs.deepseek.com/", "DeepSeek API docs");
+
+  section(
+    "DeepSeek with Claude Code",
+    "DeepSeek offers an Anthropic-compatible endpoint. Set these before you start `jupyter lab` — Kuusi starts " +
+      "Claude Code from the Jupyter server, so variables set in another terminal do not reach it. " +
+      "Use the model names from DeepSeek's guide:",
+  );
+  appendCommand(
+    pane,
+    "export ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic\nexport ANTHROPIC_AUTH_TOKEN=<your DeepSeek API key>",
+    app,
+    false,
+  );
+  appendDocsLink(
+    pane,
+    "https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/",
+    "DeepSeek: Integrate with Claude Code",
+  );
+  return pane;
 };
 
 /** Build the guide: agent list on the left, one agent's page on the right. */
@@ -724,6 +805,12 @@ export const fillAgentGuide = (
     card.appendChild(body);
     main.appendChild(card);
   }
+
+  const models = buildModelsPane(app);
+  models.hidden = true;
+  main.appendChild(models);
+  panes.set("models", models);
+  addNavItem("models", "Local & DeepSeek models");
 
   const after = document.createElement("section");
   after.className =
