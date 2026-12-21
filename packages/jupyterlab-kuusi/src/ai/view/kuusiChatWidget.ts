@@ -35,6 +35,7 @@ import { parseAIBlocks, type Block } from "../core/parseAIBlocks";
 import { ActiveDocTracker } from "./blockInsert";
 import { getAiDefaults } from "../aiDefaults";
 import { AI_BACKENDS, backendIcon, backendLabel, isKnownBackend } from "../aiBackends";
+import { fixCjkEmphasis } from "../core/cjkEmphasis";
 
 const MARKDOWN_MIME = "text/markdown";
 
@@ -3396,7 +3397,10 @@ export class KuusiChatWidget extends Widget {
     }
     try {
       const renderer = this._rendermime.createRenderer(MARKDOWN_MIME);
-      const model = this._rendermime.createModel({ data: { [MARKDOWN_MIME]: markdown } });
+      // Display-only repair for bold next to CJK punctuation; `raw` is not changed.
+      const model = this._rendermime.createModel({
+        data: { [MARKDOWN_MIME]: fixCjkEmphasis(markdown) },
+      });
       await renderer.renderModel(model);
       if (rendered.seq !== seq || rendered.showingSource) {
         renderer.dispose(); // a newer delta already repainted this block
