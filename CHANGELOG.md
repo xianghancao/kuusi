@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **Kuusi AI**: a display formula is no longer split into two blocks, each with a stray `$$`. The reply was cut where the formula had a blank line inside it, or where one line was just `=` (Markdown reads that as a heading underline). The whole `$$ … $$` is now one block, and the blank lines inside it are dropped — LaTeX does not allow them, and the chat's renderer showed such a formula as plain text.
+- **Kuusi AI**: a reply's image with a relative path (`![fig](Notes/figures/plot.png)`) now shows instead of a broken-image icon. The chat renders Markdown with a registry that had no URL resolver, so the browser looked for the file relative to the page address; it now resolves the path against the Jupyter root directory (where the agent runs) and loads it through the Contents API. Paths that start with `/` or point outside the Jupyter root are still not resolved.
+
 ### Added
 
 - **Insert menu**: type `/` at the start of a line in a Markdown editor, a notebook Markdown cell, or a Mind Map / Cells node to open a menu of things to insert — Heading 1–6, bulleted, numbered and to-do lists, quote, table, code block, inline and display math, image and link — grouped as Basic, Layout, Math and code, and Media. Keep typing to narrow it (`/todo`, `/head 2`), then **Enter** or **Tab** to insert, **↑/↓** to move, **Esc** to close. Everything it writes is plain Markdown. It stays out of code cells and fenced code blocks.

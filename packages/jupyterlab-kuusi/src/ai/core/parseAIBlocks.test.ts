@@ -77,3 +77,55 @@ test("partial stream: unterminated fence still yields a block, no throw", () => 
   // whatever marked calls it, the arrived source must be preserved for live render
   assert.ok(blocks.some((b) => b.raw.includes("print(1)")));
 });
+
+test("a display formula with a blank line inside stays one block", () => {
+  const src =
+    "$$\n\\boldsymbol{\\beta}_{it}\n=\n\nH_{XX,t}^{-1}H_{Xi,t}\n$$";
+  const blocks = parseAIBlocks(src);
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].type, "formula_block");
+  // The blank line inside the formula is dropped (LaTeX does not allow it).
+  assert.equal(
+    blocks[0].raw,
+    "$$\n\\boldsymbol{\\beta}_{it}\n=\nH_{XX,t}^{-1}H_{Xi,t}\n$$",
+  );
+});
+
+test("a formula line followed by = is not split off as a heading", () => {
+  const blocks = parseAIBlocks("$$\na\n=\nb\n$$");
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].type, "formula_block");
+});
+
+test("text around a split formula keeps its own blocks", () => {
+  const blocks = parseAIBlocks(
+    "Then beta is:\n\n$$\na =\n\nb\n$$\n\nDone.",
+  );
+  assert.deepEqual(
+    blocks.map((b) => b.type),
+    ["paragraph", "formula_block", "paragraph"],
+  );
+  assert.equal(blocks[1].raw, "$$\na =\nb\n$$");
+});
+
+test("an unclosed $$ while streaming holds the rest in one block", () => {
+  const blocks = parseAIBlocks("Before.\n\n$$\na =\n\nb");
+  assert.equal(blocks.length, 2);
+  assert.equal(blocks[1].raw, "$$\na =\n\nb");
+});
+
+test("two formulas are not merged into each other", () => {
+  const blocks = parseAIBlocks("$$\na\n$$\n\n$$\nb\n$$");
+  assert.deepEqual(
+    blocks.map((b) => b.type),
+    ["formula_block", "formula_block"],
+  );
+});
+
+test("a fenced code block with a $$ line is not treated as math", () => {
+  const blocks = parseAIBlocks("```\n$$\n```\n\nafter");
+  assert.deepEqual(
+    blocks.map((b) => b.type),
+    ["code", "paragraph"],
+  );
+});

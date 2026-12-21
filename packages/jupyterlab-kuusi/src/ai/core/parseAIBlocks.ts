@@ -36,6 +36,54 @@ const BLOCK_MATH = /^\$\$[\s\S]+\$\$$/;
  * trailing content inside fences are preserved. */
 const trimBlock = (raw: string): string => raw.replace(/\n+$/u, "");
 
+/** Blank lines are not allowed inside display math: LaTeX rejects them, and
+ * JupyterLab's renderer only recognises a `$$ … $$` span written without them. */
+const collapseBlankLinesInMath = (text: string): string =>
+  text.replace(/\$\$[\s\S]*?\$\$/g, (span) => span.replace(/\n[ \t]*\n+/g, "\n"));
+
+const countDisplayDelimiters = (text: string): number =>
+  (text.match(/\$\$/g) ?? []).length;
+
+/**
+ * marked ends a paragraph at a blank line, but a `$$ … $$` display formula may
+ * contain one (agents often put a blank line before the right-hand side of an
+ * equation, and a line of just `=` after the left-hand side even turns it into a
+ * setext heading). Left alone, that formula becomes two blocks, each with a stray `$$`.
+ * Join the tokens from a paragraph with an unclosed `$$` up to the one that
+ * closes it, and drop the blank lines inside the formula (see
+ * collapseBlankLinesInMath). An unclosed `$$` — a partial stream — takes the rest.
+ */
+const joinOpenMath = (
+  tokens: Array<Record<string, unknown>>,
+): Array<Record<string, unknown>> => {
+  const out: Array<Record<string, unknown>> = [];
+  let pending: string | null = null;
+  for (const t of tokens) {
+    const raw = String(t.raw ?? "");
+    // A formula line followed by "=" or "---" is read as a setext heading, so a
+    // heading can open a formula too.
+    const prose =
+      t.type === "paragraph" || t.type === "text" || t.type === "heading";
+    if (pending !== null) {
+      pending += raw;
+      if (countDisplayDelimiters(pending) % 2 === 0) {
+        out.push({ type: "paragraph", raw: collapseBlankLinesInMath(pending) });
+        pending = null;
+      }
+      continue;
+    }
+    if (prose && countDisplayDelimiters(raw) % 2 === 1) {
+      pending = raw;
+      continue;
+    }
+    out.push(t);
+  }
+  if (pending !== null) {
+    out.push({ type: "paragraph", raw: pending });
+  }
+  return out;
+};
+
 /**
  * Parse an AI reply (Markdown) into ordered blocks.
  *
@@ -57,7 +105,7 @@ export function parseAIBlocks(markdown: string): Block[] {
   }
 
   const blocks: Block[] = [];
-  for (const t of tokens as Array<Record<string, unknown>>) {
+  for (const t of joinOpenMath(tokens as Array<Record<string, unknown>>)) {
     const raw = trimBlock(String(t.raw ?? ""));
     if (!raw) {
       continue;
