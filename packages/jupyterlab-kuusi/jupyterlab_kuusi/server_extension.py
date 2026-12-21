@@ -7,6 +7,7 @@ Life_OS/academic-toolkit, `server/tex_compile/`.)
 from __future__ import annotations
 
 import inspect
+import importlib.util
 import json
 import sys
 
@@ -23,7 +24,16 @@ class KuusiEnvInfoHandler(JupyterHandler):
     different environment (conda base vs. an activated env, etc.)."""
 
     def get(self) -> None:
-        self.finish(json.dumps({"executable": sys.executable}))
+        # Whether this interpreter has pip: a uv-created venv does not, so
+        # `<python> -m pip` would fail there and the panel must say `uv pip`.
+        self.finish(
+            json.dumps(
+                {
+                    "executable": sys.executable,
+                    "hasPip": importlib.util.find_spec("pip") is not None,
+                }
+            )
+        )
 
 
 def _guard_agent_contents_save(serverapp) -> None:

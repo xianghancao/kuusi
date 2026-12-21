@@ -9,6 +9,7 @@ import { ServerConnection } from "@jupyterlab/services";
 import { URLExt } from "@jupyterlab/coreutils";
 
 let cachedExecutable: string | null = null;
+let cachedHasPip = true;
 let fetchPromise: Promise<string | null> | null = null;
 
 /** Whatever has been resolved so far (or null before the first fetch
@@ -16,6 +17,9 @@ let fetchPromise: Promise<string | null> | null = null;
  * code — pairs with `ensureKuusiPythonExecutable` to kick the fetch off
  * early so this is usually already populated by the time it is read. */
 export const getKuusiPythonExecutable = (): string | null => cachedExecutable;
+
+/** False when the server's Python has no pip (e.g. a uv venv); true until known. */
+export const getKuusiPythonHasPip = (): boolean => cachedHasPip;
 
 /** Start (once) the fetch of the server's Python executable; safe to call
  * repeatedly — later calls just return the same in-flight/finished promise. */
@@ -29,7 +33,11 @@ export const ensureKuusiPythonExecutable = (): Promise<string | null> => {
         if (!response.ok) {
           return null;
         }
-        const data = (await response.json()) as { executable?: string };
+        const data = (await response.json()) as {
+          executable?: string;
+          hasPip?: boolean;
+        };
+        cachedHasPip = data.hasPip !== false;
         cachedExecutable =
           typeof data.executable === "string" && data.executable ? data.executable : null;
         return cachedExecutable;

@@ -1,7 +1,11 @@
 import type { JupyterFrontEnd } from "@jupyterlab/application";
 
 import type { KuusiTranslator } from "./kuusiI18n";
-import { ensureKuusiPythonExecutable, getKuusiPythonExecutable } from "./kuusiEnvInfo";
+import {
+  ensureKuusiPythonExecutable,
+  getKuusiPythonExecutable,
+  getKuusiPythonHasPip,
+} from "./kuusiEnvInfo";
 import { runCommandInTerminal } from "./kuusiTerminalRun";
 import {
   KUUSI_COMMUNITY_EMAIL,
@@ -287,6 +291,25 @@ const createDetails = (
 
 export const KUUSI_PIP_UPGRADE = "pip install -U jupyterlab-kuusi";
 
+/** Quote a path for a shell when it has spaces or other special characters.
+ * Backslashes are left alone so a Windows path stays valid inside the quotes. */
+export const quoteShellPath = (path: string): string =>
+  /^[A-Za-z0-9_\-./:\\]+$/.test(path) ? path : `"${path.replace(/(["$`])/g, "\\$1")}"`;
+
+/** The install command that targets exactly the Python running this server. */
+export const buildUpgradeCommand = (
+  executable: string | null,
+  hasPip: boolean,
+): string => {
+  if (!executable) {
+    return KUUSI_PIP_UPGRADE;
+  }
+  const python = quoteShellPath(executable);
+  return hasPip
+    ? `${python} -m pip install -U jupyterlab-kuusi`
+    : `uv pip install --python ${python} -U jupyterlab-kuusi`;
+};
+
 /** Settings → Upgrade: how to update Kuusi, step by step. `app` lets every
  * command get a Run button, and lets the primary install command name the
  * exact Python running this Jupyter server instead of plain `pip` (which may
@@ -305,11 +328,19 @@ export const createKuusiUpgradePanel = (
 
   const isMac = /mac/i.test(navigator.platform || navigator.userAgent);
 
-  void ensureKuusiPythonExecutable();
-  const pythonExecutable = getKuusiPythonExecutable();
-  const pipCommand = pythonExecutable
-    ? `${pythonExecutable} -m pip install -U jupyterlab-kuusi`
-    : KUUSI_PIP_UPGRADE;
+  // The server's Python may not be known yet on first open; rebuild the panel
+  // once it is, so the command never stays the generic `pip` by accident.
+  const known = getKuusiPythonExecutable();
+  void ensureKuusiPythonExecutable().then((executable) => {
+    if (executable && !known && panel.isConnected) {
+      const fresh = createKuusiUpgradePanel(t, app);
+      panel.replaceChildren(...Array.from(fresh.childNodes));
+    }
+  });
+  const pipCommand = buildUpgradeCommand(
+    getKuusiPythonExecutable(),
+    getKuusiPythonHasPip(),
+  );
 
   panel.append(
     createUpgradeStep(
