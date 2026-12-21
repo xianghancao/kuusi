@@ -91,6 +91,9 @@ msgstr ""
 msgid "Open with Kuusi AI Agent"
 msgstr ""
 
+msgid "Recommended"
+msgstr ""
+
 msgid "Insert a cell below"
 msgstr ""
 
@@ -3071,4 +3074,13 @@ msgid "Cells"
 msgstr ""
 
 msgid "Markdown as a tree of Run/Edit cells"
+msgstr ""
+
+msgid "Basic"
+msgstr ""
+
+msgid "Math and code"
+msgstr ""
+
+msgid "Media"
 msgstr ""

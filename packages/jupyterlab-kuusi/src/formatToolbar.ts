@@ -8,6 +8,12 @@ import {
   getMetadataOutlineHeadingLevel,
   MarkdownFormat,
 } from "./markdownFormat";
+import { getKuusiBundle } from "./kuusiI18n";
+import {
+  SLASH_ITEMS,
+  type SlashGroup,
+  type SlashItem,
+} from "./slashMenu/slashItems";
 import { getFormatState } from "./formatState";
 import { mountSecondaryMenu } from "./secondaryMenu";
 
@@ -1590,6 +1596,177 @@ const bodyItem = (
   previewClass: "jp-KuusiFormatDropdown-preview-body",
 });
 
+
+/** What an Insert-menu entry does to the editor, by slash-item id. */
+const insertAction = (
+  id: string,
+  getActiveMarkdownCell: () => IMarkdownCellModel | null,
+): ((editor: CodeEditor.IEditor) => void) => {
+  const heading = /^h([1-6])$/.exec(id);
+  if (heading) {
+    const level = Number(heading[1]);
+    return (editor) =>
+      applyHeadingInEditor(editor, getActiveMarkdownCell(), level);
+  }
+  switch (id) {
+    case "body":
+      return (editor) => applyBodyInEditor(editor, getActiveMarkdownCell());
+    case "bullet":
+      return MarkdownFormat.bulletedList;
+    case "numbered":
+      return MarkdownFormat.numberedList;
+    case "todo":
+      return MarkdownFormat.checkList;
+    case "quote":
+      return MarkdownFormat.blockQuote;
+    case "table":
+      return (editor) => MarkdownFormat.table(editor);
+    case "code":
+      return MarkdownFormat.codeBlock;
+    case "math-inline":
+      return (editor) => MarkdownFormat.insertLatex(editor, "", "inline");
+    case "math-display":
+      return (editor) => MarkdownFormat.insertLatex(editor, "", "display");
+    case "image":
+      return MarkdownFormat.imageMarkdown;
+    case "link":
+      return MarkdownFormat.linkMarkdown;
+    default:
+      return () => undefined;
+  }
+};
+
+/** The quick-access grid at the top of the Insert menu (5 per row). */
+const INSERT_RECOMMENDED: readonly { id: string; glyph: string; label: string }[] =
+  [
+    { id: "body", glyph: "T", label: "Body" },
+    { id: "h1", glyph: "H1", label: "Heading 1" },
+    { id: "h2", glyph: "H2", label: "Heading 2" },
+    { id: "h3", glyph: "H3", label: "Heading 3" },
+    { id: "h4", glyph: "H4", label: "Heading 4" },
+    { id: "bullet", glyph: "•", label: "Bulleted list" },
+    { id: "numbered", glyph: "1.", label: "Numbered list" },
+    { id: "todo", glyph: "☐", label: "To-do list" },
+    { id: "quote", glyph: "”", label: "Quote" },
+    { id: "code", glyph: "</>", label: "Code block" },
+    { id: "link", glyph: "↗", label: "Link" },
+    { id: "image", glyph: "▣", label: "Image" },
+    { id: "table", glyph: "▦", label: "Table" },
+    { id: "math-inline", glyph: "$", label: "Inline math" },
+    { id: "math-display", glyph: "∑", label: "Display math" },
+  ];
+
+const INSERT_GROUP_TITLES: Record<SlashGroup, string> = {
+  basic: "Basic",
+  layout: "Layout",
+  mathCode: "Math and code",
+  media: "Media",
+};
+
+/**
+ * The toolbar's "Insert" menu: a Recommended grid of the most-used blocks, then every
+ * insertable block grouped Basic / Layout / Math and code / Media — the same list the
+ * "/" menu shows.
+ */
+const createInsertDropdown = (
+  getEditor: EditorGetter,
+  getActiveMarkdownCell: () => IMarkdownCellModel | null,
+  root: HTMLElement,
+  registerControl: (button: HTMLButtonElement) => void,
+  onComplete: () => void,
+): HTMLElement => {
+  const t = getKuusiBundle();
+  const wrapper = document.createElement("div");
+  wrapper.className = "jp-KuusiFormatDropdown";
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "jp-KuusiNotebookMindMap-format-btn";
+  button.title = "Insert";
+  button.setAttribute("aria-label", "Insert");
+  button.setAttribute("aria-haspopup", "menu");
+  button.textContent = "+ Insert";
+  registerControl(button);
+
+  const menu = document.createElement("div");
+  menu.className =
+    "jp-KuusiFormatDropdown-menu jp-KuusiFormatDropdown-menu-wide jp-KuusiFormatInsert-menu";
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", "Insert");
+
+  const run = (id: string): void => {
+    runOnEditor(getEditor, insertAction(id, getActiveMarkdownCell), () => {
+      closeAllMenus(root);
+      onComplete();
+    });
+  };
+
+  appendDropdownSection(menu, t.__("Recommended"));
+  const grid = document.createElement("div");
+  grid.className = "jp-KuusiFormatInsert-grid";
+  INSERT_RECOMMENDED.forEach((entry) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "jp-KuusiFormatChip";
+    chip.setAttribute("role", "menuitem");
+    chip.title = t.__(entry.label);
+    chip.setAttribute("aria-label", t.__(entry.label));
+    chip.textContent = entry.glyph;
+    chip.addEventListener("pointerdown", suppressToolbarFocus);
+    chip.addEventListener("mousedown", suppressToolbarFocus);
+    chip.addEventListener("click", (event) => {
+      event.stopPropagation();
+      run(entry.id);
+    });
+    grid.appendChild(chip);
+  });
+  menu.appendChild(grid);
+
+  const rowFor = (item: SlashItem): HTMLButtonElement => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "jp-KuusiFormatDropdown-item jp-KuusiFormatInsert-item";
+    row.setAttribute("role", "menuitem");
+    row.title = t.__(item.label);
+    const glyph = document.createElement("span");
+    glyph.className = "jp-KuusiFormatInsert-glyph";
+    glyph.textContent = item.glyph;
+    const label = document.createElement("span");
+    label.textContent = t.__(item.label);
+    row.append(glyph, label);
+    row.addEventListener("pointerdown", suppressToolbarFocus);
+    row.addEventListener("mousedown", suppressToolbarFocus);
+    row.addEventListener("click", (event) => {
+      event.stopPropagation();
+      run(item.id);
+    });
+    return row;
+  };
+
+  (["basic", "layout", "mathCode", "media"] as SlashGroup[]).forEach((group) => {
+    appendDropdownSection(menu, t.__(INSERT_GROUP_TITLES[group]));
+    SLASH_ITEMS.filter((item) => item.group === group).forEach((item) => {
+      menu.appendChild(rowFor(item));
+    });
+  });
+
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (button.disabled) {
+      return;
+    }
+    const isOpen = menu.classList.contains("is-open");
+    closeAllMenus(root);
+    if (!isOpen) {
+      openKuusiDropdownMenu(menu, root);
+      onComplete();
+    }
+  });
+
+  wrapper.append(button, menu);
+  return wrapper;
+};
+
 export const createFormatToolbar = ({
   getEditor,
   getActiveMarkdownCell,
@@ -1662,6 +1839,16 @@ export const createFormatToolbar = ({
 
     syncEnabledFrame = requestAnimationFrame(applyEnabledState);
   };
+
+  toolbar.appendChild(
+    createInsertDropdown(
+      getEditor,
+      getActiveMarkdownCell,
+      toolbar,
+      registerControl,
+      onFormatAction,
+    ),
+  );
 
   toolbar.appendChild(
     createColorDropdown(getEditor, toolbar, registerControl, stateTargets, onFormatAction),

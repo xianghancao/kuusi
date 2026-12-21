@@ -88,6 +88,9 @@ msgstr "AI Agent (.agent)"
 msgid "Open with Kuusi AI Agent"
 msgstr "用 Kuusi AI Agent 打开"
 
+msgid "Recommended"
+msgstr "推荐"
+
 msgid "Insert a cell below"
 msgstr "在下方插入单元格"
 
@@ -2968,6 +2971,15 @@ msgstr "Markdown 闪卡"
 msgid "Notebook flashcards"
 msgstr "Notebook 闪卡"
 
+msgid "Basic"
+msgstr "基础"
+
+msgid "Math and code"
+msgstr "数学与代码"
+
+msgid "Media"
+msgstr "媒体"
+
 msgid "Show the number of mind map nodes in the bottom-right corner"
 msgstr "在右下角显示思维导图节点数量"
 
@@ -3099,3 +3111,33 @@ msgstr "选择从文件浏览器打开时，哪些文件类型使用 Kuusi。"
 
 msgid "Paste as child of selection (subtree or plain text)"
 msgstr "粘贴为所选主题的子节点（子树或纯文本）"
+
+msgid "Heading 4"
+msgstr "标题 4"
+
+msgid "Heading 5"
+msgstr "标题 5"
+
+msgid "Heading 6"
+msgstr "标题 6"
+
+msgid "Bulleted list"
+msgstr "无序列表"
+
+msgid "Numbered list"
+msgstr "有序列表"
+
+msgid "To-do list"
+msgstr "待办列表"
+
+msgid "Code block"
+msgstr "代码块"
+
+msgid "Inline math"
+msgstr "行内公式"
+
+msgid "Display math"
+msgstr "独立公式"
+
+msgid "Insert"
+msgstr "插入"

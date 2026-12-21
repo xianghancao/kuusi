@@ -3206,3 +3206,25 @@ body[data-kuusi-active-line="default"][style*="--kuusi-active-line-color"] .jp-K
 .jp-KuusiSecondaryMenu-panel .jp-KuusiFormatDropdown-optionRow.jp-KuusiFormatColorSwatches {
   flex-wrap: wrap;
 }
+
+/* Insert menu — Recommended grid + grouped list (shares items with the "/" menu). */
+.jp-KuusiFormatInsert-grid {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 2px 0 6px;
+}
+
+.jp-KuusiFormatInsert-item {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+
+.jp-KuusiFormatInsert-glyph {
+  color: var(--kuusi-brand-green, var(--jp-brand-color1));
+  flex: 0 0 auto;
+  font-weight: 600;
+  text-align: center;
+  width: 24px;
+}

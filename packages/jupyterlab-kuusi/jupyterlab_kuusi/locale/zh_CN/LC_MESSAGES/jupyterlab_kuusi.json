@@ -80,6 +80,9 @@
   "Open with Kuusi AI Agent": [
     "用 Kuusi AI Agent 打开"
   ],
+  "Recommended": [
+    "推荐"
+  ],
   "Insert a cell below": [
     "在下方插入单元格"
   ],
@@ -2960,6 +2963,15 @@
   "Notebook flashcards": [
     "Notebook 闪卡"
   ],
+  "Basic": [
+    "基础"
+  ],
+  "Math and code": [
+    "数学与代码"
+  ],
+  "Media": [
+    "媒体"
+  ],
   "Show the number of mind map nodes in the bottom-right corner": [
     "在右下角显示思维导图节点数量"
   ],
@@ -3091,5 +3103,35 @@
   ],
   "Paste as child of selection (subtree or plain text)": [
     "粘贴为所选主题的子节点（子树或纯文本）"
+  ],
+  "Heading 4": [
+    "标题 4"
+  ],
+  "Heading 5": [
+    "标题 5"
+  ],
+  "Heading 6": [
+    "标题 6"
+  ],
+  "Bulleted list": [
+    "无序列表"
+  ],
+  "Numbered list": [
+    "有序列表"
+  ],
+  "To-do list": [
+    "待办列表"
+  ],
+  "Code block": [
+    "代码块"
+  ],
+  "Inline math": [
+    "行内公式"
+  ],
+  "Display math": [
+    "独立公式"
+  ],
+  "Insert": [
+    "插入"
   ]
 }

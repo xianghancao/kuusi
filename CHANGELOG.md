@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Insert menu**: type `/` at the start of a line in a Markdown editor, a notebook Markdown cell, or a Mind Map / Cells node to open a menu of things to insert — Heading 1–6, bulleted, numbered and to-do lists, quote, table, code block, inline and display math, image and link — grouped as Basic, Layout, Math and code, and Media. Keep typing to narrow it (`/todo`, `/head 2`), then **Enter** or **Tab** to insert, **↑/↓** to move, **Esc** to close. Everything it writes is plain Markdown. It stays out of code cells and fenced code blocks.
+- **Insert menu (toolbar)**: the Markdown format toolbar (Markdown editor, notebook cells, Mind Map and Cells nodes) starts with a **+ Insert** button. It opens a **Recommended** grid of the most-used blocks (Body, H1–H4, bulleted / numbered / to-do list, quote, code, link, image, table, inline and display math) above the full list grouped Basic / Layout / Math and code / Media — the same items as the `/` menu.
+
 ## [0.3.1] - 2026-12-21
 
 ### Added

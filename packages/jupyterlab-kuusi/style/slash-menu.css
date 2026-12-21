@@ -1,0 +1,45 @@
+/* "/" insert menu — a popup beside the cursor in Markdown editors. */
+.jp-KuusiSlashMenu {
+  position: fixed;
+  z-index: 10001;
+  box-sizing: border-box;
+  width: 240px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--jp-border-color1);
+  border-radius: 8px;
+  background: var(--jp-layout-color1);
+  color: var(--jp-ui-font-color1);
+  font-family: var(--jp-ui-font-family);
+  font-size: var(--jp-ui-font-size1);
+  box-shadow: var(--jp-elevation-z6);
+}
+
+.jp-KuusiSlashMenu-group {
+  padding: 8px 8px 2px;
+  color: var(--jp-ui-font-color2);
+  font-size: var(--jp-ui-font-size0);
+}
+
+.jp-KuusiSlashMenu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.jp-KuusiSlashMenu-item.is-active {
+  background: var(--jp-layout-color3);
+}
+
+.jp-KuusiSlashMenu-glyph {
+  flex: 0 0 auto;
+  width: 24px;
+  color: var(--kuusi-brand-green, var(--jp-brand-color1));
+  font-size: var(--jp-ui-font-size0);
+  font-weight: 600;
+  text-align: center;
+}
