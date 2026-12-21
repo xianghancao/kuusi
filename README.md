@@ -76,9 +76,7 @@ Every view has an **Outline** button at the far left of its toolbar. It lists th
 Talk to a coding agent about the document you have open, without leaving JupyterLab. Turn it on with `enableAiChat` (Settings → Kuusi AI); it then appears in the Launcher and the command palette.
 
 <p align="center">
-  <img src="docs/assets/0.3.1/ai-chat-start.png" alt="Kuusi AI: a new chat with the agent picker and input bar" height="440"/>
-  &nbsp;&nbsp;
-  <img src="docs/assets/0.3.1/ai-chat-reply.png" alt="Kuusi AI: a reply arriving as Markdown blocks, each with insert buttons" height="440"/>
+  <img src="docs/assets/0.3.1/ai-chat.png" alt="Kuusi AI: a new chat behind a reply that arrives as Markdown blocks, each with insert buttons" width="560"/>
 </p>
 
 <p align="center"><em>A new chat, and a reply that arrives as Markdown blocks you can insert into the open document</em></p>
