@@ -18,7 +18,7 @@ import { IDefaultFileBrowser } from "@jupyterlab/filebrowser";
 import { IEditorTracker } from "@jupyterlab/fileeditor";
 import { ILauncher } from "@jupyterlab/launcher";
 import { INotebookTracker } from "@jupyterlab/notebook";
-import { IRenderMimeRegistry } from "@jupyterlab/rendermime";
+import { IRenderMimeRegistry, RenderMimeRegistry } from "@jupyterlab/rendermime";
 import {
   Toolbar,
   ToolbarButton,
@@ -229,6 +229,16 @@ const aiPlugin: JupyterFrontEndPlugin<void> = {
       contentType: "file",
       icon: aiChatIcon,
     });
+    // The shared registry has no URL resolver, so a reply's relative image path
+    // (`figures/plot.png`) would be fetched relative to the page address and 404.
+    // The agent runs in the Jupyter root directory, so resolve against that
+    // (an empty path = the root) and serve the file through the Contents API.
+    const chatRendermime = rendermime.clone({
+      resolver: new RenderMimeRegistry.UrlResolver({
+        path: "",
+        contents: app.serviceManager.contents,
+      }),
+    });
     const factory = new KuusiChatFactory(
       {
         name: FACTORY_NAME,
@@ -238,7 +248,7 @@ const aiPlugin: JupyterFrontEndPlugin<void> = {
       },
       docTracker,
       app.commands,
-      rendermime,
+      chatRendermime,
     );
     app.docRegistry.addWidgetFactory(factory);
 
