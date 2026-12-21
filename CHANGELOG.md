@@ -6,8 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-21
+
 ### Added
 
+- **Kuusi AI**: the "Add an agent" guide has a page on **Local & DeepSeek models** — running a local model (Ollama, LM Studio, vLLM) or DeepSeek through OpenCode, and DeepSeek through Claude Code.
 - **Kuusi AI**: the "Add an agent" setup guide has a **Run** button next to each install/sign-in/PATH-check command, alongside Copy — opens (or reuses) a terminal and types the command in for you, so you don't have to switch windows and paste it yourself.
 - **Settings → Version → Upgrade**: the pip-upgrade commands now have the same **Run** button, and the primary install command names the exact Python running this Jupyter server (e.g. `/opt/miniconda3/bin/python3.14 -m pip install -U jupyterlab-kuusi`) instead of plain `pip`, which can resolve to a different environment in the terminal it runs in.
 - **Kuusi AI**: the "Add an agent" guide's Node.js prerequisite now has an actual install command (nvm on macOS/Linux, winget on Windows) with Run/Copy, not just a check command and a link to nodejs.org.
@@ -46,6 +49,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Kuusi AI**: **Gemini is replaced by Antigravity** (`agy acp`). Google no longer lets personal accounts use Gemini CLI — its ACP session is rejected — and points to the Antigravity CLI instead. The agent id changes from `gemini` to `antigravity`; a saved `aiAgent` setting or `.agent` chat that still says `gemini` falls back to the default agent, so pick Antigravity again once.
+- **Kuusi AI**: the "Add an agent" guide is a main-area tab again, with the agents in a list on the left and one agent's page on the right instead of one long page. npm now comes first among the install methods, and the notes say which CLIs already speak ACP.
 - **Cards**: no longer marked experimental, and now on by default in the view switcher (Settings → Enabled views). Book and Cells stay off by default. Existing users keep the views they already chose; turn Cards on in **Launcher → Kuusi → Settings → Views and order** if it is not showing.
 - **Slides**: the corner button is the same expand/collapse icon as every other view's fullscreen button (it still starts the slideshow; only the tooltip says so).
 - **Article**: the Outline button moved off the capsule's "appearance" cluster (behind Theme/Desk/Page) and onto the render-view toolbar itself, right next to the Article/Mind Map/Slides switcher — reachable in one click instead of two.

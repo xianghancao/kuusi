@@ -91,9 +91,9 @@ Talk to a coding agent about the document you have open, without leaving Jupyter
 
 | Component | Version |
 |-----------|---------|
-| **Kuusi** | `0.3.0` |
-| `kuusi-kernel` | `0.3.0` |
-| `jupyterlab-kuusi` | `0.3.0` |
+| **Kuusi** | `0.3.1` |
+| `kuusi-kernel` | `0.3.1` |
+| `jupyterlab-kuusi` | `0.3.1` |
 
 See [CHANGELOG.md](./CHANGELOG.md) for release notes.
 

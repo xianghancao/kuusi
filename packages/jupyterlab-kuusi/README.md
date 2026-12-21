@@ -31,5 +31,3 @@ Kuusi chrome follows the JupyterLab language. Simplified Chinese ships as domain
 ## 0.2.x scope (PyPI)
 
 **0.2.x** PyPI activates **core** only: Mind Map plus **Launcher → Kuusi → Settings**. Article, Slides, and export ship in the package but stay inactive on PyPI until **0.3.0**. This source tree already has those views — enable them locally with the full-tier override. Live PDF / Image / TeX / Voice / transfer-speed / ZIP live in `Life_OS/academic-toolkit/` (detached). Details: [What’s in 0.2.x (core tier)](../../README.md#whats-in-02x-core-tier).
-
-LaTeX/PDF (full tier from 0.3.0): install TeX on the server (`pdflatex`, `xelatex`, `synctex` on PATH). See the [repository README — LaTeX / PDF](../../README.md#latex--pdf-optional-full-tier-from-030).
