@@ -12,7 +12,7 @@ import {
 /** Maturity of the views that are not finished yet (Article, Mind Map and Slides are stable). */
 const VIEW_STAGES: Record<string, "beta" | "experimental" | undefined> = {
   book: "experimental",
-  card: "experimental",
+  cells: "experimental",
 };
 
 const viewLabels = (): Record<string, string> => {

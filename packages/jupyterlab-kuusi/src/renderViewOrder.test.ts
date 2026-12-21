@@ -30,8 +30,8 @@ describe("render view order", () => {
   });
 
   it("never leaves the switcher empty", () => {
-    assert.deepEqual(normalizeEnabledRenderViews([]), ["article", "mindmap", "slides"]);
+    assert.deepEqual(normalizeEnabledRenderViews([]), ["article", "mindmap", "slides", "card"]);
     assert.deepEqual(normalizeEnabledRenderViews(["slides"]), ["slides"]);
-    assert.deepEqual(normalizeEnabledRenderViews("nope"), ["article", "mindmap", "slides"]);
+    assert.deepEqual(normalizeEnabledRenderViews("nope"), ["article", "mindmap", "slides", "card"]);
   });
 });

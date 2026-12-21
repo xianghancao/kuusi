@@ -46,6 +46,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Cards**: no longer marked experimental, and now on by default in the view switcher (Settings → Enabled views). Book and Cells stay off by default. Existing users keep the views they already chose; turn Cards on in **Launcher → Kuusi → Settings → Views and order** if it is not showing.
 - **Slides**: the corner button is the same expand/collapse icon as every other view's fullscreen button (it still starts the slideshow; only the tooltip says so).
 - **Article**: the Outline button moved off the capsule's "appearance" cluster (behind Theme/Desk/Page) and onto the render-view toolbar itself, right next to the Article/Mind Map/Slides switcher — reachable in one click instead of two.
 
