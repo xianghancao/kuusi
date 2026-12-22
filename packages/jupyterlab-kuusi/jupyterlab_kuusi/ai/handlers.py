@@ -91,6 +91,17 @@ class KuusiAiChatHandler(WebSocketMixin, WebSocketHandler, JupyterHandler):
             data = json.loads(message)
         except (TypeError, ValueError):
             return
+        if data.get("action") == "rename":
+            # The `.agent` file was renamed in JupyterLab: point the session at it.
+            root = getattr(self.contents_manager, "root_dir", None) or os.getcwd()
+            new_path = data.get("path")
+            if isinstance(new_path, str) and new_path:
+                if not os.path.isabs(new_path):
+                    new_path = os.path.join(root, new_path)
+                session = getattr(self, "_session", None)
+                if session is not None:
+                    session.set_agent_path(new_path)
+            return
         try:
             await self._ready
             await self._session.handle(data)

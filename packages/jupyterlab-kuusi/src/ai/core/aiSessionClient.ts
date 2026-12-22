@@ -123,6 +123,12 @@ export class AiSessionClient {
     this._send(payload);
   }
 
+  /** The `.agent` file was renamed: tell the server so autosave and the save on
+   * close go to the new name instead of recreating the old one. */
+  renameAgent(path: string): void {
+    this._send({ action: "rename", path });
+  }
+
   listWorkspace(): void {
     this._send({ action: "list_workspace" });
   }

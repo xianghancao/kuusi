@@ -276,6 +276,12 @@ class ChatSession:
             await self._bridge.__aexit__(None, None, None)
         self._persist()
 
+    def set_agent_path(self, path: Optional[str]) -> None:
+        """The chat's `.agent` was renamed or moved: from now on, save (and the
+        save on close) go to the new path. Without this the session keeps
+        packing to the old name and recreates it beside the renamed file."""
+        self._agent_path = path
+
     def _persist(self) -> bool:
         """Pack the working dir into the `.agent` — unless the on-disk file already
         holds more messages than we do (a concurrent, richer session saved it).

@@ -109,6 +109,9 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
       },
     });
     const widget = new DocumentWidget({ content, context });
+    // A rename in the file browser must reach the server session, or its next
+    // autosave recreates a copy under the old name.
+    context.pathChanged.connect((_, path) => content.setAgentPath(path));
     widget.addClass("jp-KuusiAi-document");
     widget.title.icon = aiChatIcon;
 

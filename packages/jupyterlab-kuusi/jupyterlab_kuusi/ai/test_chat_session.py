@@ -627,3 +627,30 @@ if __name__ == "__main__":
             print(f"✘ {fn.__name__}: {e!r}")
     print(f"\n{len(fns) - failed}/{len(fns)} passed")
     raise SystemExit(1 if failed else 0)
+
+
+def test_save_after_rename_goes_to_new_path_and_old_is_not_recreated() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        wd = Path(d) / "wd"
+        old = Path(d) / "old.agent"
+        new = Path(d) / "new.agent"
+        spawn, _ = _spawn_of(_StreamConn)
+
+        async def run():
+            s = ChatSession(lambda e: None, cwd=d, working_dir=str(wd), spawn=spawn,
+                            agent_path=str(old), title="T")
+            await s.start()
+            await s.handle({"action": "prompt", "text": "hi"})
+            await s._prompt_task
+            await s.handle({"action": "save", "silent": True})
+            assert old.is_file()
+            # JupyterLab renames the file, then tells the session.
+            old.rename(new)
+            s.set_agent_path(str(new))
+            await s.handle({"action": "save", "silent": True})  # the 30 s autosave
+            await s.close()  # and the save on close
+
+        asyncio.run(run())
+
+        assert new.is_file()
+        assert not old.exists(), "the old name was recreated beside the renamed file"

@@ -750,7 +750,7 @@ export class KuusiChatWidget extends Widget {
   // close loses at most one interval of messages, not the whole session.
   private _autosaveTimer: number | null = null;
   private _dirty = false;
-  private readonly _agentPath: string | undefined;
+  private _agentPath: string | undefined;
   private readonly _rendermime: IRenderMimeRegistry;
 
   constructor(options: {
@@ -2093,6 +2093,15 @@ export class KuusiChatWidget extends Widget {
     this._client?.close();
     this._client = null;
     super.dispose();
+  }
+
+  /** The chat's `.agent` file was renamed or moved in JupyterLab. */
+  setAgentPath(path: string): void {
+    if (path === this._agentPath) {
+      return;
+    }
+    this._agentPath = path; // a reconnect opens the session with the new path
+    this._client?.renameAgent(path);
   }
 
   /** Self-rescheduling autosave: every configured interval, if there is unsaved
