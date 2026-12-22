@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Toolbar menus**: a tall menu (such as **+ Insert**) in a short window no longer slides up over the toolbar; it stays below (or above) its button and scrolls.
+- **Kuusi AI**: a queued prompt being dragged to a new place now follows the pointer. It stayed in its old slot, hidden behind the row that moved up into it. A queue long enough to scroll now scrolls when the row is held at its top or bottom edge.
 - **Kuusi AI**: renaming a `.agent` file no longer leaves a second copy under the old name. The chat's session kept the path it was opened with, so the next autosave (and the save on close) packed the conversation to the old name again. The chat now tells the server when the file is renamed or moved, and saves go to the new path.
 - **Kuusi AI**: bold next to Chinese punctuation now renders. `**Credit portfolio（信贷组合）**可以…` showed its asterisks because CommonMark does not let a closing `**` follow punctuation and precede a letter, and Chinese has no spaces to satisfy it. The chat repairs such spans when it displays a reply (code and math are left alone); the text inserted into a document is unchanged, so the same line still shows asterisks in a plain Jupyter Markdown cell.
 - **Settings → Upgrade**: the install command names the Python running this server (as before) but now quotes the path, so a path with spaces (`C:\Program Files\…`, a home folder with a space) works; uses `uv pip install --python …` when that Python has no pip (a uv venv); and replaces itself with the exact command once the server answers, instead of staying on the generic `pip install` if the panel was opened first.
@@ -16,6 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Kuusi AI**: a **Split** button next to **New** starts a new chat to the right of the current one, so two agents can be compared side by side. Each chat keeps its own input box, queue and session.
+- **Kuusi AI**: every sent prompt has **Copy** and **Edit** buttons under it. Edit puts the text back in the input box to change and send as a new prompt; the earlier prompt and its reply stay as they are.
+- **Kuusi AI**: the status bar above the input shows how full the model's context window is (orange from 80%); open it for the token numbers. It appears after the first reply, for agents that report it.
+- **Kuusi AI**: an **Actions** section in the status-bar drawer with preset prompts — Summarize chat, Polish text, Make slides, Make mind map. A click puts the prompt into the input box to adjust and send; the slides and mind map ones ask the agent to save a new Markdown file.
 - **Insert menu**: type `/` at the start of a line in a Markdown editor, a notebook Markdown cell, or a Mind Map / Cells node to open a menu of things to insert — Heading 1–6, bulleted, numbered and to-do lists, quote, table, code block, inline and display math, image and link — grouped as Basic, Layout, Math and code, and Media. Keep typing to narrow it (`/todo`, `/head 2`), then **Enter** or **Tab** to insert, **↑/↓** to move, **Esc** to close. Everything it writes is plain Markdown. It stays out of code cells and fenced code blocks.
 - **Insert menu (toolbar)**: the Markdown format toolbar (Markdown editor, notebook cells, Mind Map and Cells nodes) starts with a **+ Insert** button. It opens a **Recommended** grid of the most-used blocks (Body, H1–H4, bulleted / numbered / to-do list, quote, code, link, image, table, inline and display math) above the full list grouped Basic / Layout / Math and code / Media — the same items as the `/` menu.
 

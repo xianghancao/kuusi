@@ -39,7 +39,7 @@ import {
   openAgentGuide,
 } from "./view/aiAgentGuide";
 import { getAiChatEnabled, onAiChatEnabledChanged } from "./aiEnabled";
-import { aiChatIcon } from "./aiIcon";
+import { aiChatIcon, aiSplitIcon } from "./aiIcon";
 import { OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND } from "../defaultOpeners/constants";
 
 const OPEN_COMMAND = "kuusi-ai:open";
@@ -138,6 +138,17 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
       },
     });
     widget.toolbar.addItem("kuusiNew", newBtn);
+
+    const splitBtn: ToolbarButton = new ToolbarButton({
+      icon: aiSplitIcon,
+      label: "Split",
+      tooltip: "Start a new chat to the right of this one",
+      onClick: () => {
+        void commands.execute(OPEN_COMMAND, { splitRightOf: widget.id });
+        resetButtonChrome(splitBtn);
+      },
+    });
+    widget.toolbar.addItem("kuusiSplit", splitBtn);
 
     const saveBtn: ToolbarButton = new ToolbarButton({
       icon: saveIcon,
@@ -261,14 +272,20 @@ const aiPlugin: JupyterFrontEndPlugin<void> = {
       caption: "Start a new Kuusi AI Agent session (experimental)",
       icon: aiChatIcon,
       isEnabled: () => getAiChatEnabled(),
-      execute: async () => {
+      execute: async (args) => {
+        const ref = args["splitRightOf"];
         const cwd = fileBrowser?.model.path ?? "";
         const model = await app.serviceManager.contents.newUntitled({
           path: cwd,
           type: "file",
           ext: ".agent",
         });
-        docManager.openOrReveal(model.path, FACTORY_NAME);
+        docManager.openOrReveal(
+          model.path,
+          FACTORY_NAME,
+          undefined,
+          typeof ref === "string" ? { mode: "split-right", ref } : undefined,
+        );
       },
     });
 

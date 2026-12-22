@@ -497,6 +497,50 @@ mark.jp-KuusiAi-searchHit.is-current {
   color: var(--kuusi-ai-user-color, var(--kuusi-ai-accent));
 }
 
+/* Copy / Edit under a sent prompt. */
+.jp-KuusiAi-userActions {
+  display: flex;
+  gap: 4px;
+  margin: -4px 0 8px;
+  padding-left: var(--kuusi-ai-gutter);
+  user-select: none;
+}
+
+.jp-KuusiAi-userBtn {
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--jp-content-font-color3);
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.jp-KuusiAi-userBtn:hover,
+.jp-KuusiAi-userBtn:focus-visible {
+  background: var(--jp-layout-color2);
+  color: var(--jp-content-font-color1);
+}
+
+:root[data-kuusi-ai-user-style="bubble"] .jp-KuusiAi-userActions {
+  justify-content: flex-end;
+  margin-top: -8px;
+  padding-left: 0;
+}
+
+:root[data-kuusi-ai-user-style="plain"] .jp-KuusiAi-userActions {
+  padding-left: 0;
+}
+
+.jp-KuusiAi-log.is-searching
+  .jp-KuusiAi-user:not(.is-search-match)
+  + .jp-KuusiAi-userActions {
+  opacity: 0.28;
+}
+
 /* Sent-message style variants (set by a data attribute on the document root
  * from the Kuusi AI settings). Default ("terminal") is the rules above. */
 :root[data-kuusi-ai-user-style="bubble"] .jp-KuusiAi-user {
@@ -1024,6 +1068,42 @@ mark.jp-KuusiAi-searchHit.is-current {
 
 .jp-KuusiAi-drawerMeta[hidden] {
   display: none !important;
+}
+
+/* Context-window fill. Its own box, so a narrow chat never ellipsizes it away. */
+.jp-KuusiAi-drawerUsage {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-family: var(--kuusi-ai-mono);
+  font-size: var(--jp-ui-font-size0);
+  color: var(--jp-content-font-color2);
+}
+
+.jp-KuusiAi-drawerMeta:not([hidden]) + .jp-KuusiAi-drawerUsage {
+  margin-left: 0;
+}
+
+.jp-KuusiAi-drawerMeta:not([hidden]) + .jp-KuusiAi-drawerUsage::before {
+  content: "· ";
+  color: var(--jp-content-font-color2);
+  font-weight: normal;
+}
+
+.jp-KuusiAi-usageDetail {
+  margin-top: 6px;
+  font-size: var(--jp-ui-font-size1);
+  color: var(--jp-content-font-color2);
+}
+
+.jp-KuusiAi-drawerUsage[hidden],
+.jp-KuusiAi-usageDetail[hidden] {
+  display: none;
+}
+
+.jp-KuusiAi-drawerUsage.is-high,
+.jp-KuusiAi-usageDetail.is-high {
+  color: var(--jp-warn-color1);
+  font-weight: 600;
 }
 
 .jp-KuusiAi-drawerBody {
@@ -1786,8 +1866,15 @@ body[data-jp-theme-light="false"] .jp-KuusiAi-agentGuide-docs:hover {
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
-.jp-KuusiAi-queueItem.is-drag-source {
-  opacity: 0.45;
+/* The row being dragged: on top of the rows making way, and tracking the
+ * pointer without the easing they use. */
+.jp-KuusiAi-queue.is-reordering .jp-KuusiAi-queueItem.is-drag-source {
+  position: relative;
+  z-index: 1;
+  opacity: 0.85;
+  border-color: var(--jp-brand-color1);
+  transition: none;
+  cursor: grabbing;
 }
 
 .jp-KuusiAi-queueOrder {

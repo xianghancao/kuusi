@@ -21,3 +21,20 @@ export const aiChatIcon = new LabIcon({
   name: "jupyterlab-kuusi:ai-chat",
   svgstr: AI_CHAT_SVG,
 });
+
+// A window divided in two, for "new chat to the right".
+const AI_SPLIT_SVG = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none">
+  <path
+    class="jp-icon-stroke3"
+    stroke="#616161"
+    stroke-width="1.2"
+    stroke-linejoin="round"
+    d="M2.2 3h11.6v10H2.2zM8 3v10"
+  />
+</svg>`;
+
+export const aiSplitIcon = new LabIcon({
+  name: "jupyterlab-kuusi:ai-split",
+  svgstr: AI_SPLIT_SVG,
+});

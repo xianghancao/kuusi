@@ -328,6 +328,13 @@ export const positionKuusiDropdownMenu = (
     const spaceAbove = triggerRect.top - Math.max(rootRect.top, 0) - pad;
     const openAbove =
       menuRect.height > spaceBelow + 1 && spaceAbove > spaceBelow;
+    // A menu taller than its side scrolls there; left at full height, the
+    // window clamp below would slide it back over the toolbar.
+    const room = Math.floor(openAbove ? spaceAbove - 6 : spaceBelow);
+    if (menuRect.height > room && room >= 120) {
+      menu.style.maxHeight = `${room}px`;
+      menuRect = menu.getBoundingClientRect();
+    }
     let topPx = openAbove
       ? triggerRect.top - menuRect.height - 6
       : belowEdge;

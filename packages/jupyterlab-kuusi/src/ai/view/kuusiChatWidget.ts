@@ -29,6 +29,8 @@ import { ServerConnection } from "@jupyterlab/services";
 import { URLExt } from "@jupyterlab/coreutils";
 import type { IRenderMimeRegistry } from "@jupyterlab/rendermime";
 
+import { contextUsage } from "../core/formatUsage";
+import { QUICK_ACTIONS } from "../core/quickActions";
 import { AiSessionClient, type AiEvent } from "../core/aiSessionClient";
 import { StreamingBlocks } from "../core/streamingBlocks";
 import { parseAIBlocks, type Block } from "../core/parseAIBlocks";
@@ -240,13 +242,18 @@ const writeChoice = (key: string, value: string): void => {
   }
 };
 
-type DrawerSectionId = "session" | "skills" | "apps" | "activity";
+type DrawerSectionId = "session" | "actions" | "skills" | "apps" | "activity";
 
 /** Config ids shown on the Ready bar (right of status). */
+/** How close (px) to the queue's edge a dragged row starts scrolling it. */
+const QUEUE_SCROLL_EDGE = 20;
+/** From here up the context percentage is shown in the warning colour. */
+const CONTEXT_WARN_PERCENT = 80;
 const DRAWER_META_IDS = ["mode", "model", "effort"] as const;
 
 const DEFAULT_DRAWER_COLLAPSED: Record<DrawerSectionId, boolean> = {
   session: false,
+  actions: false,
   skills: false,
   apps: false,
   activity: false,
@@ -254,6 +261,7 @@ const DEFAULT_DRAWER_COLLAPSED: Record<DrawerSectionId, boolean> = {
 
 const DRAWER_SECTION_LABEL: Record<DrawerSectionId, string> = {
   session: "Session",
+  actions: "Actions",
   skills: "Skills",
   apps: "Apps",
   activity: "Activity",
@@ -309,6 +317,7 @@ const readDrawerCollapsed = (): Record<DrawerSectionId, boolean> => {
     const parsed = JSON.parse(raw) as Partial<Record<DrawerSectionId, boolean>>;
     return {
       session: parsed.session === true,
+      actions: parsed.actions === true,
       skills: parsed.skills === true,
       apps: parsed.apps === true,
       activity: parsed.activity === true,
@@ -624,6 +633,7 @@ export class KuusiChatWidget extends Widget {
   private readonly _outlineBar: HTMLElement;
   private readonly _outlineList: HTMLElement;
   private readonly _outlineEmpty: HTMLElement;
+  private _outlineTitle!: HTMLElement;
   private _outlineOpen = false;
   private _promptOutline: Array<{
     el: HTMLElement;
@@ -646,6 +656,9 @@ export class KuusiChatWidget extends Widget {
   private readonly _drawerBody: HTMLElement;
   private readonly _statusEl: HTMLElement;
   private readonly _drawerMetaEl: HTMLElement;
+  /** Context-window percentage on the Ready bar, and its full line inside. */
+  private _usageEl!: HTMLElement;
+  private _usageDetailEl!: HTMLElement;
   private readonly _modesEl: HTMLElement;
   private readonly _controlsEl: HTMLElement;
   /** True once a `"modes"` event has reported the agent's real ACP session
@@ -691,6 +704,11 @@ export class KuusiChatWidget extends Widget {
   private _queueDragFromIndex = -1;
   private _queueSlotSize = 0;
   private _queueDragStartY = 0;
+  /** Latest pointer height and the list's scroll position at pointerdown —
+   * what a drag through a scrolling queue is measured from. */
+  private _queueDragY = 0;
+  private _queueDragStartScroll = 0;
+  private _queueScrollFrame: number | null = null;
   // Queue card above the input: collapsed summary ("Queue (N)") + body (Hold
   // switch + the queue list). Hold parks every send regardless of busy state —
   // separate from, and ORed with, the global queueMode condition in `_send()`.
@@ -858,7 +876,8 @@ export class KuusiChatWidget extends Widget {
     outlineHead.className = "jp-KuusiAi-outlineHead";
     const outlineTitle = document.createElement("span");
     outlineTitle.className = "jp-KuusiAi-outlineTitle";
-    outlineTitle.textContent = "Prompts";
+    outlineTitle.textContent = "Prompts (0)";
+    this._outlineTitle = outlineTitle;
     const outlineCloseBtn = document.createElement("button");
     outlineCloseBtn.type = "button";
     outlineCloseBtn.className = "jp-KuusiAi-outlineClose";
@@ -903,7 +922,10 @@ export class KuusiChatWidget extends Widget {
     caret.className = "jp-KuusiAi-drawerCaret";
     caret.setAttribute("aria-hidden", "true");
     caret.textContent = "▸";
-    this._drawerToggle.append(this._statusEl, this._drawerMetaEl, caret);
+    this._usageEl = document.createElement("div");
+    this._usageEl.className = "jp-KuusiAi-drawerUsage";
+    this._usageEl.hidden = true;
+    this._drawerToggle.append(this._statusEl, this._drawerMetaEl, this._usageEl, caret);
     this._drawerToggle.addEventListener("click", () => {
       this._setDrawerExpanded(!this._drawerExpanded);
     });
@@ -916,12 +938,21 @@ export class KuusiChatWidget extends Widget {
       "session",
       "Mode and model for this chat",
     );
-    sessionSection.body.append(this._modesEl, this._controlsEl);
+    this._usageDetailEl = document.createElement("div");
+    this._usageDetailEl.className = "jp-KuusiAi-usageDetail";
+    this._usageDetailEl.hidden = true;
+    sessionSection.body.append(this._modesEl, this._controlsEl, this._usageDetailEl);
     this._sessionEmptyEl = document.createElement("p");
     this._sessionEmptyEl.className = "jp-KuusiAi-drawerPlaceholder";
     this._sessionEmptyEl.textContent =
       "Connect an agent to see mode and model options.";
     sessionSection.body.append(this._sessionEmptyEl);
+
+    const actionsSection = this._makeDrawerSection(
+      "actions",
+      "Common tasks — click to put the prompt into the input",
+    );
+    actionsSection.body.append(this._makeActionList());
 
     const skillsSection = this._makeDrawerSection(
       "skills",
@@ -955,6 +986,7 @@ export class KuusiChatWidget extends Widget {
 
     this._drawerBody.append(
       sessionSection.el,
+      actionsSection.el,
       activitySection.el,
       skillsSection.el,
       appsSection.el,
@@ -1153,6 +1185,7 @@ export class KuusiChatWidget extends Widget {
   private _renderOutlineList(): void {
     this._outlineList.replaceChildren();
     this._outlineEmpty.hidden = this._promptOutline.length > 0;
+    this._outlineTitle.textContent = `Prompts (${this._promptOutline.length})`;
 
     this._promptOutline.forEach((entry, index) => {
       const row = document.createElement("button");
@@ -1282,6 +1315,56 @@ export class KuusiChatWidget extends Widget {
     this._drawerMetaEl.hidden = false;
     this._drawerMetaEl.textContent = parts.join(" · ");
     this._drawerMetaEl.title = parts.join(" · ");
+  }
+
+  /** Numbers the agent cannot give (no window size) leave the last ones up. */
+  private _renderUsage(used: unknown, size: unknown): void {
+    const usage = contextUsage(used, size);
+    if (usage) {
+      this._showUsage(usage);
+    }
+  }
+
+  private _showUsage(usage: { percent: number; detail: string } | null): void {
+    const high = !!usage && usage.percent >= CONTEXT_WARN_PERCENT;
+    for (const el of [this._usageEl, this._usageDetailEl]) {
+      el.hidden = !usage;
+      el.classList.toggle("is-high", high);
+      el.title = usage?.detail ?? "";
+    }
+    this._usageEl.textContent = usage ? `${usage.percent}%` : "";
+    this._usageDetailEl.textContent = usage?.detail ?? "";
+  }
+
+  private _makeActionList(): HTMLElement {
+    const list = document.createElement("div");
+    list.className = "jp-KuusiAi-skillList";
+    for (const action of QUICK_ACTIONS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "jp-KuusiAi-skillRow";
+      btn.title = action.prompt;
+      const nameEl = document.createElement("span");
+      nameEl.className = "jp-KuusiAi-skillName";
+      nameEl.textContent = action.label;
+      const descEl = document.createElement("span");
+      descEl.className = "jp-KuusiAi-skillDesc";
+      descEl.textContent = action.description;
+      btn.append(nameEl, descEl);
+      btn.addEventListener("click", () => this._useAction(action.prompt));
+      list.append(btn);
+    }
+    return list;
+  }
+
+  /** The preset goes first; a draft already typed follows it (the text to
+   * polish, or an extra instruction). */
+  private _useAction(prompt: string): void {
+    const draft = this._input.value.trim();
+    this._input.value = draft ? `${prompt}\n\n${draft}` : prompt;
+    this._input.focus();
+    const end = this._input.value.length;
+    this._input.setSelectionRange(end, end);
   }
 
   private _renderSkills(raw: unknown): void {
@@ -1763,6 +1846,7 @@ export class KuusiChatWidget extends Widget {
     this._modesEl.replaceChildren();
     this._controlsEl.replaceChildren();
     this._selects.clear();
+    this._showUsage(null);
     this._hasRealModes = false;
     this._sessionEmptyEl.hidden = false;
     this._activityLines.length = 0;
@@ -2129,8 +2213,8 @@ export class KuusiChatWidget extends Widget {
         ? "Enter to send, Shift+Enter for newline"
         : getAiDefaults().sendMode === "modEnter"
           ? `${mod}+Enter to send`
-          : "click Send to send";
-    this._input.placeholder = `Ask Claude…  (${send}, @ file, or drop a cell / selection)`;
+          : "Click Send to send";
+    this._input.placeholder = `${send}, @ file, or drop a cell / selection`;
   }
 
   private _modKeyLabel(): string {
@@ -2366,6 +2450,9 @@ export class KuusiChatWidget extends Widget {
     this._queueDragId = id;
     this._queueDragFromIndex = this._queue.findIndex((q) => q.id === id);
     this._queueDragStartY = ev.clientY;
+    this._queueDragY = ev.clientY;
+    this._queueDragStartScroll = this._queueEl.scrollTop;
+    this._queueScrollFrame = window.requestAnimationFrame(this._autoScrollQueue);
     const gap = parseFloat(getComputedStyle(this._queueEl).rowGap || "0") || 0;
     this._queueSlotSize = row.offsetHeight + gap;
     this._queueEl.classList.add("is-reordering");
@@ -2375,6 +2462,35 @@ export class KuusiChatWidget extends Widget {
     window.addEventListener("pointercancel", this._onQueueRowPointerCancel, { once: true });
   }
 
+  private _queueDragDistance(clientY: number): number {
+    return clientY - this._queueDragStartY + this._queueEl.scrollTop - this._queueDragStartScroll;
+  }
+
+  /** While a row is held at or past the top or bottom edge of a long queue,
+   * scroll the list, faster the further past the edge. */
+  private _autoScrollQueue = (): void => {
+    if (!this._queueDragId) {
+      return;
+    }
+    const box = this._queueEl.getBoundingClientRect();
+    const y = this._queueDragY;
+    const past = Math.min(y - (box.top + QUEUE_SCROLL_EDGE), 0) +
+      Math.max(y - (box.bottom - QUEUE_SCROLL_EDGE), 0);
+    const before = this._queueEl.scrollTop;
+    this._queueEl.scrollTop = before + Math.sign(past) * Math.min(Math.ceil(Math.abs(past) / 4), 12);
+    // Also catches a wheel scroll made mid-drag.
+    this._updateQueueDrag();
+    this._queueScrollFrame = window.requestAnimationFrame(this._autoScrollQueue);
+  };
+
+  private _updateQueueDrag(): void {
+    this._moveQueueDragRow(this._queueDragY);
+    const overItem = this._queue[this._queueDragTargetIndex(this._queueDragY)];
+    if (overItem) {
+      this._previewQueueReorder(overItem.id);
+    }
+  }
+
   /** Which slot the pointer is over, from how many row-heights it has moved
    * since pointerdown — not a hit-test against the row under the cursor,
    * which the preview's own `transform` shifting would otherwise throw off
@@ -2382,7 +2498,7 @@ export class KuusiChatWidget extends Widget {
   private _queueDragTargetIndex(clientY: number): number {
     const shift =
       this._queueSlotSize > 0
-        ? Math.round((clientY - this._queueDragStartY) / this._queueSlotSize)
+        ? Math.round(this._queueDragDistance(clientY) / this._queueSlotSize)
         : 0;
     return Math.min(Math.max(this._queueDragFromIndex + shift, 0), this._queue.length - 1);
   }
@@ -2397,11 +2513,23 @@ export class KuusiChatWidget extends Widget {
     if (!this._queueDragId) {
       return;
     }
-    const overItem = this._queue[this._queueDragTargetIndex(ev.clientY)];
-    if (overItem) {
-      this._previewQueueReorder(overItem.id);
-    }
+    this._queueDragY = ev.clientY;
+    this._updateQueueDrag();
   };
+
+  /** Keep the dragged row under the pointer, within the list: the other rows
+   * slide over its old slot, so left there it would be hidden behind one. */
+  private _moveQueueDragRow(clientY: number): void {
+    const from = this._queueDragFromIndex;
+    const dy = Math.min(
+      Math.max(this._queueDragDistance(clientY), -from * this._queueSlotSize),
+      (this._queue.length - 1 - from) * this._queueSlotSize,
+    );
+    const row = this._queueEl.querySelector<HTMLElement>(".is-drag-source");
+    if (row) {
+      row.style.transform = `translateY(${dy}px)`;
+    }
+  }
 
   private _onQueueRowPointerUp = (ev: PointerEvent): void => {
     this._detachQueueDragListeners();
@@ -2410,7 +2538,9 @@ export class KuusiChatWidget extends Widget {
     if (fromId) {
       const toId = this._queue[this._queueDragTargetIndex(ev.clientY)]?.id;
       if (toId) {
+        const scrollTop = this._queueEl.scrollTop;
         this._reorderQueue(fromId, toId);
+        this._queueEl.scrollTop = scrollTop; // the rebuild must not jump to the top
       }
     }
     this._onQueueDragEnd();
@@ -2441,7 +2571,10 @@ export class KuusiChatWidget extends Widget {
       .forEach((row) => {
         const id = row.dataset.queueId;
         const index = this._queue.findIndex((q) => q.id === id);
-        if (id === this._queueDragId || index === -1) {
+        if (id === this._queueDragId) {
+          return; // follows the pointer — see _moveQueueDragRow
+        }
+        if (index === -1) {
           row.style.transform = "";
           return;
         }
@@ -2462,6 +2595,10 @@ export class KuusiChatWidget extends Widget {
    * `_renderQueue()`, so this is a no-op on them; a cancelled or no-op drag
    * still has the live, offset rows and needs this to snap them back. */
   private _onQueueDragEnd(): void {
+    if (this._queueScrollFrame !== null) {
+      window.cancelAnimationFrame(this._queueScrollFrame);
+      this._queueScrollFrame = null;
+    }
     this._queueDragId = null;
     this._queueDragFromIndex = -1;
     this._queueSlotSize = 0;
@@ -2972,8 +3109,8 @@ export class KuusiChatWidget extends Widget {
         this._appendThought(String(event.text ?? ""));
         break;
       case "usage":
-        // Context / token / cost numbers are noisy and rarely actionable here;
-        // keep the event for the protocol but do not show it in the drawer.
+        // Only how full the context window is; token totals and cost are noise.
+        this._renderUsage(event.used, event.size);
         break;
       case "config":
         this._renderControls(event.config_options);
@@ -3128,11 +3265,43 @@ export class KuusiChatWidget extends Widget {
     const el = document.createElement("div");
     el.className = "jp-KuusiAi-msg jp-KuusiAi-user";
     renderUserMessageBody(el, text);
-    this._log.append(el);
+    this._log.append(el, this._makeUserActions(text));
     this._promptOutline.push({ el, text, at });
     this._renderOutlineList();
     this._renderActivityList();
     this._scroll(true);
+  }
+
+  /** Copy / Edit row under a sent prompt. */
+  private _makeUserActions(text: string): HTMLElement {
+    const row = document.createElement("div");
+    row.className = "jp-KuusiAi-userActions";
+    const make = (glyph: string, title: string): HTMLButtonElement => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "jp-KuusiAi-userBtn";
+      btn.textContent = glyph;
+      btn.title = title;
+      btn.setAttribute("aria-label", title);
+      row.append(btn);
+      return btn;
+    };
+    const copy = make("⧉", "Copy this prompt");
+    copy.addEventListener("click", () => void this._copyText(text, copy));
+    make("✎", "Edit and send again").addEventListener("click", () =>
+      this._reusePrompt(text),
+    );
+    return row;
+  }
+
+  /** Put a sent prompt back into the input to change and send as a new one; the
+   * transcript is left as it is. A draft already being typed is kept above it. */
+  private _reusePrompt(text: string): void {
+    const draft = this._input.value.trimEnd();
+    this._input.value = draft ? `${draft}\n\n${text}` : text;
+    this._input.focus();
+    const end = this._input.value.length;
+    this._input.setSelectionRange(end, end);
   }
 
   /** Small gray date+time above a user message or the start of an AI reply.
@@ -3328,7 +3497,7 @@ export class KuusiChatWidget extends Widget {
     };
     // Read `rendered.raw` at click time: a streaming block's source keeps growing.
     insert.addEventListener("click", () => this._insertBlock(rendered, insert));
-    copy.addEventListener("click", () => void this._copyBlock(rendered, copy));
+    copy.addEventListener("click", () => void this._copyText(rendered.raw, copy));
     source.addEventListener("click", () => this._toggleBlockSource(rendered));
     const painted = this._paintBlock(rendered, block.raw);
     paintWaiters?.push(painted);
@@ -3370,11 +3539,12 @@ export class KuusiChatWidget extends Widget {
     this._paintBlock(rendered, rendered.raw);
   }
 
-  private async _copyBlock(
-    rendered: RenderedBlock,
+  /** Put `text` on the clipboard and flash the result on `button`. */
+  private async _copyText(
+    text: string,
     button: HTMLButtonElement,
   ): Promise<void> {
-    const text = rendered.raw;
+    const title = button.title;
     try {
       await navigator.clipboard.writeText(text);
       button.textContent = "✓";
@@ -3386,7 +3556,7 @@ export class KuusiChatWidget extends Widget {
       button.title = "Could not copy — check clipboard permission";
       window.setTimeout(() => {
         button.textContent = "⧉";
-        button.title = COPY_TITLE;
+        button.title = title;
       }, 1500);
     }
   }
@@ -3611,6 +3781,9 @@ export class KuusiChatWidget extends Widget {
       if (role !== "assistant") {
         continue;
       }
+      // Saved with each reply: the last one seen is where the chat left off.
+      const usage = m.usage as { used?: unknown; size?: unknown } | undefined;
+      this._renderUsage(usage?.used, usage?.size);
       this._assistantStampShown = false;
       if (thinking.trim()) {
         const group = this._ensureActivity(at);

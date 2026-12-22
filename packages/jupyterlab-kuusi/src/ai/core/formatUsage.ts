@@ -32,3 +32,16 @@ export function formatUsage(
 
   return parts.join(" · ");
 }
+
+/** How full the model's context window is, or null when the agent did not
+ * report usable numbers. `detail` reads e.g. "Context 24.0k / 200.0k (12%)". */
+export function contextUsage(
+  used: unknown,
+  size: unknown,
+): { percent: number; detail: string } | null {
+  if (typeof used !== "number" || typeof size !== "number" || used < 0 || !(size > 0)) {
+    return null;
+  }
+  const percent = Math.round((used / size) * 100);
+  return { percent, detail: `Context ${compact(used)} / ${compact(size)} (${percent}%)` };
+}
