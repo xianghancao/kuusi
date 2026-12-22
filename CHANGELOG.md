@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Kuusi AI**: the session drawer and the queue keep their scrollbar visible when there is more below (macOS hid it until you scrolled).
 - **Toolbar menus**: a tall menu (such as **+ Insert**) in a short window no longer slides up over the toolbar; it stays below (or above) its button and scrolls.
 - **Kuusi AI**: a queued prompt being dragged to a new place now follows the pointer. It stayed in its old slot, hidden behind the row that moved up into it. A queue long enough to scroll now scrolls when the row is held at its top or bottom edge.
 - **Kuusi AI**: renaming a `.agent` file no longer leaves a second copy under the old name. The chat's session kept the path it was opened with, so the next autosave (and the save on close) packed the conversation to the old name again. The chat now tells the server when the file is renamed or moved, and saves go to the new path.

@@ -2384,3 +2384,34 @@ body[data-jp-theme-light="false"] .jp-KuusiAi-opencodeShade {
 .jp-KuusiAi-backendItem.is-missing .jp-KuusiAi-backendItemLabel {
   opacity: 0.5;
 }
+
+/* The session drawer and the queue scroll in a small box, and macOS hides
+ * scrollbars until you scroll: keep theirs drawn (only when there is more to
+ * see). Styling ::-webkit-scrollbar is what turns the overlay style off, and
+ * Chrome ignores it unless the standard scrollbar properties stay `auto`. */
+.jp-KuusiAi-drawerBody,
+.jp-KuusiAi-queue {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+.jp-KuusiAi-drawerBody::-webkit-scrollbar,
+.jp-KuusiAi-queue::-webkit-scrollbar {
+  width: 8px;
+}
+
+.jp-KuusiAi-drawerBody::-webkit-scrollbar-track,
+.jp-KuusiAi-queue::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.jp-KuusiAi-drawerBody::-webkit-scrollbar-thumb,
+.jp-KuusiAi-queue::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: var(--jp-border-color1);
+}
+
+.jp-KuusiAi-drawerBody::-webkit-scrollbar-thumb:hover,
+.jp-KuusiAi-queue::-webkit-scrollbar-thumb:hover {
+  background: var(--jp-ui-font-color3);
+}
