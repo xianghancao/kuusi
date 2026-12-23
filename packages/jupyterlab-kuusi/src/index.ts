@@ -3,6 +3,7 @@ import {
   JupyterFrontEndPlugin,
 } from "@jupyterlab/application";
 import { refitAfterDockResize } from "./dockResizeRefit";
+import noKernelPlugin from "./noKernelPlugin";
 import slashMenuPlugin from "./slashMenu/slashMenuPlugin";
 import { createArticleTypographyModel } from "./articleMenus";
 import { createBookTypographyModel } from "./bookMenus";
@@ -876,4 +877,5 @@ export default [
   launcherPlugin,
   aiPlugin,
   slashMenuPlugin,
+  noKernelPlugin,
 ];

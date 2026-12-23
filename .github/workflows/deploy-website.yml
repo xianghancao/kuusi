@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - "website/**"
+      - "demo/**"
+      - "examples/**"
+      - "packages/**"
+      - "scripts/build-demo.sh"
+      - "scripts/build-site.sh"
       - ".github/workflows/deploy-website.yml"
   workflow_dispatch:
 
@@ -20,23 +25,57 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      YARN_ENABLE_IMMUTABLE_INSTALLS: "false"
     steps:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      # JupyterLite 0.9 is built on JupyterLab 4.7; raise the two together.
+      - name: Install dependencies
+        run: |
+          npm install
+          python -m pip install --upgrade pip
+          python -m pip install "jupyterlab>=4.7,<4.8" "jupyterlite-core[lab]>=0.9,<0.10" jupyter-server
+
+      - name: Build the extension
+        run: npm run build:release
+
+      - name: Build the site and the demo
+        run: bash scripts/build-site.sh "$RUNNER_TEMP/site"
+
+      - name: Smoke test the demo
+        run: |
+          npx playwright install --with-deps chromium
+          python -m http.server 8000 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" >/dev/null 2>&1 &
+          KUUSI_E2E_LAB_URL="http://127.0.0.1:8000/demo/lab/index.html" node e2e/jupyterlab-smoke.mjs
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload website/ as the Pages artifact
+      - name: Upload the site as the Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: website
+          path: ${{ runner.temp }}/site
 
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

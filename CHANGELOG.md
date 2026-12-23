@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Online demo**: try the views in a browser without installing anything, from the website. It runs on JupyterLite; edits are kept in your browser, code cells do not run, and Kuusi AI is not included.
 - **Kuusi AI**: a **Split** button next to **New** starts a new chat to the right of the current one, so two agents can be compared side by side. Each chat keeps its own input box, queue and session.
 - **Kuusi AI**: every sent prompt has **Copy** and **Edit** buttons under it. Edit puts the text back in the input box to change and send as a new prompt; the earlier prompt and its reply stay as they are.
 - **Kuusi AI**: the status bar above the input shows how full the model's context window is (orange from 80%); open it for the token numbers. It appears after the first reply, for agents that report it.

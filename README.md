@@ -2,6 +2,8 @@
 
 *Kuusi* (Finnish for spruce) — one notebook or Markdown file, several ways to see it. Jupyter-native **Article**, **Slides**, **Mind Map** and **Cards** views (plus experimental **Book** and **Cells**) for `.ipynb` and `.md`, and an experimental **Kuusi AI** chat that works with a coding agent on the document you have open. The mind map rearranges cells on a spatial canvas by heading hierarchy, using **Jupyter's own cell renderers** (CodeCell / MarkdownCell — not a custom rich-text editor).
 
+**[Try it in your browser](https://xianghancao.github.io/kuusi/demo/lab/index.html?path=example.ipynb)** — no install; code cells do not run and Kuusi AI is not included.
+
   
 <p align="center">
   <img src="docs/assets/0.3.1/kuusi-views.png" alt="One notebook in four views: Article, Mind Map, Slides and Cards" width="880"/>
