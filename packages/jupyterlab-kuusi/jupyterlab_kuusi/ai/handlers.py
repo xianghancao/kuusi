@@ -21,9 +21,9 @@ import shutil
 import tempfile
 from typing import Any
 
+import tornado.web
 from jupyter_server.base.handlers import JupyterHandler
 from jupyter_server.base.websocket import WebSocketMixin
-import tornado.web
 from tornado.websocket import WebSocketHandler
 
 from .agent_bundle import peek_manifest

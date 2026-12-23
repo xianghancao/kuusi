@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any, Optional
+from typing import Any
 
 try:
     from .agent_bundle import append_message, init_working_dir, new_manifest
@@ -28,7 +28,7 @@ def _role(sender: str) -> str:
     return "assistant" if _PERSONA_MARKER in (sender or "") else "user"
 
 
-def _map_tool_calls(metadata: Optional[dict]) -> list[dict]:
+def _map_tool_calls(metadata: dict | None) -> list[dict]:
     calls = (metadata or {}).get("tool_calls") or []
     out: list[dict] = []
     for tc in calls:
@@ -45,7 +45,7 @@ def _map_tool_calls(metadata: Optional[dict]) -> list[dict]:
     return out
 
 
-def map_message(chat_msg: dict) -> Optional[dict]:
+def map_message(chat_msg: dict) -> dict | None:
     """Map one `.chat` message to an `.agent` conversation message, or None if it
     carries nothing (no body and no tool calls)."""
     if not isinstance(chat_msg, dict):

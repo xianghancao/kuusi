@@ -439,7 +439,7 @@ export class NotebookMindMapWidget extends Widget {
     private _mimeTypeService: IEditorMimeTypeService,
     private _commands: CommandRegistry,
     settingsManager: MindMapSettingsManager,
-    translator: ITranslator,
+    _translator: ITranslator,
     private _contents: Contents.IManager,
     sourceKind: MindMapSourceKind = "notebook",
   ) {
@@ -3588,7 +3588,7 @@ export class NotebookMindMapWidget extends Widget {
       return;
     }
 
-    let badge =
+    const badge =
       existing instanceof HTMLElement
         ? existing
         : document.createElement("span");
@@ -4459,7 +4459,7 @@ export class NotebookMindMapWidget extends Widget {
     const collapsed = this._collapsedNodes.has(outlineNode.id);
     cellNode.classList.toggle("is-collapsed", collapsed);
 
-    let button =
+    const button =
       existing instanceof HTMLButtonElement
         ? existing
         : document.createElement("button");
@@ -4652,7 +4652,7 @@ export class NotebookMindMapWidget extends Widget {
     }
 
     const svg = this._edgesSvg;
-    let defs = svg.querySelector("defs");
+    const defs = svg.querySelector("defs");
     const paths = Array.from(
       svg.querySelectorAll(":scope > path.jp-KuusiNotebookMindMap-edge"),
     );
@@ -4779,7 +4779,7 @@ export class NotebookMindMapWidget extends Widget {
         orderedCells,
         outline,
       );
-    let nodeDimensions = collected;
+    const nodeDimensions = collected;
 
     if (generation !== this._layoutGeneration || this.isDisposed) {
       return;
@@ -4842,7 +4842,6 @@ export class NotebookMindMapWidget extends Widget {
     this._lastLayoutDimensions = new Map(nodeDimensions);
     this._syncDimensionCache(
       visibleCellIndices,
-      orderedCells,
       nodeDimensions,
     );
     this._updateStatusBar(this._cellNodes.size);
@@ -5213,7 +5212,6 @@ export class NotebookMindMapWidget extends Widget {
 
   private _syncDimensionCache(
     visibleCellIndices: Set<number>,
-    orderedCells: NotebookCell[],
     nodeDimensions: Map<string, { width: number; height: number }>,
   ): void {
     this._notebook.widgets.forEach((cell, index) => {

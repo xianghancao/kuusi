@@ -28,7 +28,6 @@ export const rebuildMenuPreservingState = (
 
   if (focusIndex >= 0) {
     menu
-      .querySelectorAll<HTMLElement>(FOCUSABLE)
-      [focusIndex]?.focus({ preventScroll: true });
+      .querySelectorAll<HTMLElement>(FOCUSABLE)[focusIndex]?.focus({ preventScroll: true });
   }
 };

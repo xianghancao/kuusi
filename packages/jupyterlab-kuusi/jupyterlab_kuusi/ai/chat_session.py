@@ -12,20 +12,45 @@ import mimetypes
 import os
 import shutil
 import time
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 from uuid import uuid4
 
 try:  # package import (runtime) / flat import (standalone tests)
-    from .agent_bundle import (append_message, init_working_dir, load, new_manifest, pack,
-                               peek_conversation, read_conversation, read_environment,
-                               read_manifest, set_agent_id, set_environment, set_model,
-                               set_session_id, unpack)
+    from .agent_bundle import (
+        append_message,
+        init_working_dir,
+        load,
+        new_manifest,
+        pack,
+        peek_conversation,
+        read_conversation,
+        read_environment,
+        read_manifest,
+        set_agent_id,
+        set_environment,
+        set_model,
+        set_session_id,
+        unpack,
+    )
     from .workspace_fs import list_files
 except ImportError:  # pragma: no cover
-    from agent_bundle import (append_message, init_working_dir, load, new_manifest, pack,  # type: ignore[no-redef]
-                              peek_conversation, read_conversation, read_environment,
-                              read_manifest, set_agent_id, set_environment, set_model,
-                              set_session_id, unpack)
+    from agent_bundle import (  # type: ignore[no-redef]
+        append_message,
+        init_working_dir,
+        load,
+        new_manifest,
+        pack,
+        peek_conversation,
+        read_conversation,
+        read_environment,
+        read_manifest,
+        set_agent_id,
+        set_environment,
+        set_model,
+        set_session_id,
+        unpack,
+    )
     from workspace_fs import list_files  # type: ignore[no-redef]
 
 # `agent-client-protocol` (import name `acp`) needs Python ≥ 3.10. Keep the
@@ -33,7 +58,7 @@ except ImportError:  # pragma: no cover
 # instead of hanging on Connecting… when the package is missing.
 try:
     from .acp_bridge import AcpBridge
-    _ACP_IMPORT_ERROR: Optional[BaseException] = None
+    _ACP_IMPORT_ERROR: BaseException | None = None
 except ImportError as _acp_exc:  # pragma: no cover
     try:
         from acp_bridge import AcpBridge  # type: ignore[no-redef]
@@ -78,8 +103,8 @@ class ChatSession:
     """
 
     def __init__(self, send: Send, *, cwd: str, working_dir: str,
-                 agent_path: Optional[str] = None,
-                 executable: Optional[list[str]] = None, spawn: Any = None,
+                 agent_path: str | None = None,
+                 executable: list[str] | None = None, spawn: Any = None,
                  title: str = "Untitled", agent_id: str = "claude") -> None:
         self._send = send
         self._cwd = cwd
@@ -101,11 +126,11 @@ class ChatSession:
         self._pending: dict[str, asyncio.Future] = {}
         self._asst_text: list[str] = []
         self._asst_thought: list[str] = []
-        self._last_usage: Optional[dict] = None
-        self._prompt_task: Optional[asyncio.Task] = None
+        self._last_usage: dict | None = None
+        self._prompt_task: asyncio.Task | None = None
         self._started = False
         self._agent_started = False
-        self._resume_session_id: Optional[str] = None
+        self._resume_session_id: str | None = None
         # Refreshed on every bridge event (_on_event) — how `_run_prompt` tells
         # a genuinely slow turn from a stuck one.
         self._last_event_at: float = 0.0
@@ -113,11 +138,11 @@ class ChatSession:
     def _make_bridge(self) -> Any:
         if AcpBridge is None:
             raise RuntimeError(_ACP_MISSING_MSG) from _ACP_IMPORT_ERROR
-        kwargs: dict[str, Any] = dict(
-            executable=self._executable,
-            cwd=self._cwd,
-            permission_resolver=self._resolve_permission,
-        )
+        kwargs: dict[str, Any] = {
+            "executable": self._executable,
+            "cwd": self._cwd,
+            "permission_resolver": self._resolve_permission,
+        }
         if self._spawn is not None:
             kwargs["spawn"] = self._spawn
         return AcpBridge(self._on_event, **kwargs)
@@ -276,7 +301,7 @@ class ChatSession:
             await self._bridge.__aexit__(None, None, None)
         self._persist()
 
-    def set_agent_path(self, path: Optional[str]) -> None:
+    def set_agent_path(self, path: str | None) -> None:
         """The chat's `.agent` was renamed or moved: from now on, save (and the
         save on close) go to the new path. Without this the session keeps
         packing to the old name and recreates it beside the renamed file."""
@@ -391,7 +416,7 @@ class ChatSession:
                         "name": os.path.basename(abs_path), "mime_type": mime})
         return out
 
-    async def _run_prompt(self, text: str, resources: Optional[list[dict]] = None) -> None:
+    async def _run_prompt(self, text: str, resources: list[dict] | None = None) -> None:
         try:
             await self._ensure_agent()
         except Exception:  # noqa: BLE001 — already surfaced as agent_status/error
@@ -461,7 +486,7 @@ class ChatSession:
         self._asst_text.clear()
         self._asst_thought.clear()
 
-    async def _resolve_permission(self, event: dict) -> Optional[str]:
+    async def _resolve_permission(self, event: dict) -> str | None:
         tcid = str(event.get("tool_call_id") or uuid4().hex)
         fut: asyncio.Future = asyncio.get_event_loop().create_future()
         self._pending[tcid] = fut

@@ -27,9 +27,10 @@ from __future__ import annotations
 import os
 import shutil
 import sys
+from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
-from typing import Any, Awaitable, Callable, Optional
+from typing import Any
 
 from acp import PROTOCOL_VERSION, Client, spawn_agent_process
 from acp.schema import (
@@ -55,10 +56,10 @@ from acp.schema import (
 
 Emit = Callable[[dict], None]
 # Given a permission_request event, return the chosen option_id, or None to deny.
-PermissionResolver = Callable[[dict], Awaitable[Optional[str]]]
+PermissionResolver = Callable[[dict], Awaitable[str | None]]
 
 
-async def _auto_deny(_event: dict) -> Optional[str]:
+async def _auto_deny(_event: dict) -> str | None:
     """Safe default: deny every permission request. Real callers inject a policy."""
     return None
 
@@ -67,7 +68,7 @@ def _content_text(content: Any) -> str:
     return content.text if isinstance(content, TextContentBlock) else f"<{type(content).__name__}>"
 
 
-def _modes_to_dict(modes: Any) -> Optional[dict]:
+def _modes_to_dict(modes: Any) -> dict | None:
     """Serialize the agent's real ACP session modes — the dedicated permission
     posture switch (Auto / Manual / Plan / …) set via the `session/set_mode`
     RPC — to a plain dict. Distinct from `_config_to_dicts`: `config_options`
@@ -230,7 +231,7 @@ class AcpBridge:
                  mcp_servers: list | None = None,
                  permission_resolver: PermissionResolver = _auto_deny,
                  spawn=_default_spawn,
-                 resume_session_id: Optional[str] = None,
+                 resume_session_id: str | None = None,
                  client_name: str = "Kuusi AI", client_version: str = "0.0.1") -> None:
         self._emit = emit
         self._executable = executable or ["claude-agent-acp"]
@@ -246,10 +247,10 @@ class AcpBridge:
         self._cm: Any = None
         self._conn: Any = None
         self._process: Any = None
-        self._session_id: Optional[str] = None
+        self._session_id: str | None = None
 
     @property
-    def session_id(self) -> Optional[str]:
+    def session_id(self) -> str | None:
         return self._session_id
 
     @property
@@ -261,12 +262,12 @@ class AcpBridge:
         that case has no way to check and has always been assumed fine."""
         return self._process is None or self._process.returncode is None
 
-    def set_resume_session_id(self, session_id: Optional[str]) -> None:
+    def set_resume_session_id(self, session_id: str | None) -> None:
         """Ask the next `__aenter__` to resume this agent session via load_session.
         Set before the agent spawns (the bridge is built before the .agent is read)."""
         self._resume_session_id = session_id
 
-    async def __aenter__(self) -> "AcpBridge":
+    async def __aenter__(self) -> AcpBridge:
         self._cm = self._spawn(self._client, self._executable, self._cwd)
         self._conn, self._process = await self._cm.__aenter__()
         await self._conn.initialize(
@@ -327,11 +328,11 @@ class AcpBridge:
         self._emit({"type": "session", "session_id": self._session_id})
         return session
 
-    async def __aexit__(self, *exc: Any) -> None:
+    async def __aexit__(self, *exc: object) -> None:
         if self._cm is not None:
             await self._cm.__aexit__(*exc)
 
-    async def prompt(self, text: str, resources: Optional[list[dict]] = None) -> Any:
+    async def prompt(self, text: str, resources: list[dict] | None = None) -> Any:
         if self._conn is None or self._session_id is None:
             raise RuntimeError("AcpBridge not started (use `async with`)")
         blocks: list[Any] = [TextContentBlock(text=text, type="text")]

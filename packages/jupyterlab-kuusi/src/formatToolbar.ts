@@ -586,7 +586,7 @@ const setButtonEnabled = (button: HTMLButtonElement, enabled: boolean): void => 
 const createMenuItemButton = (
   getEditor: EditorGetter,
   item: MenuItem,
-  root: HTMLElement,
+  _root: HTMLElement,
   stateTargets: StateTarget[],
   onComplete: () => void,
 ): HTMLButtonElement => {
@@ -628,7 +628,7 @@ const createMenuItemButton = (
 const createFormatChipButton = (
   getEditor: EditorGetter,
   item: MenuItem,
-  root: HTMLElement,
+  _root: HTMLElement,
   stateTargets: StateTarget[],
   onComplete: () => void,
 ): HTMLButtonElement => {

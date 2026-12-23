@@ -743,7 +743,7 @@ const createBranchColorsPreview = (mode: EdgeBranchColors): HTMLElement => {
 };
 
 export const fillLineAppearanceMenu = (
-  root: HTMLElement,
+  _root: HTMLElement,
   menu: HTMLElement,
   getSettings: () => AppearanceSettings,
   onChange: (settings: AppearanceSettings) => void,
@@ -963,7 +963,7 @@ const levelLabel = (id: LevelId, t: KuusiTranslator): string => {
 };
 
 export const fillNodeAppearanceMenu = (
-  root: HTMLElement,
+  _root: HTMLElement,
   menu: HTMLElement,
   getSettings: () => AppearanceSettings,
   onChange: (settings: AppearanceSettings) => void,

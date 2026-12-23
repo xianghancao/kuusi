@@ -18,7 +18,6 @@ from acp.schema import (  # type: ignore[import-not-found]
     ToolCallUpdate,
     UsageUpdate,
 )
-
 from chat_session import ChatSession  # type: ignore[import-not-found]
 
 
@@ -114,7 +113,7 @@ def test_prompt_streams_to_sink_and_persists_messages() -> None:
     with tempfile.TemporaryDirectory() as d:
         wd = Path(d) / "wd"
         sent: list[dict] = []
-        spawn, made = _spawn_of(_StreamConn)
+        spawn, _made = _spawn_of(_StreamConn)
 
         async def run():
             s = ChatSession(sent.append, cwd=d, working_dir=str(wd), spawn=spawn, title="T")
@@ -213,6 +212,7 @@ def test_mode_action_calls_set_session_mode_not_set_config_option() -> None:
 def test_config_action_records_model_in_manifest() -> None:
     """A model choice is remembered so a later open can default back to it."""
     import tempfile
+
     import agent_bundle as ab  # type: ignore[import-not-found]
     with tempfile.TemporaryDirectory() as d:
         wd = Path(d) / "wd"
@@ -234,6 +234,7 @@ def test_config_action_records_model_in_manifest() -> None:
 def test_starting_the_agent_records_agent_id_in_manifest() -> None:
     """Which backend a chat used is remembered, not just the ACP session id."""
     import tempfile
+
     import agent_bundle as ab  # type: ignore[import-not-found]
     with tempfile.TemporaryDirectory() as d:
         wd = Path(d) / "wd"
@@ -274,6 +275,7 @@ def test_list_workspace_action() -> None:
 def test_resume_from_agent_emits_history() -> None:
     import tempfile
     from pathlib import Path as _P
+
     import agent_bundle as ab  # type: ignore[import-not-found]
     with tempfile.TemporaryDirectory() as d:
         # build a .agent with one user + one assistant message
@@ -303,6 +305,7 @@ def test_history_emitted_before_slow_unpack() -> None:
     import tempfile
     import time
     from pathlib import Path as _P
+
     import agent_bundle as ab  # type: ignore[import-not-found]
     import chat_session as cs  # type: ignore[import-not-found]
 
@@ -349,6 +352,7 @@ def test_history_emitted_before_slow_unpack() -> None:
 
 def test_real_session_id_persisted_to_manifest() -> None:
     import tempfile
+
     import agent_bundle as ab  # type: ignore[import-not-found]
     with tempfile.TemporaryDirectory() as d:
         wd = Path(d) / "wd"
@@ -382,6 +386,7 @@ def _agent_with_session(ab, d, session_id):
 
 def test_resume_calls_load_session_not_new_session() -> None:
     import tempfile
+
     import agent_bundle as ab  # type: ignore[import-not-found]
     with tempfile.TemporaryDirectory() as d:
         agent = _agent_with_session(ab, d, "sess-OLD")
@@ -404,6 +409,7 @@ def test_resume_calls_load_session_not_new_session() -> None:
 
 def test_resume_replay_is_suppressed() -> None:
     import tempfile
+
     import agent_bundle as ab  # type: ignore[import-not-found]
     with tempfile.TemporaryDirectory() as d:
         agent = _agent_with_session(ab, d, "sess-OLD")
@@ -428,6 +434,7 @@ def test_resume_replay_is_suppressed() -> None:
 
 def test_resume_falls_back_to_new_session_on_failure() -> None:
     import tempfile
+
     import agent_bundle as ab  # type: ignore[import-not-found]
 
     class _NoResumeConn(_StreamConn):
@@ -459,6 +466,7 @@ def test_persist_does_not_clobber_a_richer_agent() -> None:
     """A stale session (fewer messages) must not overwrite a .agent that a
     concurrent, richer session already saved."""
     import tempfile
+
     import agent_bundle as ab  # type: ignore[import-not-found]
     with tempfile.TemporaryDirectory() as d:
         agent = str(Path(d) / "c.agent")
@@ -514,6 +522,7 @@ def test_stuck_agent_recovers_instead_of_hanging_forever() -> None:
     showing in the transcript. `_run_prompt` must notice, surface an error,
     and tear the bridge down so the next prompt respawns cleanly."""
     import tempfile
+
     import chat_session as cs  # type: ignore[import-not-found]
 
     class _HangingConn(_StreamConn):
@@ -593,6 +602,7 @@ def test_ensure_agent_respawns_when_process_already_exited() -> None:
 def test_save_action_packs_to_agent() -> None:
     import tempfile
     from pathlib import Path as _P
+
     import agent_bundle as ab  # type: ignore[import-not-found]
     with tempfile.TemporaryDirectory() as d:
         agent = str(_P(d) / "out.agent")

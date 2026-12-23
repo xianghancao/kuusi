@@ -167,7 +167,7 @@ const markdownPreviewPlugin: JupyterFrontEndPlugin<void> = {
     markdownTracker: IMarkdownViewerTracker,
     rendermime: IRenderMimeRegistry,
     settingRegistry: ISettingRegistry,
-    toolbarRegistry: IToolbarWidgetRegistry,
+    _toolbarRegistry: IToolbarWidgetRegistry,
   ) => {
     const articleSettings = ArticleSettingsManager.shared(settingRegistry);
 

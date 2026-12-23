@@ -140,7 +140,7 @@ export const navigateOutlineNode = (
     return null;
   }
 
-  const { parent, index, node } = located;
+  const { parent, node } = located;
   const siblings = visibleCellChildren(parent, visibleIds);
 
   if (direction === "up" || direction === "down") {

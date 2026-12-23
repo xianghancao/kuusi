@@ -5,7 +5,6 @@ Or under pytest:  pytest jupyterlab_kuusi/ai/test_agent_bundle.py
 """
 from __future__ import annotations
 
-import os
 import tempfile
 import zipfile
 from pathlib import Path

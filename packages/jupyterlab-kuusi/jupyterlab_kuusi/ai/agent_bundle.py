@@ -229,7 +229,7 @@ def peek_manifest(agent_path: str | os.PathLike) -> dict:
     show last-used-model/backend before the websocket even connects, so the
     chat can open on the same agent it was last used with."""
     with zipfile.ZipFile(agent_path, "r") as z:
-        names = set(n for n in z.namelist() if not n.endswith("/"))
+        names = {n for n in z.namelist() if not n.endswith("/")}
         if _MANIFEST not in names:
             return {}
         try:
@@ -246,7 +246,7 @@ def peek_conversation(agent_path: str | os.PathLike) -> list[dict]:
     blank for many seconds.
     """
     with zipfile.ZipFile(agent_path, "r") as z:
-        names = set(n for n in z.namelist() if not n.endswith("/"))
+        names = {n for n in z.namelist() if not n.endswith("/")}
         if _CONV_JSONL in names:
             return _fold_jsonl(z.read(_CONV_JSONL).decode("utf-8"))
         if _CONV_JSON in names:
@@ -276,13 +276,12 @@ def unpack(agent_path: str | os.PathLike, working_dir: str | os.PathLike) -> Pat
             conv = json.loads(z.read(_CONV_JSON).decode("utf-8"))
             msgs = conv.get("messages", []) if isinstance(conv, dict) else conv
             with open(wd / _CONV_JSONL, "w", encoding="utf-8") as f:
-                for m in msgs:
-                    f.write(json.dumps(m, ensure_ascii=False) + "\n")
+                f.writelines(json.dumps(m, ensure_ascii=False) + "\n" for m in msgs)
         else:
             (wd / _CONV_JSONL).touch()
 
         for name in names:
-            if name.startswith(f"{_ENV_DIR}/") or name.startswith(f"{_ART_DIR}/"):
+            if name.startswith((f"{_ENV_DIR}/", f"{_ART_DIR}/")):
                 dest = _safe_member_dest(wd, name)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(z.read(name))

@@ -6,8 +6,8 @@ Life_OS/academic-toolkit, `server/tex_compile/`.)
 
 from __future__ import annotations
 
-import inspect
 import importlib.util
+import inspect
 import json
 import sys
 

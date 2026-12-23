@@ -24,7 +24,7 @@ export const parseMarkdownHeading = (source: string) => {
   };
 };
 
-const cellTitle = (cell: NotebookCell, cellIndex: number) => {
+const cellTitle = (cell: NotebookCell) => {
   const source = joinCellSource(cell.source).trim();
   const heading =
     cell.cell_type === "markdown" ? parseMarkdownHeading(source) : null;
@@ -46,7 +46,7 @@ export const resolveCellOutlineLevel = (
   cell: NotebookCell,
 ): { level: number; title: string } | null => {
   const source = joinCellSource(cell.source);
-  const title = cellTitle(cell, 0);
+  const title = cellTitle(cell);
   const markdownHeading =
     cell.cell_type === "markdown" ? parseMarkdownHeading(source.trim()) : null;
   const meta = getKuusiNodeMetadata(cell);
@@ -135,7 +135,7 @@ export const buildNotebookOutline = (cells: NotebookCell[]): OutlineNode => {
       id: `cell-${cellIndex}`,
       cellIndex,
       headingLevel: outline?.level ?? null,
-      title: cellTitle(cell, cellIndex),
+      title: cellTitle(cell),
       children: [],
     };
 

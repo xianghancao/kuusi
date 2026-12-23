@@ -548,7 +548,7 @@ def write_ts(path: Path, entries: dict[str, str]) -> None:
 def extract_source_strings() -> list[str]:
     import re
 
-    pat = re.compile(r'(?:trans|t)\.__\(\s*"((?:[^"\\]|\\.)*)"', re.S)
+    pat = re.compile(r'(?:trans|t)\.__\(\s*"((?:[^"\\]|\\.)*)"', re.DOTALL)
     found: list[str] = []
     seen: set[str] = set()
     for src in sorted(SRC.rglob("*.ts")):

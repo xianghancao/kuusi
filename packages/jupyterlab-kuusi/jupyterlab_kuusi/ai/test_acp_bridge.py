@@ -20,7 +20,6 @@ from acp.schema import (  # type: ignore[import-not-found]
     ToolCallUpdate,
     UsageUpdate,
 )
-
 from acp_bridge import AcpBridge, AcpEventClient  # type: ignore[import-not-found]
 
 
