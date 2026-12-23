@@ -88,6 +88,7 @@ Capsule overflow: the page capsule (`src/pageToolbar.ts`, shared by Article, Boo
 
 ```bash
 npm run test
+npm run test:python        # needs pytest and pytest-asyncio
 npm run test:release-build
 npm run test:e2e
 ```

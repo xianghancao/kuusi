@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import "../testDom";
+
 import {
   DEFAULT_SLIDES_SETTINGS,
   slidesSettingsNeedOverflowReflow,

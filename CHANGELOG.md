@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **JupyterLab 4.7**: `jupyter labextension list` no longer marks Kuusi as incompatible. The accepted `@jupyterlab/toc` range stopped at JupyterLab 4.6.
 - **Kuusi AI**: the session drawer and the queue keep their scrollbar visible when there is more below (macOS hid it until you scrolled).
 - **Toolbar menus**: a tall menu (such as **+ Insert**) in a short window no longer slides up over the toolbar; it stays below (or above) its button and scrolls.
 - **Kuusi AI**: a queued prompt being dragged to a new place now follows the pointer. It stayed in its old slot, hidden behind the row that moved up into it. A queue long enough to scroll now scrolls when the row is held at its top or bottom edge.

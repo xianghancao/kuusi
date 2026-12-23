@@ -18,6 +18,9 @@ packages/*/dist/
 .env.*
 !.env.example
 
+# Local Python/Jupyter pin for the install scripts
+scripts/kuusi-env.local.sh
+
 # OS
 .DS_Store
 Thumbs.db

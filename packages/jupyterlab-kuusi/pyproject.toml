@@ -67,4 +67,7 @@ source_dir = "src"
 build_dir = "jupyterlab_kuusi/labextension"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+# The tests import their modules flat (`from agent_bundle import …`).
+testpaths = ["jupyterlab_kuusi/ai"]
+pythonpath = ["jupyterlab_kuusi/ai"]
+asyncio_default_fixture_loop_scope = "function"

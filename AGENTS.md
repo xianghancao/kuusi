@@ -19,12 +19,18 @@ trusting a claim that depends on the current state.
 - Install the working tree into the Python that runs JupyterLab, rebuilding the
   extension: `npm run jlab:install` (takes a minute or two; restart or reload JupyterLab).
 - Type check: `cd packages/jupyterlab-kuusi && npx tsc -p tsconfig.json --noEmit`.
-- Unit tests of the extension are `*.test.ts` files and are **not** part of `npm test`
-  or CI. Run one with `npx tsx --test src/<file>.test.ts` from `packages/jupyterlab-kuusi`.
-- `npm test` = version check + kernel tests + extension build check. CI (`ci.yml`) runs
-  the same plus a Playwright smoke test. As of 2026-10-17 that smoke test
-  ("JupyterLab smoke E2E", waits for `example.ipynb` in the file browser) already fails
-  on `main`, so a red E2E alone is not proof that a change broke something.
+- `npm test` = version check + kernel tests + extension build check + extension unit tests
+  (`npm run test:extension`, every `src/**/*.test.ts`). Run one file with
+  `npx tsx --test src/<file>.test.ts` from `packages/jupyterlab-kuusi`. A test whose imports
+  reach browser-only modules must import `testDom` first.
+- `npm run test:python` = the Kuusi AI backend tests (needs `pytest` and `pytest-asyncio`).
+- `npm run test:e2e` = Playwright smoke test: opens the example notebook and switches through
+  Article, Mind Map, Slides and Cards. It uses its own settings and a copy of the notebook,
+  and fails if JupyterLab reports the extension as incompatible.
+- CI (`ci.yml`) runs all of these.
+- The install scripts use the `jupyter` on your PATH. To pin another one, use
+  `scripts/kuusi-env.local.sh` (git-ignored), never `kuusi-env.sh`: a path committed there
+  broke CI from 0.2.9 to 0.3.1.
 - Regenerate the settings reference after a schema change:
   `python3 packages/jupyterlab-kuusi/scripts/gen_settings_reference.py`.
 - Do not commit build output (`lib/`, `dist/`, `labextension/`); they are git-ignored.

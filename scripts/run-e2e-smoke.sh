@@ -14,29 +14,47 @@ PID_FILE="${KUUSI_E2E_PID:-/tmp/kuusi-e2e-jupyter.pid}"
 
 cd "$ROOT_DIR"
 
-if ! "$KUUSI_JUPYTER" labextension list 2>&1 | grep -qi kuusi; then
+# Read the list first: `… | grep -q` stops early, which `pipefail` reports as a failure.
+extensions="$("$KUUSI_JUPYTER" labextension list 2>&1)"
+if ! grep -qi kuusi <<<"$extensions"; then
   echo "ERROR: jupyterlab-kuusi is not installed. Run: npm run jlab:install" >&2
   exit 1
 fi
+# A dependency range in package.json that this JupyterLab does not satisfy.
+if grep -q "is not compatible with the current JupyterLab" \
+  <<<"$("$KUUSI_JUPYTER" labextension list --verbose 2>&1 | grep -i kuusi)"; then
+  echo "ERROR: JupyterLab reports jupyterlab-kuusi as incompatible:" >&2
+  "$KUUSI_JUPYTER" labextension list --verbose >&2
+  exit 1
+fi
 
-echo "==> Building extension artifacts"
-npm run build:extension
+# CI has just built and installed the extension, so it skips this.
+if [[ "${KUUSI_E2E_SKIP_BUILD:-0}" != "1" ]]; then
+  echo "==> Building extension artifacts"
+  npm run build:extension
+fi
 
 if ! node -e "import('playwright')" >/dev/null 2>&1; then
   echo "ERROR: playwright is not installed. Run: npm install" >&2
   exit 1
 fi
 
-if [[ ! -d "$HOME/.cache/ms-playwright" ]] && [[ ! -d "$ROOT_DIR/node_modules/playwright-core/.local-browsers" ]]; then
-  echo "==> Installing Playwright Chromium (first run)"
-  npx playwright install chromium
-fi
+# Does nothing when the browser is already there.
+npx playwright install chromium
+
+# Never the real settings or files: Lab writes to all of these.
+WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/kuusi-e2e-files.XXXXXX")"
+mkdir -p "$WORK_DIR/files"
+cp "$ROOT_DIR/examples/example.ipynb" "$WORK_DIR/files/"
+export JUPYTERLAB_SETTINGS_DIR="$WORK_DIR/settings"
+export JUPYTERLAB_WORKSPACES_DIR="$WORK_DIR/workspaces"
 
 cleanup() {
   if [[ -f "$PID_FILE" ]]; then
     kill "$(cat "$PID_FILE")" 2>/dev/null || true
     rm -f "$PID_FILE"
   fi
+  rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT INT TERM
 
@@ -50,7 +68,7 @@ echo "==> Starting JupyterLab on port $PORT"
   --no-browser \
   --port="$PORT" \
   --IdentityProvider.token="$TOKEN" \
-  --ServerApp.root_dir="$ROOT_DIR" \
+  --ServerApp.root_dir="$WORK_DIR/files" \
   --ServerApp.address=127.0.0.1 \
   >"$LOG_FILE" 2>&1 &
 echo $! >"$PID_FILE"

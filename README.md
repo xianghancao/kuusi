@@ -366,7 +366,7 @@ Article and Slides already export PDF / PNG / JPEG / WebP. Optional mind-map-onl
 Requires the [installation requirements](#requirements) above. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the full workflow.
 
 ```bash
-# Kernel unit tests + extension TypeScript build check + version sync
+# Version sync + kernel and extension unit tests + TypeScript build check
 npm run test
 
 # Production labextension build (requires JupyterLab)
