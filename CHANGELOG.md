@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **Article, Book, Slides**: pages shrink to fit a narrow pane instead of being cut off at the sides. Fitting stopped at 40% zoom; it now goes down to 20%.
+
 ## [0.3.3] - 2026-12-24
 
 ### Fixed

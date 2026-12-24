@@ -13,6 +13,7 @@ import {
 import { ARTICLE_PAGE_SHEET_CLASS } from "./articlePaged";
 import type { KuusiTranslator } from "./kuusiI18n";
 import { MarkdownSlidesDocumentWidget } from "./markdownSlides/markdownSlidesWidget";
+import { hostActions } from "./hostActions";
 
 export type RasterImageFormat = "png" | "jpeg" | "webp";
 
@@ -433,6 +434,13 @@ const canvasToBlob = (
   });
 
 export const triggerDownload = (blob: Blob, filename: string): void => {
+  const { save } = hostActions();
+
+  if (save) {
+    save(filename, blob);
+    return;
+  }
+
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;

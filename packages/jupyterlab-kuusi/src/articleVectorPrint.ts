@@ -2,6 +2,7 @@ import type { IDocumentWidget } from "@jupyterlab/docregistry";
 
 import { contentHeadings } from "./articleStructure";
 import type { PdfBookmark, PdfLinkRect, PdfPageLinks } from "./pdfBookmarks";
+import { hostActions, scriptNonceAttribute } from "./hostActions";
 
 /** Classes the scoped Article selectors hang off (`.jp-Document.jp-KuusiMarkdownArticle …`). */
 const SCOPE_CLASS = /^(jp-Kuusi|jp-Document$)/;
@@ -533,7 +534,7 @@ export const buildArticleOverviewHtml = (
   const extras = overviewExtras(built.width, current);
   const html = built.html
     .replace("</head>", `<style>${extras.css}</style></head>`)
-    .replace("</body>", `<script>${extras.js}</script></body>`);
+    .replace("</body>", `<script${scriptNonceAttribute()}>${extras.js}</script></body>`);
 
   return { html, count: article.sheets.length };
 };
@@ -644,6 +645,13 @@ export const printArticleVector = async (
 
   if (!built) {
     return false;
+  }
+
+  const { print } = hostActions();
+
+  if (print) {
+    await print(title, built.html);
+    return true;
   }
 
   const frame = document.createElement("iframe");
