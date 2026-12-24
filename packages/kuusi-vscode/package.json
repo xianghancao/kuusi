@@ -54,6 +54,12 @@
           "light": "icon-toolbar-light.svg",
           "dark": "icon-toolbar-dark.svg"
         }
+      },
+      {
+        "command": "kuusi.openSettings",
+        "title": "Open Settings",
+        "category": "Kuusi",
+        "icon": "$(gear)"
       }
     ],
     "menus": {
@@ -73,7 +79,12 @@
       "editor/title": [
         {
           "command": "kuusi.openToSide",
-          "when": "resourceLangId == markdown && activeEditor != kuusi.markdown",
+          "when": "resourceLangId == markdown && activeCustomEditorId != 'kuusi.markdown'",
+          "group": "navigation"
+        },
+        {
+          "command": "kuusi.openSettings",
+          "when": "activeCustomEditorId == 'kuusi.markdown'",
           "group": "navigation"
         }
       ]

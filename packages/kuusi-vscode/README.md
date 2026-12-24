@@ -10,6 +10,10 @@ One Markdown file, several ways to see it, beside your editor:
 Open a `.md` file and click the tree icon at the top right of the editor, or
 right-click the file and choose **Open with Kuusi to the Side**.
 
+The round icon at the top left of a view opens its style: theme, page, text and
+more. The gear at the top right of the panel, or **Kuusi: Open Settings**,
+chooses which views to show and their order.
+
 The view and the editor stay in step in both directions. Your file is the only
 copy: unsaved changes, Save and Undo are VS Code's own. Everything runs on your
 computer; Kuusi sends nothing anywhere.

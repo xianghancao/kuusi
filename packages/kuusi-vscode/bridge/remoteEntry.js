@@ -72,6 +72,7 @@
   };
 
   window.kuusiHostActions = {
+    markdownOnly: true,
     save: (filename, blob) => {
       void (async () => {
         const data = /html/.test(blob.type) ? new Blob([await embedFiles(await blob.text())]) : blob;
@@ -188,10 +189,10 @@
   };
 
   const start = async () => {
-    const [{ IDefaultDrive, ServerConnection }, { Signal }, { IDocumentManager }, { IThemeManager }] =
+    const [{ IDefaultDrive, ServerConnection }, { Signal }, { IDocumentManager }, { IThemeManager }, { ISettingRegistry }] =
       await Promise.all([
         load("@jupyterlab/services"), load("@lumino/signaling"),
-        load("@jupyterlab/docmanager"), load("@jupyterlab/apputils"),
+        load("@jupyterlab/docmanager"), load("@jupyterlab/apputils"), load("@jupyterlab/settingregistry"),
       ]);
 
     const drive = {
@@ -200,9 +201,24 @@
     };
 
     const page = {
-      id: `${NAME}:page`, autoStart: true, requires: [IDocumentManager], optional: [IThemeManager],
-      activate: (app, docManager, themes) => {
+      id: `${NAME}:page`, autoStart: true, requires: [IDocumentManager, ISettingRegistry], optional: [IThemeManager],
+      activate: (app, docManager, registry, themes) => {
         docManager.autosave = false;
+
+        // Every panel has its own copy of the settings: when one changes them,
+        // the others read them again, or they would write their old ones back.
+        const reloading = new Set();
+        registry.pluginChanged.connect((_, plugin) => {
+          if (plugin.startsWith("jupyterlab-kuusi:") && !reloading.has(plugin)) api.postMessage({ type: "settingsChanged", plugin });
+        });
+        window.addEventListener("message", ({ data }) => {
+          if (data?.type === "openSettings") {
+            void app.commands.execute("jupyterlab-kuusi:open-default-openers-settings");
+          } else if (data?.type === "settingsChanged" && registry.plugins[data.plugin]) {
+            reloading.add(data.plugin);
+            registry.reload(data.plugin).catch((e) => report(`settings: ${e.message}`)).finally(() => reloading.delete(data.plugin));
+          }
+        });
 
         const applyTheme = () => {
           const dark = /vscode-(dark|high-contrast)(?!-light)/.test(document.body.className);
@@ -238,7 +254,10 @@
           const context = docManager.contextForWidget(editor);
           await context.ready;
           syncText(context);
-          await app.commands.execute("jupyterlab-kuusi:switch-render-view", { path: boot.file, viewId: boot.view });
+          // As the settings say: the first view that is turned on opens.
+          const { viewOrder, enabledViews } = (await registry.load("jupyterlab-kuusi:default-openers")).composite;
+          const viewId = viewOrder.find((id) => enabledViews.includes(id)) ?? "article";
+          await app.commands.execute("jupyterlab-kuusi:switch-render-view", { path: boot.file, viewId });
 
           applyTheme();
           new MutationObserver(applyTheme).observe(document.body, { attributes: true, attributeFilter: ["class"] });

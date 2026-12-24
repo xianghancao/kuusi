@@ -41,6 +41,9 @@ const labConfig = (appDir, appUrl) => {
       ...(lab.federated_extensions ?? []),
       { name: BRIDGE, extension: "./extension", load: "remoteEntry.js" },
     ],
+    // JupyterLite names its storage after the page's address, which holds the
+    // extension's version: every update would start with default settings.
+    settingsStorageName: "Kuusi",
     settingsOverrides: {
       ...(top.settingsOverrides ?? {}),
       "jupyterlab-kuusi:default-openers": {
@@ -95,6 +98,26 @@ const html = (webview, extensionUri, boot) => {
 class KuusiEditor {
   constructor(context) {
     this.context = context;
+    /** Open panels, the one used last at the end. */
+    this.panels = new Set();
+    this.settingsWanted = false;
+  }
+
+  async openSettings() {
+    const panel = [...this.panels].at(-1);
+    if (panel) {
+      panel.reveal();
+      panel.webview.postMessage({ type: "openSettings" });
+      return;
+    }
+    // The settings live in the view: open one for the Markdown file at hand.
+    const document = vscode.window.activeTextEditor?.document;
+    if (document?.languageId !== "markdown") {
+      void vscode.window.showInformationMessage("Open a Markdown file first, then Kuusi: Open Settings.");
+      return;
+    }
+    this.settingsWanted = true;
+    await vscode.commands.executeCommand("kuusi.openToSide", document.uri);
   }
 
   async resolveCustomTextEditor(document, panel) {
@@ -186,7 +209,13 @@ class KuusiEditor {
       },
     };
 
+    this.panels.add(panel);
     const subscriptions = [
+      panel.onDidChangeViewState(() => {
+        if (!panel.active) return;
+        this.panels.delete(panel);
+        this.panels.add(panel);
+      }),
       vscode.workspace.onDidChangeTextDocument((event) => {
         if (event.document.uri.toString() !== document.uri.toString() || !event.contentChanges.length) return;
         const text = toLF(document.getText());
@@ -197,6 +226,12 @@ class KuusiEditor {
       webview.onDidReceiveMessage(async (message) => {
         if (message.type === "ready") {
           log.appendLine(`ready after ${Date.now() - opened} ms: ${file}`);
+          if (this.settingsWanted) {
+            this.settingsWanted = false;
+            webview.postMessage({ type: "openSettings" });
+          }
+        } else if (message.type === "settingsChanged") {
+          for (const other of this.panels) if (other !== panel) other.webview.postMessage(message);
         } else if (message.type === "log") {
           log.appendLine(message.text);
         } else if (requests[message.type]) {
@@ -208,22 +243,26 @@ class KuusiEditor {
         }
       }),
     ];
-    panel.onDidDispose(() => subscriptions.forEach((s) => s.dispose()));
+    panel.onDidDispose(() => {
+      this.panels.delete(panel);
+      subscriptions.forEach((s) => s.dispose());
+    });
 
     webview.html = html(webview, this.context.extensionUri, {
       file,
-      view: "mindmap",
       filesUrl: `${webview.asWebviewUri(folder)}/`,
     });
   }
 }
 
 exports.activate = (context) => {
+  const editor = new KuusiEditor(context);
   context.subscriptions.push(
     log,
-    vscode.window.registerCustomEditorProvider(VIEW_TYPE, new KuusiEditor(context), {
+    vscode.window.registerCustomEditorProvider(VIEW_TYPE, editor, {
       webviewOptions: { retainContextWhenHidden: true },
     }),
+    vscode.commands.registerCommand("kuusi.openSettings", () => editor.openSettings()),
     vscode.commands.registerCommand("kuusi.openToSide", (uri) => {
       const target = uri ?? vscode.window.activeTextEditor?.document.uri;
       if (target) return vscode.commands.executeCommand("vscode.openWith", target, VIEW_TYPE, vscode.ViewColumn.Beside);

@@ -1,9 +1,10 @@
 // End-to-end checks in a real VS Code: node packages/kuusi-vscode/check.mjs [group…]
-import { readFileSync, readdirSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { basename, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { launch } from "./drive.mjs";
+import { here, launch } from "./drive.mjs";
 
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const shots = process.env.KUUSI_SHOTS;
@@ -18,12 +19,15 @@ const until = async (test, ms = 6000) => {
   return false;
 };
 const NODE = ".jp-KuusiNotebookMindMap-cellNode";
+/** The source editor behind the view has the same buttons: never pick those. */
+const viewButton = (f, name) => f.locator(".jp-Document:not(.jp-KuusiMarkdownEditorDocument) .jp-KuusiRenderViewSwitcher-button", { hasText: name }).first();
 const openView = async (v, name) => {
   await v.open(name);
   await v.run("Kuusi: Open with Kuusi to the Side");
   const f = await v.kuusi();
+  await f.waitForFunction(() => window.kuusiHost && !document.getElementById("kuusi-loading"), null, { timeout: 30000 });
+  await viewButton(f, "Mind Map").click({ delay: 80 });
   await f.locator(NODE).first().waitFor({ timeout: 30000 });
-  await f.waitForFunction(() => !document.getElementById("kuusi-loading"));
   return f;
 };
 /** Append text to a mind map node the way a person does. */
@@ -146,7 +150,7 @@ const groups = {
       const f = await openView(v, "img.md");
       check("a relative image loads", await until(() => f.evaluate(() => [...document.images].some((i) => i.src.includes("kuusi-logo") && i.naturalWidth > 0))));
       for (const [name, content] of [["Article", ".jp-KuusiArticle-paper"], ["Slides", ".jp-KuusiMarkdownSlides-slide"], ["Cards", ".jp-KuusiCard-front"], ["Mind Map", NODE]]) {
-        await f.locator(".jp-KuusiRenderViewSwitcher-button:visible", { hasText: name }).first().click({ delay: 80 });
+        await viewButton(f, name).click({ delay: 80 });
         const ok = await until(() => f.locator(`${content}:visible`).count().then(Boolean), 10000);
         await v.page.waitForTimeout(600);
         if (shots) await v.page.screenshot({ path: `${shots}/view-${name.replace(" ", "")}.png` });
@@ -182,7 +186,7 @@ const groups = {
       }, v.work);
       const f = await openView(v, "e.md");
       const choose = async (view, item) => {
-        await f.locator(".jp-KuusiRenderViewSwitcher-button:visible", { hasText: view }).first().click({ delay: 80 });
+        await viewButton(f, view).click({ delay: 80 });
         await v.page.waitForTimeout(2000);
         const inBar = f.locator("button:visible", { hasText: /^Export$/ });
         if (!(await inBar.count())) { await f.locator(".jp-Toolbar-responsive-opener:visible").first().click(); await v.page.waitForTimeout(400); }
@@ -239,6 +243,53 @@ const groups = {
     } finally { if (shots) await v.page.screenshot({ path: `${shots}/export.png` }); await v.close(); }
   },
 
+  // Kuusi Settings, and that they outlive an update of the extension.
+  async settings() {
+    // Installed extensions live in a folder named after their version.
+    const versions = mkdtempSync(join(tmpdir(), "kvs-ext-"));
+    const install = (name) => { const to = join(versions, name); cpSync(here, to, { recursive: true }); return to; };
+    const views = (f) => f.evaluate(() => [...document.querySelectorAll(".jp-KuusiRenderViewSwitcher")].filter((e) => e.getClientRects().length).at(-1)?.innerText.split(/\s*\n\s*/).join(","));
+    const files = { "one.md": "# One\n\ntext\n", "two.md": "# Two\n\ntext\n" };
+    let v = await launch({}, files, { extension: install("kuusi-1.0.0") });
+    try {
+      const online = [];
+      v.page.on("request", (r) => { if (/pypi\.org|api\.github\.com|raw\.githubusercontent\.com/.test(r.url())) online.push(r.url()); });
+      const one = await openView(v, "one.md");
+      await viewButton(one, "Article").click({ delay: 80 });
+      const seen = new Set(v.page.frames());
+      await v.page.locator(".monaco-editor .view-line").first().click();
+      await v.open("two.md");
+      await v.run("Kuusi: Open with Kuusi to the Side");
+      let two;
+      await until(async () => { for (const x of v.page.frames()) if (!seen.has(x) && (await x.evaluate(() => Boolean(window.kuusiHost) && !document.getElementById("kuusi-loading")).catch(() => false))) { two = x; return true; } return false; }, 20000);
+      await v.page.waitForTimeout(1000);
+      check("the panel's gear opens the settings", await (async () => { await v.page.locator('.editor-actions .codicon-gear:visible').last().click(); return until(() => two.locator(".jp-KuusiSettings-card").isVisible()); })());
+      const tabs = await two.locator(".jp-KuusiSettings-card .jp-KuusiSecondaryMenu-tab").allInnerTexts();
+      check("only pages for Markdown are there", tabs.map((t) => t.trim()).join() === "Views and order,Community,About", tabs.join());
+      const room = await two.evaluate(() => { const w = (e) => e.getBoundingClientRect().width; return [w([...document.querySelectorAll(".jp-KuusiViewOrder-item")].find((e) => e.getClientRects().length)), innerWidth]; });
+      check("the settings are readable in a narrow panel", room[0] > room[1] * 0.6, room.map(Math.round).join(" px of ") + " px");
+      if (shots) await v.page.screenshot({ path: `${shots}/settings.png` });
+      check("Book is off at first", !(await views(one)).includes("Book"), await views(one));
+      await two.locator('.jp-KuusiSettings-card input[type="checkbox"][aria-label*="Book"]').click();
+      await two.locator(".jp-Dialog button", { hasText: "Close" }).click();
+      check("the first view opens by default", await two.locator(".jp-KuusiRenderViewSwitcher-button.is-active:visible").last().innerText() === "Article");
+      check("a view turned on shows up", await until(async () => (await views(two)).includes("Book")), await views(two));
+      await v.page.locator('.tab[data-resource-name="one.md"]').last().click();
+      check("and in the other open panel", await until(async () => (await views(one))?.includes("Book")), await views(one));
+      check("nothing asks the web for updates", online.length === 0, online.join());
+      await v.page.waitForTimeout(1500);
+    } finally { await v.close(); }
+    const { dir } = v;
+    await new Promise((r) => setTimeout(r, 1500));
+    v = await launch({}, files, { profile: dir, extension: install("kuusi-1.0.1") });
+    try {
+      const f = await v.kuusi(4000).catch(() => null) ?? (await openView(v, "one.md"));
+      await f.waitForFunction(() => !document.getElementById("kuusi-loading"));
+      check("settings outlive an update", await until(async () => (await views(f))?.includes("Book")), await views(f));
+    } finally { await v.close(); }
+    rmSync(versions, { recursive: true, force: true });
+  },
+
   // A narrow column, as with the side bar open on a laptop.
   async narrow() {
     const v = await launch({}, {});
@@ -248,7 +299,7 @@ const groups = {
       // With room to spare: fonts are wider on some systems.
       check("the view buttons stay in sight", bar > 0 && bar < panel - 80, `${Math.round(bar)} px in ${panel} px`);
       for (const [view, paper, room] of [["Slides", ".jp-KuusiMarkdownSlides-stage", ".jp-KuusiMarkdownSlidesViewer"], ["Article", ".jp-KuusiArticle-pageSheet", ".jp-KuusiArticle-paper"]]) {
-        await f.locator(".jp-KuusiRenderViewSwitcher-button:visible", { hasText: view }).first().click({ delay: 80 });
+        await viewButton(f, view).click({ delay: 80 });
         await v.page.waitForTimeout(2500);
         const box = (selector) => f.locator(`${selector}:visible`).first().boundingBox();
         const [p, r] = [await box(paper), await box(room)];
@@ -281,7 +332,7 @@ const groups = {
       await v.page.waitForTimeout(500);
       const t = Date.now(); await v.page.keyboard.press("Enter");
       let f;
-      await until(async () => { for (const x of v.page.frames()) if (!seen.has(x) && (await x.evaluate((n) => Boolean(window.kuusiHost) && document.querySelectorAll(n).length > 0 && !document.getElementById("kuusi-loading"), NODE).catch(() => false))) { f = x; return true; } return false; }, 40000);
+      await until(async () => { for (const x of v.page.frames()) if (!seen.has(x) && (await x.evaluate((n) => Boolean(window.kuusiHost) && document.querySelectorAll(n).length > 0 && !document.getElementById("kuusi-loading"), ".jp-KuusiArticle-pageSheet").catch(() => false))) { f = x; return true; } return false; }, 40000);
       return [Date.now() - t, f];
     };
     try {

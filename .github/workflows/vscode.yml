@@ -98,7 +98,7 @@ jobs:
         run: |
           run=""; [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
           status=0
-          for group in sync typing typingInView undo views narrow export; do
+          for group in sync typing typingInView undo views settings narrow export; do
             echo "== $group"
             $run node packages/kuusi-vscode/check.mjs "$group" || status=1
           done
