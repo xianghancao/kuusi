@@ -268,6 +268,48 @@ const groups = {
     } finally { await v.close(); }
   },
 
+  // The Insert menu: a page each for what used to be buttons of their own.
+  async insert() {
+    const v = await launch({}, { "i.md": "# Insert\n\ntext\n" });
+    const disk = () => readFileSync(join(v.work, "i.md"), "utf8");
+    try {
+      const f = await openView(v, "i.md");
+      const bar = () => f.evaluate(() => [...document.querySelectorAll(".jp-KuusiNotebookMindMap-format-toolbar")].filter((e) => e.getClientRects().length).map((e) => [...e.querySelectorAll(":scope > .jp-KuusiFormatDropdown > button")].map((b) => b.textContent).join()).at(-1));
+      check("the bar has four buttons", /^\+ Insert,Aa,(H1|Body),List$/.test(await bar()), await bar());
+      const node = f.locator(NODE).first();
+      const pick = async (page, choose) => {
+        await node.locator(".cm-content").first().click();
+        await v.page.keyboard.press(`${mod}+End`);
+        await v.page.keyboard.press("Enter");
+        await v.page.keyboard.press("Enter");
+        await f.locator("button:visible", { hasText: "+ Insert" }).first().click();
+        const menu = f.locator(".jp-KuusiFormatInsert-menu.is-open");
+        await menu.waitFor({ timeout: 4000 });
+        await menu.locator(".jp-KuusiSecondaryMenu-tab", { hasText: page }).click();
+        await v.page.waitForTimeout(250);
+        if (shots) await v.page.screenshot({ path: `${shots}/insert-${page}.png` });
+        const box = await menu.boundingBox();
+        const room = await f.evaluate(() => innerWidth);
+        const left = box.x - (await (await f.frameElement()).boundingBox()).x;
+        if (left < 0 || left + box.width > room + 1) check(`the ${page} page fits the panel`, false, `${Math.round(left)}–${Math.round(left + box.width)} of ${room}`);
+        await choose(menu);
+        await v.page.waitForTimeout(350);
+        check(`${page}: the menu closes and typing goes on`, !(await menu.count()) && await f.evaluate(() => Boolean(document.activeElement?.closest(".cm-content"))));
+      };
+      await node.dblclick();
+      await pick("Common", (m) => m.locator("button", { hasText: "Quote" }).click({ delay: 60 }));
+      await v.page.keyboard.type("cited");
+      await pick("Table", (m) => m.locator('[data-row="2"][data-col="3"]').click());
+      await pick("Math", (m) => m.locator('button[title*="frac"]').first().click());
+      await pick("Image", (m) => m.locator("button", { hasText: "<img" }).click());
+      await pick("Links", (m) => m.locator("button", { hasText: "[link]" }).click());
+      await v.page.keyboard.press(`${mod}+s`);
+      await v.page.waitForTimeout(1000);
+      const text = disk();
+      check("everything arrived in the file", [/^> cited$/m, /\|.*\|.*\|.*\|/, /\\frac/, /<img /, /\[.*\]\(https/].every((r) => r.test(text)), JSON.stringify(text));
+    } finally { await v.close(); }
+  },
+
   // Kuusi Settings, and that they outlive an update of the extension.
   async settings() {
     // Installed extensions live in a folder named after their version.
