@@ -18,7 +18,8 @@ import {
   setActiveLineSettings,
   type ActiveLineStyle,
 } from "./activeLineSettings";
-import type { KuusiTranslator } from "./kuusiI18n";
+import { hostActions } from "./hostActions";
+import { getKuusiBundle, type KuusiTranslator } from "./kuusiI18n";
 import {
   createKuusiAboutPanel,
   createKuusiCommunityPanel,
@@ -62,6 +63,23 @@ const SETTINGS_SECTIONS: Array<{
   { id: "community", label: (t) => t.community() },
   { id: "about", label: (t) => t.about() },
 ];
+
+/** The pages that make sense where Kuusi shows Markdown files only. */
+const MARKDOWN_ONLY_SECTIONS: readonly SettingsSection[] = [
+  "openers",
+  "community",
+  "about",
+];
+
+const settingsSections = (): typeof SETTINGS_SECTIONS =>
+  hostActions().markdownOnly
+    ? SETTINGS_SECTIONS.filter(({ id }) => MARKDOWN_ONLY_SECTIONS.includes(id)).map(
+        (section) =>
+          section.id === "openers"
+            ? { ...section, label: () => getKuusiBundle().__("Views and order") }
+            : section,
+      )
+    : SETTINGS_SECTIONS;
 
 /** A small sub-heading used where two old sections are now merged into one tab. */
 const createSectionHeading = (text: string): HTMLElement => {
@@ -847,7 +865,9 @@ const createSettingsShell = (
   const unsubscribeVersion = subscribeKuusiVersionState(() => {
     syncVersionPanel();
   });
-  void refreshKuusiLatestVersion();
+  if (!hostActions().markdownOnly) {
+    void refreshKuusiLatestVersion();
+  }
 
   const setSection = (section: SettingsSection): void => {
     const alreadyActive = lastSettingsSection === section;
@@ -870,7 +890,7 @@ const createSettingsShell = (
     }
   };
 
-  SETTINGS_SECTIONS.forEach(({ id, label, icon, versionTab }) => {
+  settingsSections().forEach(({ id, label, icon, versionTab }) => {
     const tab = document.createElement("button");
     tab.type = "button";
     tab.className = "jp-KuusiSecondaryMenu-tab";

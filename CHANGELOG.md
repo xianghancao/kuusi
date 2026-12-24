@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Article**: **Export → PDF** no longer prints white text on black pages under a dark JupyterLab theme. Pages whose background follows the theme print light; a background you chose, such as Ink, prints as it is.
 - **Slides**: in a narrow pane the page buttons move above the zoom bar, which covered them.
+- **View switcher**: views switch when the button is pressed, like tabs. A click made while the toolbar was still arranging itself, such as right after opening a view, could be lost.
+- **Kuusi Settings**: readable in a narrow window; its pages are then a row on top instead of a column that squeezed the text.
 - **View toolbar**: the "…" menu of a narrow view no longer lists **Export** and **Sync** twice.
 - **Mind Map**: editing a node near the edge no longer pushes the map and its buttons sideways, and a node changed in the source editor right after being edited in the map no longer disappears.
 - **Article, Book, Slides**: pages shrink to fit a narrow pane instead of being cut off at the sides. Fitting stopped at 40% zoom; it now goes down to 20%.

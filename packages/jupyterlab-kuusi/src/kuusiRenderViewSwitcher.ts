@@ -57,6 +57,29 @@ const switchersByDocument = new WeakMap<
 /** Key of the segment the thumb sits on: a view id, or "source" for the editor. */
 type ActiveKey = KuusiRenderViewId | "source";
 
+/**
+ * Act when the button is pressed, as tabs do. A click also needs the release on
+ * the same button, and a toolbar that measures itself just then (right after a
+ * view opened, say) has moved it to the "…" menu or back: the click was lost.
+ */
+const onPress = (button: HTMLButtonElement, act: () => void): void => {
+  let pressed = false;
+
+  button.addEventListener("pointerdown", (event) => {
+    if (event.button === 0) {
+      pressed = true;
+      act();
+    }
+  });
+  // Without a press: the keyboard, or a screen reader.
+  button.addEventListener("click", () => {
+    if (!pressed) {
+      act();
+    }
+    pressed = false;
+  });
+};
+
 export class KuusiRenderViewSwitcherWidget extends Widget {
   private _buttons = new Map<KuusiRenderViewId, HTMLButtonElement>();
 
@@ -195,7 +218,7 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
           ? trans.__("Open the notebook editor")
           : trans.__("Open the Markdown source editor");
       this._sourceButton = sourceButton;
-      sourceButton.addEventListener("click", () => {
+      onPress(sourceButton, () => {
         const path = this._getWorkspacePath();
         switcherOrigin.key = "editor";
 
@@ -216,7 +239,7 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
       button.setAttribute("aria-pressed", "false");
       button.dataset.viewId = view.id;
 
-      button.addEventListener("click", () => {
+      onPress(button, () => {
         const path = this._getWorkspacePath();
 
         if (!path) {

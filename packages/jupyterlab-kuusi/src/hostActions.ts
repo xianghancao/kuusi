@@ -6,6 +6,12 @@
 export type KuusiHostActions = {
   /** Save a file the user asked to download. */
   save?: (filename: string, data: Blob) => void;
+  /**
+   * The page shows Markdown files and nothing else, and is updated by its
+   * host. Kuusi Settings then leaves out notebooks, file types, the AI agent
+   * and pip upgrades, and nothing looks for a newer version online.
+   */
+  markdownOnly?: boolean;
   /** Print a standalone HTML document. */
   print?: (title: string, html: string) => Promise<void>;
 };
