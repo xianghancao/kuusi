@@ -61,10 +61,10 @@
         "type": "string",
         "enum": [
           "article",
-          "book",
           "mindmap",
           "slides",
           "card",
+          "book",
           "cells"
         ]
       },
@@ -319,25 +319,25 @@
     },
     "viewOrder": {
       "title": "View button order",
-      "description": "Left-to-right order of the Article / Book / Mind Map / Slides / Cards / Cells buttons in the view menu. The first one opens by default.",
+      "description": "Left-to-right order of the Article / Mind Map / Slides / Cards / Book / Cells buttons in the view menu. The first one opens by default.",
       "type": "array",
       "items": {
         "type": "string",
         "enum": [
           "article",
-          "book",
           "mindmap",
           "slides",
           "card",
+          "book",
           "cells"
         ]
       },
       "default": [
         "article",
-        "book",
         "mindmap",
         "slides",
         "card",
+        "book",
         "cells"
       ]
     }

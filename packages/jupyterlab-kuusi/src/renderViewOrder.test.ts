@@ -21,10 +21,10 @@ describe("render view order", () => {
   it("falls back to the default order for junk", () => {
     assert.deepEqual(normalizeRenderViewOrder(null), [
       "article",
-      "book",
       "mindmap",
       "slides",
       "card",
+      "book",
       "cells",
     ]);
   });

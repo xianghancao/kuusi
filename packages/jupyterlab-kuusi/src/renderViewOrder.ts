@@ -4,10 +4,10 @@ import type { KuusiRenderViewId } from "./kuusiRenderViews";
 
 export const DEFAULT_RENDER_VIEW_ORDER: readonly KuusiRenderViewId[] = [
   "article",
-  "book",
   "mindmap",
   "slides",
   "card",
+  "book",
   "cells",
 ];
 
