@@ -162,6 +162,23 @@ export const notebookModelMatchesMarkdown = (
   notebookModelToMarkdown(notebookModel) ===
   normalizeMarkdownForMindMap(markdown);
 
+/** True when the map has the nodes that reading `markdown` anew would give. */
+export const notebookModelIsSplitAs = (
+  notebookModel: INotebookModel,
+  markdown: string,
+): boolean => {
+  const wanted = markdownDocumentToCells(markdown);
+  const { cells } = notebookModel.sharedModel;
+
+  return (
+    cells.length === wanted.length &&
+    wanted.every(
+      (cell, index) =>
+        cells[index].getSource().trimEnd() === joinSource(cell.source).trimEnd(),
+    )
+  );
+};
+
 /** Returns whether it wrote anything. */
 export const syncNotebookModelToTextContext = (
   notebookModel: INotebookModel,

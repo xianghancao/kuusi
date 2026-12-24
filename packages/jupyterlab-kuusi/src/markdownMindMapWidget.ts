@@ -17,6 +17,7 @@ import { MIND_MAP_ROOT_MARKDOWN } from "kuusi-kernel";
 import { createMarkdownMindMapNotebookContext } from "./markdownMindMapContext";
 import {
   createMarkdownMindMapNotebookModel,
+  notebookModelIsSplitAs,
   notebookModelMatchesMarkdown,
   notebookModelToMarkdown,
   readTextModelSource,
@@ -139,6 +140,53 @@ export class MarkdownMindMapDocumentWidget extends DocumentWidget<
 
     notebookModel.contentChanged.connect(schedulePush);
     notebookModel.cells.changed.connect(schedulePush);
+
+    /** Headings typed into one node become nodes when it is left. */
+    const splitTypedHeadings = (): void => {
+      if (this.isDisposed || notebook.mode === "edit") {
+        return;
+      }
+
+      pushNotebookToText();
+
+      if (
+        textPullTimer !== null ||
+        this._textPullStale ||
+        notebookModelIsSplitAs(
+          notebookModel,
+          readTextModelSource(this.context.model),
+        )
+      ) {
+        return;
+      }
+
+      const hadFocus = notebook.node.contains(document.activeElement);
+      const index = notebook.activeCellIndex;
+      syncingFromText = true;
+
+      try {
+        syncTextContextToNotebookModel(this.context, notebookModel);
+        this.content.applyTextDocumentSnapshot();
+      } finally {
+        syncingFromText = false;
+      }
+
+      notebook.activeCellIndex = Math.min(index, notebookModel.cells.length - 1);
+      if (hadFocus) {
+        notebook.activate();
+      }
+    };
+    const { notebook } = this.content;
+    const onNotebookState = (
+      _sender: unknown,
+      args: { name: string; newValue: unknown },
+    ): void => {
+      if (args.name === "mode" && args.newValue === "command") {
+        // After the notebook has finished leaving edit mode.
+        window.setTimeout(splitTypedHeadings, 0);
+      }
+    };
+    notebook.stateChanged.connect(onNotebookState);
 
     void this.context.ready.then(() => {
       if (this.isDisposed || !notebookModel) {

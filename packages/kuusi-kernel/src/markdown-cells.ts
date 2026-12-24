@@ -11,10 +11,20 @@ const ATX_HEADING = /^(#{1,6})(?:\s+(.*))?$/;
 export const isAtxHeadingLine = (line: string): boolean =>
   ATX_HEADING.test(line.trim());
 
+/** Index of the line that closes YAML front matter, or -1 without any. */
+const frontMatterEnd = (lines: string[]): number =>
+  lines[0]?.trimEnd() === "---"
+    ? lines.findIndex(
+        (line, index) => index > 0 && /^(?:---|\.\.\.)\s*$/.test(line),
+      )
+    : -1;
+
 /**
- * Split markdown into notebook cells (Jupytext-style `split_at_heading`):
- * a heading starts a new cell when it is at the document start or preceded by
- * a blank line.
+ * Split markdown into notebook cells: every heading starts a new cell, with or
+ * without a blank line before it, as Markdown itself reads headings. `#` lines
+ * in code, front matter and HTML comments are not headings. Inside a `:::`
+ * block only a heading after a blank line splits, so that a block written
+ * tightly stays whole.
  */
 export const splitMarkdownIntoCells = (markdown: string): NotebookCell[] => {
   const normalized = markdown.replace(/\r\n/g, "\n");
@@ -23,6 +33,9 @@ export const splitMarkdownIntoCells = (markdown: string): NotebookCell[] => {
   let buffer: string[] = [];
   let inFence = false;
   let fenceMarker = "";
+  let inComment = false;
+  let blockDepth = 0;
+  const bodyStart = frontMatterEnd(lines) + 1;
 
   const flush = (): void => {
     if (buffer.length === 0) {
@@ -57,10 +70,30 @@ export const splitMarkdownIntoCells = (markdown: string): NotebookCell[] => {
 
     const prevBlank =
       index === 0 || (lines[index - 1] ?? "").trim().length === 0;
-    const isHeading = !inFence && isAtxHeadingLine(line);
+    // Four spaces make a line code (or list text), not a heading.
+    const isHeading =
+      !inFence &&
+      !inComment &&
+      index >= bodyStart &&
+      /^ {0,3}#/.test(line) &&
+      isAtxHeadingLine(line);
 
-    if (isHeading && prevBlank && buffer.length > 0) {
+    if (isHeading && (prevBlank || blockDepth === 0) && buffer.length > 0) {
       flush();
+    }
+
+    if (!inFence) {
+      if (/^:{3,}\s*$/.test(trimmed)) {
+        blockDepth = Math.max(0, blockDepth - 1);
+      } else if (/^:{3,}\s*[\w{]/.test(trimmed)) {
+        blockDepth += 1;
+      }
+
+      const opened = line.lastIndexOf("<!--");
+      const closed = line.lastIndexOf("-->");
+      if (opened !== closed) {
+        inComment = opened > closed;
+      }
     }
 
     buffer.push(line);
@@ -190,8 +223,9 @@ export const cellsToMarkdownDocument = (cells: NotebookCell[]): string => {
     .filter(
       (cell) => cell.cell_type === "markdown" && !isUneditedSyntheticRoot(cell),
     )
-    .map((cell) => joinSource(cell.source).replace(/\s+$/u, ""))
-    .filter((text) => text.length > 0);
+    // Blank lines at the end go; the last line itself stays as it was written.
+    .map((cell) => joinSource(cell.source).replace(/\n\s*$/u, ""))
+    .filter((text) => text.trim().length > 0);
 
   if (parts.length === 0) {
     return MIND_MAP_ROOT_MARKDOWN;

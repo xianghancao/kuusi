@@ -17,6 +17,7 @@ import type { Message } from "@lumino/messaging";
 import { ToolbarButton, numberingIcon } from "@jupyterlab/ui-components";
 import { Panel } from "@lumino/widgets";
 
+import { cellsToMarkdown, markdownToCellSources } from "./cellsModel";
 import {
   cellsNotebookToMarkdown,
   createCellsNotebookModel,
@@ -212,7 +213,13 @@ export class CellsPanel extends Panel {
     }
 
     const markdown = cellsNotebookToMarkdown(this._model);
-    if (markdown !== this._context.model.sharedModel.getSource()) {
+    const source = this._context.model.sharedModel.getSource();
+
+    // Nothing was edited: leave headings without a blank line as they are.
+    if (cellsToMarkdown(markdownToCellSources(source)) === markdown) {
+      return;
+    }
+    if (markdown !== source) {
       this._lastSynced = markdown;
       updateSharedText(this._context.model.sharedModel, markdown);
     }

@@ -22,6 +22,39 @@ describe("splitMarkdownIntoCells", () => {
     assert.match(cells[1]!.source as string, /^## Child/);
   });
 
+  it("splits on headings without a blank line between them", () => {
+    const sources = (text: string) =>
+      splitMarkdownIntoCells(text).map((cell) => cell.source);
+
+    assert.deepEqual(sources("# abc\n## Chapter\n### ddd\n"), [
+      "# abc",
+      "## Chapter",
+      "### ddd\n",
+    ]);
+    assert.deepEqual(sources("# A\ntext\n## B\nmore"), ["# A\ntext", "## B\nmore"]);
+  });
+
+  it("keeps the spaces at the end of a line", () => {
+    const source = "text  \n## B\n";
+    assert.equal(
+      cellsToMarkdownDocument(splitMarkdownIntoCells(source)),
+      "text  \n\n## B\n",
+    );
+  });
+
+  it("does not take every # line for a heading", () => {
+    const whole = (text: string) =>
+      assert.equal(splitMarkdownIntoCells(text).length, 1, text);
+
+    whole("---\ntitle: x\n# a comment\n---\ntext\n");
+    whole("text\n<!--\n# hidden\n-->\nmore\n");
+    whole("- item\n    # not one\n");
+    whole("text\n#hashtag\n");
+    whole("::: columns\n::: column\n### Left\n:::\n::: column\n### Right\n:::\n:::\n");
+    // After the block, headings split again.
+    assert.equal(splitMarkdownIntoCells("::: block A\nx\n:::\n# B\n").length, 2);
+  });
+
   it("does not split headings inside fenced code", () => {
     const cells = splitMarkdownIntoCells(
       "# Root\n\n```python\n# not a heading cell\nx = 1\n```\n\n## After code\n",

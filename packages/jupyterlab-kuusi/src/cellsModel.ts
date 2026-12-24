@@ -22,7 +22,8 @@ export const markdownToCellSources = (markdown: string): string[] =>
  * a newline (the blank line that separates it) or the next cell's heading
  * would stop being a cell boundary when the file is read back — cells split
  * off by hand in the notebook have none. Cells from `markdownToCellSources`
- * already do, so an unedited document comes back byte for byte.
+ * already do where the file has a blank line; headings without one gain it, so
+ * the view does not write a document back that was not edited.
  */
 export const cellsToMarkdown = (sources: readonly string[]): string =>
   sources

@@ -19,6 +19,15 @@ describe("markdownToCellSources", () => {
     assert.match(sources[0]!, /^intro/);
   });
 
+  it("splits at a heading without a blank line, and settles after one write", () => {
+    const sources = markdownToCellSources("# A\n## B\ntext");
+    assert.deepEqual(sources, ["# A", "## B\ntext"]);
+
+    const written = cellsToMarkdown(sources);
+    assert.equal(written, "# A\n\n## B\ntext");
+    assert.equal(cellsToMarkdown(markdownToCellSources(written)), written);
+  });
+
   it("does not split at a heading inside a fenced code block", () => {
     assert.equal(markdownToCellSources("```\n\n# not a heading\n```\n").length, 1);
   });
