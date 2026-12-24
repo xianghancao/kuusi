@@ -1,10 +1,12 @@
 import type { IMarkdownCellModel } from "@jupyterlab/cells";
 import type { CodeEditor } from "@jupyterlab/codeeditor";
 import {
+  setextLevelAt,
   LEGACY_CELL_METADATA_KEY,
   MAX_OUTLINE_DEPTH,
   MAX_OUTLINE_HEADING_LEVEL,
 } from "kuusi-kernel";
+import { updateSharedText } from "./textSplice";
 
 const LIST_PREFIX_PATTERN =
   /^(?:\d+\.\s+|[-*+–]\s+(?:\[[ xX]\]\s+)?)/;
@@ -45,10 +47,28 @@ const replaceSourceRange = (
   end: number,
   text: string,
 ): void => {
-  const source = editor.model.sharedModel.getSource();
-  editor.model.sharedModel.setSource(
-    `${source.slice(0, start)}${text}${source.slice(end)}`,
-  );
+  // Not setSource(): that puts the caret at the start of the document.
+  editor.model.sharedModel.updateSource(start, end, text);
+};
+
+/**
+ * Write lines whose beginnings changed (a `#`, `>` or list mark came or went).
+ * The selection stays on the same characters, counted from the end of its lines.
+ */
+const replaceLines = (
+  editor: CodeEditor.IEditor,
+  lines: readonly string[],
+): void => {
+  const before = editor.model.sharedModel.getSource().split("\n");
+  const { start, end } = editor.getSelection();
+  const moved = ({ line, column }: CodeEditor.IPosition): CodeEditor.IPosition => {
+    const fromEnd = (before[line] ?? "").length - column;
+    return { line, column: Math.max(0, (lines[line] ?? "").length - fromEnd) };
+  };
+
+  updateSharedText(editor.model.sharedModel, lines.join("\n"));
+  editor.setSelection({ start: moved(start), end: moved(end) });
+  editor.focus();
 };
 
 const insertAtCursor = (
@@ -65,7 +85,7 @@ const insertAtCursor = (
     return;
   }
 
-  editor.focus();
+  setSelectionOffsets(editor, start + text.length, start + text.length);
 };
 
 const isInsideWrap = (
@@ -203,8 +223,7 @@ const togglePrefixLines = (
     lines[line] = `${leading}${prefix}${content.trimStart()}`;
   }
 
-  editor.model.sharedModel.setSource(lines.join("\n"));
-  editor.focus();
+  replaceLines(editor, lines);
 };
 
 const applyListStyle = (
@@ -231,8 +250,7 @@ const applyListStyle = (
     lines[line] = `${leading}${prefix}${content}`;
   }
 
-  editor.model.sharedModel.setSource(lines.join("\n"));
-  editor.focus();
+  replaceLines(editor, lines);
 };
 
 const getHeadingLevel = (line: string): number | null => {
@@ -240,10 +258,28 @@ const getHeadingLevel = (line: string): number | null => {
   return match?.[1] ? match[1].length : null;
 };
 
+/** Turn an underlined heading under the caret into a `#` one, to edit its level. */
+const withoutUnderline = (
+  lines: string[],
+  startLine: number,
+  endLine: number,
+): boolean => {
+  const level = startLine === endLine ? setextLevelAt(lines, startLine) : null;
+
+  if (level === null) {
+    return false;
+  }
+
+  lines[startLine] = `${"#".repeat(level)} ${lines[startLine].trim()}`;
+  lines.splice(startLine + 1, 1);
+  return true;
+};
+
 const applyHeading = (editor: CodeEditor.IEditor, level: number): void => {
   const { startLine, endLine } = getSelectedLineRange(editor);
   const source = editor.model.sharedModel.getSource();
   const lines = source.split("\n");
+  withoutUnderline(lines, startLine, endLine);
 
   for (let line = startLine; line <= endLine; line += 1) {
     const lineText = lines[line] ?? "";
@@ -260,8 +296,7 @@ const applyHeading = (editor: CodeEditor.IEditor, level: number): void => {
     lines[line] = `${leading}${"#".repeat(level)} ${content.trimStart()}`;
   }
 
-  editor.model.sharedModel.setSource(lines.join("\n"));
-  editor.focus();
+  replaceLines(editor, lines);
 };
 
 /** Strip markdown `#` heading markers from the selected lines (body / plain text). */
@@ -269,7 +304,7 @@ const clearHeadingMarkers = (editor: CodeEditor.IEditor): void => {
   const { startLine, endLine } = getSelectedLineRange(editor);
   const source = editor.model.sharedModel.getSource();
   const lines = source.split("\n");
-  let changed = false;
+  let changed = withoutUnderline(lines, startLine, endLine);
 
   for (let line = startLine; line <= endLine; line += 1) {
     const lineText = lines[line] ?? "";
@@ -285,7 +320,8 @@ const clearHeadingMarkers = (editor: CodeEditor.IEditor): void => {
   }
 
   if (changed) {
-    editor.model.sharedModel.setSource(lines.join("\n"));
+    replaceLines(editor, lines);
+    return;
   }
 
   editor.focus();
@@ -554,8 +590,11 @@ export const MarkdownFormat = {
     insertAtCursor(editor, snippet, 5, 5);
   },
   clearFormatting,
-  table: (editor: CodeEditor.IEditor, rows = 3, cols = 2) =>
-    insertAtCursor(editor, buildMarkdownTable(rows, cols)),
+  table: (editor: CodeEditor.IEditor, rows = 3, cols = 2) => {
+    const table = buildMarkdownTable(rows, cols);
+    const firstCell = table.indexOf("| ") + 2;
+    insertAtCursor(editor, table, firstCell, firstCell);
+  },
   imageMarkdown: (editor: CodeEditor.IEditor) => {
     const alt = getSelectedText(editor) || "image";
     const snippet = `![${alt}](${DEFAULT_LINK_URL})`;

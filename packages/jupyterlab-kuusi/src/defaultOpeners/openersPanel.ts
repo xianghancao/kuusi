@@ -8,6 +8,7 @@ import {
   getRenderViewOrder,
   normalizeEnabledRenderViews,
 } from "../renderViewOrder";
+import { hostActions } from "../hostActions";
 
 /** Maturity of the views that are not finished yet (Article, Mind Map and Slides are stable). */
 const VIEW_STAGES: Record<string, "beta" | "experimental" | undefined> = {
@@ -24,6 +25,7 @@ const viewLabels = (): Record<string, string> => {
     mindmap: trans.__("Mind Map"),
     slides: trans.__("Slides"),
     card: trans.__("Cards"),
+    cells: trans.__("Cells"),
   };
 };
 
@@ -275,6 +277,14 @@ export const createDefaultOpenersPanel = (
 ): HTMLElement => {
   const wrap = document.createElement("div");
   wrap.className = "jp-KuusiDefaultOpeners";
+
+  if (hostActions().markdownOnly) {
+    wrap.append(
+      createViewOrderSection(manager),
+      createOutlineMenuOpacitySection(manager),
+    );
+    return wrap;
+  }
 
   const fileTypes = createSection(
     getKuusiBundle().__("File types"),

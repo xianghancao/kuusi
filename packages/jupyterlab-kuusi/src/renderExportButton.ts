@@ -59,6 +59,7 @@ import {
   RASTER_IMAGE_LABELS,
   triggerDownload,
 } from "./renderRasterExport";
+import { hasToolbarItem, toolbarItem } from "./documentToolbarItem";
 
 export const KUUSI_RENDER_EXPORT_ITEM = "kuusi-render-export";
 export const KUUSI_RENDER_SYNC_ITEM = "kuusi-render-sync";
@@ -988,8 +989,19 @@ export const createKuusiRenderExport = (
   app: JupyterFrontEnd,
   widget: IDocumentWidget,
   factoryName: string,
-): KuusiRenderExportWidget =>
-  new KuusiRenderExportWidget(app, widget, factoryName);
+): Widget =>
+  toolbarItem(
+    widget,
+    KUUSI_RENDER_EXPORT_ITEM,
+    () => new KuusiRenderExportWidget(app, widget, factoryName),
+  );
+
+const createKuusiRenderSync = (widget: IDocumentWidget): Widget =>
+  toolbarItem(
+    widget,
+    KUUSI_RENDER_SYNC_ITEM,
+    () => new KuusiRenderSyncWidget(widget),
+  );
 
 export const ensureKuusiRenderExportOnToolbar = (
   app: JupyterFrontEnd,
@@ -998,7 +1010,10 @@ export const ensureKuusiRenderExportOnToolbar = (
 ): void => {
   const names = Array.from(widget.toolbar.names());
 
-  if (names.includes(KUUSI_RENDER_EXPORT_ITEM)) {
+  if (
+    names.includes(KUUSI_RENDER_EXPORT_ITEM) ||
+    hasToolbarItem(widget, KUUSI_RENDER_EXPORT_ITEM)
+  ) {
     return;
   }
 
@@ -1015,7 +1030,7 @@ export const ensureKuusiRenderExportOnToolbar = (
   widget.toolbar.insertItem(
     index + 1,
     KUUSI_RENDER_SYNC_ITEM,
-    new KuusiRenderSyncWidget(widget),
+    createKuusiRenderSync(widget),
   );
 };
 
@@ -1049,7 +1064,7 @@ export const registerKuusiRenderExportToolbars = (
     toolbarRegistry.addFactory<IDocumentWidget>(
       factoryName,
       KUUSI_RENDER_SYNC_ITEM,
-      (widget) => new KuusiRenderSyncWidget(widget),
+      (widget) => createKuusiRenderSync(widget),
     );
   });
 };

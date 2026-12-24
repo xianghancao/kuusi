@@ -5,17 +5,20 @@ import {
   MAX_OUTLINE_HEADING_LEVEL,
 } from "./types.js";
 import { getKuusiNodeMetadata } from "./node-frame.js";
+import { setextLevelAt } from "./setext-heading.js";
 
 const joinCellSource = (source: string | string[]) =>
   Array.isArray(source) ? source.join("") : source;
 
 export const parseMarkdownHeading = (source: string) => {
-  const firstLine =
-    source.split("\n").find((line) => line.trim().length > 0)?.trim() ?? "";
+  const lines = source.split("\n");
+  const index = lines.findIndex((line) => line.trim().length > 0);
+  const firstLine = lines[index]?.trim() ?? "";
   const match = firstLine.match(/^(#{1,6})(?:\s+(.*))?$/);
 
   if (!match?.[1]) {
-    return null;
+    const level = setextLevelAt(lines, index);
+    return level === null ? null : { level, title: firstLine };
   }
 
   return {

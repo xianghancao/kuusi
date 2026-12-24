@@ -3207,12 +3207,13 @@ body[data-kuusi-active-line="default"][style*="--kuusi-active-line-color"] .jp-K
   flex-wrap: wrap;
 }
 
-/* Insert menu — Recommended grid + grouped list (shares items with the "/" menu). */
-.jp-KuusiFormatInsert-grid {
-  display: grid;
-  gap: 4px;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 2px 0 6px;
+/* Insert menu: common items, then a page each for tables, math, images and links. */
+.jp-KuusiFormatInsert-panel {
+  box-sizing: border-box;
+  max-height: min(320px, 60vh);
+  min-width: 0;
+  overflow-y: auto;
+  width: 232px;
 }
 
 .jp-KuusiFormatInsert-item {

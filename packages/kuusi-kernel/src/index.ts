@@ -9,4 +9,5 @@ export * from "./node-frame.js";
 export * from "./subtree-clipboard.js";
 export * from "./clipboard-markdown.js";
 export * from "./markdown-cells.js";
+export { setextLevelAt } from "./setext-heading.js";
 export * from "./markdown-cells-constants.js";

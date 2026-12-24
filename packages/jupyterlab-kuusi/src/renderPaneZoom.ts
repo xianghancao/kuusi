@@ -6,8 +6,9 @@
  * that band, only the zoom −/+ controls change scale.
  */
 
-/** Lowest zoom the sash may drive (manual − can go lower). */
-export const PANE_ZOOM_MIN = 40;
+/** Lowest zoom the sash may drive: as low as the zoom control goes, so a page
+ * still fits a narrow pane (such as an editor column in VS Code). */
+export const PANE_ZOOM_MIN = 20;
 /**
  * Highest zoom the sash may drive: as high as the zoom control goes, so
  * pulling the divider to widen the view keeps enlarging the page.

@@ -1,0 +1,105 @@
+{
+  "name": "kuusi-vscode",
+  "displayName": "Kuusi — Mind Map, Article, Slides and Cards for Markdown",
+  "description": "See and edit one Markdown file as a mind map, a paged article, slides or flashcards, beside your editor.",
+  "version": "0.1.5",
+  "preview": true,
+  "publisher": "kuusi",
+  "private": true,
+  "license": "BSD-3-Clause",
+  "icon": "icon.png",
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "mind map",
+    "slides",
+    "flashcards",
+    "pdf"
+  ],
+  "homepage": "https://xianghancao.github.io/kuusi/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xianghancao/kuusi.git",
+    "directory": "packages/kuusi-vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/xianghancao/kuusi/issues"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "virtualWorkspaces": false,
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "scripts": {
+    "build": "bash build.sh",
+    "test": "node --test sync.test.js",
+    "check": "node check.mjs"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "kuusi.openToSide",
+        "title": "Open with Kuusi to the Side",
+        "category": "Kuusi",
+        "icon": {
+          "light": "icon-toolbar-light.svg",
+          "dark": "icon-toolbar-dark.svg"
+        }
+      },
+      {
+        "command": "kuusi.openSettings",
+        "title": "Open Settings",
+        "category": "Kuusi",
+        "icon": "$(gear)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "kuusi.openToSide",
+          "when": "resourceLangId == markdown",
+          "group": "navigation@9"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "kuusi.openToSide",
+          "when": "resourceLangId == markdown"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "kuusi.openToSide",
+          "when": "resourceLangId == markdown && activeCustomEditorId != 'kuusi.markdown'",
+          "group": "navigation"
+        },
+        {
+          "command": "kuusi.openSettings",
+          "when": "activeCustomEditorId == 'kuusi.markdown'",
+          "group": "navigation"
+        }
+      ]
+    },
+    "customEditors": [
+      {
+        "viewType": "kuusi.markdown",
+        "displayName": "Kuusi",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          }
+        ],
+        "priority": "option"
+      }
+    ]
+  }
+}

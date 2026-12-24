@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **Article**: **Export → PDF** no longer prints white text on black pages under a dark JupyterLab theme. Pages whose background follows the theme print light; a background you chose, such as Ink, prints as it is.
+- **Slides**: in a narrow pane the page buttons move above the zoom bar, which covered them.
+- **View switcher**: views switch when the button is pressed, like tabs. A click made while the toolbar was still arranging itself, such as right after opening a view, could be lost.
+- **Kuusi Settings**: readable in a narrow window; its pages are then a row on top instead of a column that squeezed the text.
+- **View toolbar**: the "…" menu of a narrow view no longer lists **Export** and **Sync** twice.
+- **Format toolbar**: the caret stays in place after Quote, List, a heading or an insert. It jumped to the start of the text, and what was typed next landed there.
+- **Cells**: in a narrow pane a cell no longer touches the selection bar on its left, and the empty line above it is gone.
+- **Mind Map, Cells**: every heading starts a node, as in Markdown itself. Headings without a blank line between them ended up in one node. Headings underlined with `===` or `---` count too; `#` lines in code, HTML, formulas and front matter do not. Headings typed into a Mind Map node become nodes when you leave it.
+- **Mind Map**: editing a node near the edge no longer pushes the map and its buttons sideways, and a node changed in the source editor right after being edited in the map no longer disappears.
+- **Article, Book, Slides**: pages shrink to fit a narrow pane instead of being cut off at the sides. Fitting stopped at 40% zoom; it now goes down to 20%.
+
+### Changed
+
+- **Format toolbar**: four buttons instead of eight. **Math**, **Table**, **Image** and **Link** are now pages of **+ Insert**, which repeated them; nothing they offered is gone. **+ Insert** adds something new, **Aa**, the heading button and **List** change text that is there.
+
 ## [0.3.3] - 2026-12-24
 
 ### Fixed

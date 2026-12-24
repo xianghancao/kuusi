@@ -296,13 +296,10 @@ All of the above (except zoom and fullscreen) are **saved automatically** and re
 
 | Control | What it does |
 |---------|----------------|
+| **+ Insert** | Adds something new: table (pick its size), LaTeX math (templates, Greek letters, symbols), image and link (Markdown or HTML), quote, code block |
+| **Aa** | Bold, italic, underline, strikethrough, inline code, highlight, font color, block quote, code block, clear formatting |
 | **Heading** | Outline heading level H1–H6 (changes mind map structure) |
-| **Aa** | Bold, italic, underline, strikethrough, inline code, highlight, block quote, code block, clear formatting |
 | **List** | Bulleted, dashed, numbered, check list |
-| **Table** | Grid picker to insert a Markdown table |
-| **Image** | Insert image via Markdown or HTML syntax |
-| **Link** | Insert link via Markdown or HTML syntax |
-| **Font color** | Preset swatches, custom color, remove color |
 
 > **Heading** changes the outline tree. **Aa** and inline styles affect cell content only, not structure.
 

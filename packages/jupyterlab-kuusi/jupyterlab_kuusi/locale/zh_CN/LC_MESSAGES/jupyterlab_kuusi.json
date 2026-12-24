@@ -80,8 +80,20 @@
   "Open with Kuusi AI Agent": [
     "用 Kuusi AI Agent 打开"
   ],
-  "Recommended": [
-    "推荐"
+  "Links": [
+    "链接"
+  ],
+  "Common": [
+    "常用"
+  ],
+  "Table": [
+    "表格"
+  ],
+  "Math": [
+    "公式"
+  ],
+  "Image": [
+    "图片"
   ],
   "Insert a cell below": [
     "在下方插入单元格"
@@ -1091,9 +1103,6 @@
   "Figure": [
     "图"
   ],
-  "Links": [
-    "链接"
-  ],
   "Rule line": [
     "分隔线"
   ],
@@ -1361,9 +1370,6 @@
   "Code": [
     "代码"
   ],
-  "Image": [
-    "图片"
-  ],
   "Elements": [
     "元素"
   ],
@@ -1519,9 +1525,6 @@
   ],
   "Strong background for code blocks": [
     "代码块使用更强对比底色"
-  ],
-  "Table": [
-    "表格"
   ],
   "Style": [
     "样式"
@@ -3070,6 +3073,9 @@
   ],
   "Open this notebook beside Kuusi (left: notebook, right: mind map)": [
     "在 Kuusi 旁打开此笔记本（左：笔记本，右：思维导图）"
+  ],
+  "Recommended": [
+    "推荐"
   ],
   "Empty document": [
     "空文档"

@@ -1,6 +1,7 @@
 import type { IDocumentWidget } from "@jupyterlab/docregistry";
 
 import { MarkdownSlidesDocumentWidget } from "./markdownSlides/markdownSlidesWidget";
+import { hostActions } from "./hostActions";
 
 const PAGE_CLASS = "kuusi-vector-page";
 
@@ -388,6 +389,13 @@ export const printSlidesVector = async (
 
   if (!built) {
     return false;
+  }
+
+  const { print } = hostActions();
+
+  if (print) {
+    await print(title, built.html);
+    return true;
   }
 
   const surface = openSlidesPrintSurface(built.width, built.height);

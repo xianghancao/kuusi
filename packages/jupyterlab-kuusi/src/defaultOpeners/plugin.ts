@@ -17,6 +17,7 @@ import { createKuusiTranslator } from "../kuusiI18n";
 import { compareVersions } from "../kuusiVersionCheck";
 import { KUUSI_VERSION } from "../version";
 import { showDefaultOpenersSettings } from "./settingsDialog";
+import { hostActions } from "../hostActions";
 
 const LAST_SEEN_VERSION_KEY = "jupyterlab-kuusi:last-seen-version";
 
@@ -69,7 +70,9 @@ const defaultOpenersPlugin: JupyterFrontEndPlugin<void> = {
       });
     }
 
-    void app.restored.then(announceUpgrade);
+    if (!hostActions().markdownOnly) {
+      void app.restored.then(announceUpgrade);
+    }
     console.info("jupyterlab-kuusi: Default openers settings activated");
   },
 };

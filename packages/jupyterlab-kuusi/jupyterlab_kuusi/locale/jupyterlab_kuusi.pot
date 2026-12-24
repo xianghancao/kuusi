@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-12-21\n"
-"PO-Revision-Date: 2026-12-21\n"
+"POT-Creation-Date: 2026-12-24\n"
+"PO-Revision-Date: 2026-12-24\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -26,6 +26,9 @@ msgid "Slides"
 msgstr ""
 
 msgid "Cards"
+msgstr ""
+
+msgid "Cells"
 msgstr ""
 
 msgid "Views and order"
@@ -91,7 +94,19 @@ msgstr ""
 msgid "Open with Kuusi AI Agent"
 msgstr ""
 
-msgid "Recommended"
+msgid "Links"
+msgstr ""
+
+msgid "Common"
+msgstr ""
+
+msgid "Table"
+msgstr ""
+
+msgid "Math"
+msgstr ""
+
+msgid "Image"
 msgstr ""
 
 msgid "Insert a cell below"
@@ -1102,9 +1117,6 @@ msgstr ""
 msgid "Figure"
 msgstr ""
 
-msgid "Links"
-msgstr ""
-
 msgid "Rule line"
 msgstr ""
 
@@ -1387,9 +1399,6 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
-msgid "Image"
-msgstr ""
-
 msgid "Elements"
 msgstr ""
 
@@ -1544,9 +1553,6 @@ msgid "Contrast"
 msgstr ""
 
 msgid "Strong background for code blocks"
-msgstr ""
-
-msgid "Table"
 msgstr ""
 
 msgid "Style"
@@ -3068,9 +3074,6 @@ msgid "Markdown flashcards"
 msgstr ""
 
 msgid "Notebook flashcards"
-msgstr ""
-
-msgid "Cells"
 msgstr ""
 
 msgid "Markdown as a tree of Run/Edit cells"
