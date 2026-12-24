@@ -3,6 +3,8 @@ import type { IDocumentWidget } from "@jupyterlab/docregistry";
 import { contentHeadings } from "./articleStructure";
 import type { PdfBookmark, PdfLinkRect, PdfPageLinks } from "./pdfBookmarks";
 import { hostActions, scriptNonceAttribute } from "./hostActions";
+import { withLightCodeColors } from "./codeThemes";
+import { lightThemeCss } from "./lightPrintTheme";
 
 /** Classes the scoped Article selectors hang off (`.jp-Document.jp-KuusiMarkdownArticle …`). */
 const SCOPE_CLASS = /^(jp-Kuusi|jp-Document$)/;
@@ -640,11 +642,29 @@ export const printArticleVector = async (
   widget: IDocumentWidget,
   title: string,
 ): Promise<boolean> => {
+  // A page that follows a dark theme prints light; one whose dark background
+  // was chosen (Ink) prints as chosen.
+  const followsTheme =
+    (findPagedArticle(widget)?.desk.dataset.kuusiArticleBackground ??
+      "theme") === "theme";
+  const light = followsTheme ? await lightThemeCss() : null;
   const article = findPagedArticle(widget);
-  const built = article ? buildPrintHtml(article, title) : null;
+  const built = !article
+    ? null
+    : light === null
+      ? buildPrintHtml(article, title)
+      : withLightCodeColors(article.desk, () => buildPrintHtml(article, title));
 
   if (!built) {
     return false;
+  }
+
+  if (light !== null) {
+    // After the page's own styles, which hold the dark theme's.
+    built.html = built.html.replace(
+      "</head>",
+      () => `<style>${light}</style></head>`,
+    );
   }
 
   const { print } = hostActions();

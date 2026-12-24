@@ -444,7 +444,10 @@ export const codeThemeColorsFor = (
   return derived;
 };
 
+let printingLight = false;
+
 const labThemeIsDark = (): boolean =>
+  !printingLight &&
   typeof document !== "undefined" &&
   document.body?.dataset.jpThemeLight === "false";
 
@@ -493,6 +496,20 @@ const followLabTheme = (host: HTMLElement, run: AppearanceRun): void => {
     attributes: true,
     attributeFilter: ["data-jp-theme-light"],
   });
+};
+
+/** Run `build` while `host`'s code has the colours of the light theme. */
+export const withLightCodeColors = <T>(host: HTMLElement, build: () => T): T => {
+  const restamp = followerRuns.get(host);
+  printingLight = true;
+
+  try {
+    restamp?.();
+    return build();
+  } finally {
+    printingLight = false;
+    restamp?.();
+  }
 };
 
 /** Mirror CSS vars we stamp (and clear for notebook). */

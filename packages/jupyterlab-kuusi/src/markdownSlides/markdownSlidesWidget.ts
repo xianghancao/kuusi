@@ -95,6 +95,9 @@ const isMetaOnlyTitleSlide = (
   return true;
 };
 
+/** Below this width the page buttons move above the zoom bar. */
+const NARROW_WIDTH_PX = 520;
+
 export class MarkdownSlidesViewer extends Widget {
   private readonly _deck: HTMLElement;
 
@@ -559,6 +562,13 @@ export class MarkdownSlidesViewer extends Widget {
     }
 
     return root;
+  }
+
+  protected onResize(msg: Widget.ResizeMessage): void {
+    super.onResize(msg);
+    // The page buttons (left) and the zoom bar (right) share the bottom edge.
+    const width = msg.width >= 0 ? msg.width : this.node.offsetWidth;
+    this.toggleClass("is-kuusi-narrow", width > 0 && width < NARROW_WIDTH_PX);
   }
 
   protected onAfterShow(msg: Message): void {
