@@ -1,0 +1,8 @@
+**
+!package.json
+!extension.js
+!sync.js
+!README.md
+!app/**
+app/doc/**
+app/files/**

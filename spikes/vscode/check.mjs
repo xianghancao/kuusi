@@ -1,0 +1,176 @@
+// End-to-end checks in a real VS Code: node spikes/vscode/check.mjs [group…]
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import { launch } from "./drive.mjs";
+
+const mod = process.platform === "darwin" ? "Meta" : "Control";
+const shots = process.env.KUUSI_SHOTS;
+let failed = 0;
+const check = (name, ok, detail = "") => {
+  if (!ok) failed++;
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail === "" ? "" : ` — ${detail}`}`);
+};
+const until = async (test, ms = 6000) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (await test()) return true; await new Promise((r) => setTimeout(r, 80)); }
+  return false;
+};
+const NODE = ".jp-KuusiNotebookMindMap-cellNode";
+const openView = async (v, name) => {
+  await v.open(name);
+  await v.run("Kuusi: Open with Kuusi to the Side");
+  const f = await v.kuusi();
+  await f.locator(NODE).first().waitFor({ timeout: 30000 });
+  await f.waitForFunction(() => !document.getElementById("kuusi-loading"));
+  return f;
+};
+/** Append text to a mind map node the way a person does. */
+const editNode = async (v, f, text, add) => {
+  const node = f.locator(NODE, { hasText: text }).first();
+  await node.dblclick();
+  const cm = node.locator(".cm-content").first();
+  await cm.waitFor({ state: "visible", timeout: 5000 });
+  await cm.click();
+  await v.page.keyboard.press(`${mod}+End`);
+  await v.page.keyboard.press("End");
+  await v.page.keyboard.type(add, { delay: 25 });
+};
+const isDirty = (v, name) => v.page.locator(`.tab.dirty[data-resource-name="${name}"]`).count().then((n) => n > 0);
+
+const groups = {
+  async sync() {
+    const original = "# Title 标题\r\n\r\nIntro 🌲 text.\r\n\r\n## Alpha\r\n\r\nalpha body\r\n\r\n\r\n## Beta\r\n\r\n* star list\r\n- dash list\r\n\r\ntrailing  \r\n";
+    const v = await launch({}, { "crlf.md": original });
+    const disk = () => readFileSync(join(v.work, "crlf.md"), "utf8");
+    try {
+      const f = await openView(v, "crlf.md");
+      await v.page.waitForTimeout(1500);
+      check("opening changes nothing", !(await isDirty(v, "crlf.md")) && disk() === original);
+
+      await f.locator(NODE).first().click({ position: { x: 20, y: 10 } });
+      await v.page.keyboard.press(`${mod}+s`);
+      await v.page.waitForTimeout(1200);
+      check("Save without an edit keeps the file as it was", !(await isDirty(v, "crlf.md")) && disk() === original, JSON.stringify(disk()).slice(-90));
+
+      await v.page.locator(".monaco-editor .view-line").last().click();
+      await v.page.keyboard.press(`${mod}+End`);
+      await v.page.keyboard.type("## FromEditor", { delay: 20 });
+      check("typing in the editor reaches the view", await until(() => f.locator(NODE, { hasText: "FromEditor" }).count().then(Boolean)));
+
+      await editNode(v, f, "Alpha", " plus甲🌳");
+      check("editing a node marks the file unsaved", await until(() => isDirty(v, "crlf.md")));
+      check("nothing is written before Save", disk() === original);
+      await v.page.waitForTimeout(1000);
+      await v.page.keyboard.press(`${mod}+s`);
+      check("Save from the view writes the file", await until(() => disk() !== original));
+      await v.page.waitForTimeout(500);
+      console.log("  disk:", JSON.stringify(disk()));
+      const lines = (s) => s.split("\r\n");
+      const added = lines(disk()).filter((l) => !lines(original).includes(l));
+      check("only the edited lines differ", added.length === 2 && added.some((l) => l.includes("plus甲🌳")) && added.some((l) => l.includes("FromEditor")), JSON.stringify(added));
+      check("line endings stay CRLF", !/[^\r]\n/.test(disk()));
+
+      await v.page.locator(".monaco-editor .view-line").first().click();
+      for (let i = 0; i < 60; i++) await v.page.keyboard.press(`${mod}+z`);
+      await v.page.waitForTimeout(600);
+      await v.page.keyboard.press(`${mod}+s`);
+      check("Undo in VS Code gets back to the original", await until(() => disk() === original), JSON.stringify(disk()).slice(0, 200));
+      check("the view follows Undo", await until(async () => !(await f.locator(NODE, { hasText: "FromEditor" }).count())));
+    } finally { if (shots) await v.page.screenshot({ path: `${shots}/sync.png` }); await v.close(); }
+  },
+
+  async undo() {
+    const original = "# One\n\n## Alpha\n\nalpha body\n\n## Beta\n\nbeta body\n";
+    const v = await launch({}, { "u.md": original });
+    const disk = () => readFileSync(join(v.work, "u.md"), "utf8");
+    try {
+      const f = await openView(v, "u.md");
+      await editNode(v, f, "Alpha", "QUICK");
+      await v.page.keyboard.press(`${mod}+s`);
+      check("Save right after typing keeps the last letter", await until(() => disk().includes("QUICK"), 3000), JSON.stringify(disk()));
+      await v.page.keyboard.type("MORE", { delay: 25 });
+      await v.page.waitForTimeout(500);
+      await v.page.keyboard.press("Escape");
+      await v.page.waitForTimeout(300);
+      for (let i = 0; i < 20; i++) { await v.page.keyboard.press(`${mod}+z`); await v.page.waitForTimeout(60); }
+      await v.page.waitForTimeout(500);
+      await v.page.keyboard.press(`${mod}+s`);
+      check("Undo in the view undoes the typing", await until(() => !disk().includes("MORE") && !disk().includes("QUICK"), 3000), JSON.stringify(disk()));
+      check("the file is back to the original", disk() === original);
+    } finally { if (shots) await v.page.screenshot({ path: `${shots}/undo.png` }); await v.close(); }
+  },
+
+  async views() {
+    const v = await launch({}, { "img.md": "# Pictures\n\n![logo](assets/kuusi-logo.svg)\n\n## Next\n\ntext $x^2$\n" });
+    try {
+      const f = await openView(v, "img.md");
+      check("a relative image loads", await until(() => f.evaluate(() => [...document.images].some((i) => i.src.includes("kuusi-logo") && i.naturalWidth > 0))));
+      for (const [name, content] of [["Article", ".jp-KuusiArticle-paper"], ["Slides", ".jp-KuusiMarkdownSlides-slide"], ["Cards", ".jp-KuusiCard-front"], ["Book", ".jp-KuusiBook-navBtn"], ["Mind Map", NODE]]) {
+        await f.locator(".jp-KuusiRenderViewSwitcher-button:visible", { hasText: name }).first().click({ delay: 80 });
+        const ok = await until(() => f.locator(`${content}:visible`).count().then(Boolean), 10000);
+        await v.page.waitForTimeout(600);
+        if (shots) await v.page.screenshot({ path: `${shots}/view-${name.replace(" ", "")}.png` });
+        check(`${name} shows`, ok);
+      }
+      await f.locator(NODE).first().click();
+      for (const [key, selector, what] of [[`${mod}+p`, ".quick-input-widget:visible", "Quick Open"], [`${mod}+Shift+p`, ".quick-input-widget:visible", "Command Palette"]]) {
+        await v.page.keyboard.press(key);
+        check(`${what} opens from the view`, await until(() => v.page.locator(selector).count().then(Boolean), 2500));
+        await v.page.keyboard.press("Escape"); await v.page.waitForTimeout(300);
+        await f.locator(NODE).first().click();
+      }
+      await f.locator(NODE).first().click({ position: { x: 20, y: 10 } });
+      await f.evaluate(() => document.activeElement.blur());
+      const side = v.page.locator(".part.sidebar"); const before = await side.isVisible();
+      await v.page.keyboard.press(`${mod}+b`); await v.page.waitForTimeout(500);
+      const lab = await f.evaluate(() => document.querySelector("#jp-left-stack")?.getBoundingClientRect().width ?? 0);
+      check("Cmd/Ctrl+B toggles VS Code's side bar, not JupyterLab's", before !== (await side.isVisible()) && lab === 0, `lab panel ${lab}px`);
+    } finally { await v.close(); }
+  },
+
+  async cost() {
+    const big = Array.from({ length: 120 }, (_, i) => `## Section ${i}\n\nParagraph ${i} with **bold** and $x_${i}$.\n`).join("\n");
+    const v = await launch({ "workbench.colorTheme": "Default Light Modern" }, { "big.md": `# Big\n\n${big}`, "two.md": "# Two\n\nx\n" });
+    const root = v.app.process().pid;
+    const memory = () => {
+      const rows = execFileSync("ps", ["-axo", "pid=,ppid=,rss="]).toString().trim().split("\n").map((l) => l.trim().split(/\s+/).map(Number));
+      const tree = new Set([root]);
+      for (let grown = true; grown;) { grown = false; for (const [p, pp] of rows) if (tree.has(pp) && !tree.has(p)) { tree.add(p); grown = true; } }
+      return Math.round(rows.filter(([p]) => tree.has(p)).reduce((n, r) => n + r[2], 0) / 1024);
+    };
+    const timed = async (name) => {
+      await v.open(name);
+      await v.page.waitForTimeout(700);
+      const seen = new Set(v.page.frames());
+      await v.page.keyboard.press("F1");
+      await v.page.locator(".quick-input-widget input").first().fill(">Kuusi: Open with Kuusi to the Side");
+      await v.page.waitForTimeout(500);
+      const t = Date.now(); await v.page.keyboard.press("Enter");
+      let f;
+      await until(async () => { for (const x of v.page.frames()) if (!seen.has(x) && (await x.evaluate((n) => Boolean(window.kuusiHost) && document.querySelectorAll(n).length > 0 && !document.getElementById("kuusi-loading"), NODE).catch(() => false))) { f = x; return true; } return false; }, 40000);
+      return [Date.now() - t, f];
+    };
+    try {
+      await v.page.waitForTimeout(4000);
+      const m0 = memory();
+      const [first, f] = await timed("two.md");
+      check("first open under 3 s", first < 3000, `${first} ms`);
+      check("light theme follows", await until(() => f.evaluate(() => document.body.dataset.jpThemeLight === "true")));
+      await v.page.waitForTimeout(3000);
+      const m1 = memory();
+      const [second] = await timed("big.md");
+      check("second open under 3 s (121 headings)", second < 3000, `${second} ms`);
+      await v.page.waitForTimeout(3000);
+      console.log(`  memory of all VS Code processes: ${m0} MB before, ${m1} MB with one view, ${memory()} MB with two`);
+      if (shots) await v.page.screenshot({ path: `${shots}/cost.png` });
+    } finally { await v.close(); }
+  },
+};
+
+setTimeout(() => { console.log("FAIL timed out"); process.exit(1); }, 100000).unref();
+const wanted = process.argv.slice(2);
+for (const name of wanted.length ? wanted : Object.keys(groups)) {
+  try { await groups[name](); } catch (error) { failed++; console.log(`FAIL ${name}: ${String(error).slice(0, 400)}`); }
+}
+process.exit(failed ? 1 : 0);

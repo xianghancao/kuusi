@@ -1,0 +1,33 @@
+{
+  "name": "kuusi-vscode-spike",
+  "displayName": "Kuusi (spike)",
+  "description": "Article, Mind Map, Slides and Cards views of a Markdown file. Experiment, not for release.",
+  "version": "0.0.1",
+  "publisher": "kuusi",
+  "private": true,
+  "license": "BSD-3-Clause",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      { "command": "kuusi.openToSide", "title": "Open with Kuusi to the Side", "category": "Kuusi" }
+    ],
+    "menus": {
+      "explorer/context": [
+        { "command": "kuusi.openToSide", "when": "resourceLangId == markdown", "group": "navigation@9" }
+      ],
+      "editor/title/context": [
+        { "command": "kuusi.openToSide", "when": "resourceLangId == markdown" }
+      ]
+    },
+    "customEditors": [
+      {
+        "viewType": "kuusi.markdown",
+        "displayName": "Kuusi",
+        "selector": [{ "filenamePattern": "*.md" }],
+        "priority": "option"
+      }
+    ]
+  }
+}

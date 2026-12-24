@@ -1,0 +1,213 @@
+// Kuusi in VS Code — spike. The view is JupyterLite with the Kuusi extension,
+// loaded in a custom text editor. VS Code's TextDocument is the only copy of
+// the text: the view sends edits to it, so dirty state, save and undo are
+// VS Code's own.
+const fs = require("node:fs");
+const path = require("node:path");
+const vscode = require("vscode");
+const { splice, position, toLF } = require("./sync.js");
+
+const VIEW_TYPE = "kuusi.markdown";
+const BRIDGE = "kuusi-vscode-bridge";
+const log = vscode.window.createOutputChannel("Kuusi");
+
+const readJson = (file) => {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"))["jupyter-config-data"] ?? {};
+  } catch {
+    return {};
+  }
+};
+
+/** What JupyterLite's config-utils.js does from window.location, which a webview does not have. */
+const labConfig = (appDir, appUrl) => {
+  const absolute = (config, base) =>
+    Object.fromEntries(
+      Object.entries(config).map(([key, value]) => [
+        key,
+        /Url$/.test(key) && typeof value === "string" && value.startsWith("./") &&
+        key !== "licensesUrl" && key !== "themesUrl"
+          ? base + value.slice(2)
+          : value,
+      ]),
+    );
+  const top = absolute(readJson(path.join(appDir, "jupyter-lite.json")), appUrl);
+  const lab = absolute(readJson(path.join(appDir, "lab", "jupyter-lite.json")), `${appUrl}lab/`);
+  return {
+    ...top,
+    ...lab,
+    federated_extensions: [
+      ...(top.federated_extensions ?? []),
+      ...(lab.federated_extensions ?? []),
+      { name: BRIDGE, extension: "./extension", load: "remoteEntry.js" },
+    ],
+    settingsOverrides: {
+      ...(top.settingsOverrides ?? {}),
+      "jupyterlab-kuusi:default-openers": {
+        ...(top.settingsOverrides?.["jupyterlab-kuusi:default-openers"] ?? {}),
+        // A view takes the whole panel; VS Code has the source beside it.
+        splitViewOnOpen: false,
+      },
+    },
+    disabledExtensions: [
+      ...(top.disabledExtensions ?? []),
+      ...(lab.disabledExtensions ?? []),
+      "@jupyterlite/services-extension:default-drive",
+      "@jupyterlite/application-extension:service-worker-manager",
+      "@jupyterlab/apputils-extension:announcements",
+    ],
+  };
+};
+
+const html = (webview, extensionUri, boot) => {
+  const appDir = vscode.Uri.joinPath(extensionUri, "app");
+  const url = (...parts) => webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, ...parts)).toString();
+  const appUrl = `${url("app")}/`;
+  const json = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
+  const nonce = require("node:crypto").randomBytes(16).toString("hex");
+  const src = webview.cspSource;
+  const csp = [
+    "default-src 'none'",
+    // JupyterLab compiles its settings validators at run time.
+    `script-src 'nonce-${nonce}' ${src} 'unsafe-eval'`,
+    `style-src ${src} 'unsafe-inline'`,
+    `img-src ${src} https: data: blob:`,
+    `font-src ${src} data:`,
+    `connect-src ${src} data: blob:`,
+    "worker-src blob:",
+  ].join("; ");
+  return `<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
+<base href="${appUrl}lab/">
+<style>html, body { margin: 0; padding: 0; height: 100%; }
+#kuusi-loading { position: fixed; inset: 0; display: grid; place-items: center;
+  background: var(--vscode-editor-background); color: var(--vscode-foreground); z-index: 99999; }</style>
+<script id="jupyter-config-data" type="application/json">${json(labConfig(appDir.fsPath, appUrl))}</script>
+<script nonce="${nonce}">window.kuusiHost = { api: acquireVsCodeApi(), boot: ${json(boot)} };</script>
+<script nonce="${nonce}" src="${url("sync.js")}"></script>
+</head><body class="jp-ThemedContainer" data-notebook="lab">
+<div id="kuusi-loading">Loading Kuusi…</div>
+<script nonce="${nonce}" src="${appUrl}build/lab/bundle.js" main="index"></script>
+</body></html>`;
+};
+
+class KuusiEditor {
+  constructor(context) {
+    this.context = context;
+  }
+
+  async resolveCustomTextEditor(document, panel) {
+    const opened = Date.now();
+    const { webview } = panel;
+    // Paths in the view are relative to the workspace folder, so that relative
+    // images and links resolve; for a lone file, to its own folder.
+    const folder = vscode.workspace.getWorkspaceFolder(document.uri)?.uri ??
+      vscode.Uri.joinPath(document.uri, "..");
+    const file = path.posix.relative(folder.path, document.uri.path);
+
+    webview.options = {
+      enableScripts: true,
+      localResourceRoots: [this.context.extensionUri, folder],
+    };
+
+    /** Text the view has. A document change that ends here is the view's own. */
+    let known = toLF(document.getText());
+    let queue = Promise.resolve();
+
+    const inFolder = (relative) => {
+      const target = vscode.Uri.joinPath(folder, relative);
+      const inside = path.posix.relative(folder.path, target.path);
+      if (inside === ".." || inside.startsWith("../")) throw new Error(`Outside the folder: ${relative}`);
+      return target;
+    };
+
+    const applyEdit = async (text) => {
+      const current = toLF(document.getText());
+      known = text;
+      const change = splice(current, text);
+      if (!change) return;
+      const from = position(current, change.start);
+      const to = position(current, change.end);
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(
+        document.uri,
+        new vscode.Range(from.line, from.character, to.line, to.character),
+        change.text,
+      );
+      if (!(await vscode.workspace.applyEdit(edit))) {
+        known = toLF(document.getText());
+        webview.postMessage({ type: "update", text: known });
+        throw new Error("VS Code rejected the edit");
+      }
+    };
+
+    const requests = {
+      read: async ({ path: relative }) => {
+        if (relative === file) {
+          known = toLF(document.getText());
+          return { text: known };
+        }
+        return { base64: Buffer.from(await vscode.workspace.fs.readFile(inFolder(relative))).toString("base64") };
+      },
+      edit: ({ text, base }) => {
+        // Edits are applied one at a time, each against the text it was made on.
+        const run = queue.then(async () => {
+          if (base !== known) {
+            log.appendLine("edit was made on older text; the document wins");
+            known = toLF(document.getText());
+            webview.postMessage({ type: "update", text: known });
+            return { stale: true };
+          }
+          await applyEdit(text);
+          return {};
+        });
+        queue = run.catch(() => {});
+        return run;
+      },
+    };
+
+    const subscriptions = [
+      vscode.workspace.onDidChangeTextDocument((event) => {
+        if (event.document.uri.toString() !== document.uri.toString() || !event.contentChanges.length) return;
+        const text = toLF(document.getText());
+        if (text === known) return;
+        known = text;
+        webview.postMessage({ type: "update", text });
+      }),
+      webview.onDidReceiveMessage(async (message) => {
+        if (message.type === "ready") {
+          log.appendLine(`ready after ${Date.now() - opened} ms: ${file}`);
+        } else if (message.type === "log") {
+          log.appendLine(message.text);
+        } else if (requests[message.type]) {
+          try {
+            webview.postMessage({ type: "reply", id: message.id, value: await requests[message.type](message) });
+          } catch (error) {
+            webview.postMessage({ type: "reply", id: message.id, error: String(error?.message ?? error) });
+          }
+        }
+      }),
+    ];
+    panel.onDidDispose(() => subscriptions.forEach((s) => s.dispose()));
+
+    webview.html = html(webview, this.context.extensionUri, {
+      file,
+      view: "mindmap",
+      filesUrl: `${webview.asWebviewUri(folder)}/`,
+    });
+  }
+}
+
+exports.activate = (context) => {
+  context.subscriptions.push(
+    log,
+    vscode.window.registerCustomEditorProvider(VIEW_TYPE, new KuusiEditor(context), {
+      webviewOptions: { retainContextWhenHidden: true },
+    }),
+    vscode.commands.registerCommand("kuusi.openToSide", (uri) => {
+      const target = uri ?? vscode.window.activeTextEditor?.document.uri;
+      if (target) return vscode.commands.executeCommand("vscode.openWith", target, VIEW_TYPE, vscode.ViewColumn.Beside);
+    }),
+  );
+};
