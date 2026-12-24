@@ -131,6 +131,12 @@ const groups = {
       await v.page.waitForTimeout(500);
       await v.page.keyboard.press(`${mod}+s`);
       check("Undo in the view undoes the typing", await until(() => disk() === original, 3000), JSON.stringify(disk()));
+      await editNode(v, f, "Alpha", " x");
+      await v.page.waitForTimeout(600);
+      await v.page.locator(".monaco-editor .view-line").first().click();
+      for (let i = 0; i < 6; i++) await v.page.keyboard.press(`${mod}+z`);
+      check("a node changed from outside comes back", await until(() => f.evaluate((n) => ["Alpha", "Beta"].every((t) => [...document.querySelectorAll(n)].some((e) => e.textContent.includes(t) && e.getClientRects().length)), NODE)));
+      check("the map is not scrolled out of place", await f.evaluate(() => { const e = document.querySelector(".jp-KuusiNotebookMindMap-viewport"); return e.scrollLeft === 0 && e.scrollTop === 0; }));
     } finally { if (shots) await v.page.screenshot({ path: `${shots}/undo.png` }); await v.close(); }
   },
 
