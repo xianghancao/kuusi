@@ -234,6 +234,9 @@ const groups = {
     const v = await launch({}, {});
     try {
       const f = await openView(v, "slides-deck.md");
+      const [bar, panel] = await f.evaluate(() => [[...document.querySelectorAll(".jp-KuusiRenderViewSwitcher")].filter((e) => e.getClientRects().length).at(-1)?.getBoundingClientRect().width ?? 0, innerWidth]);
+      // With room to spare: fonts are wider on some systems.
+      check("the view buttons stay in sight", bar > 0 && bar < panel - 80, `${Math.round(bar)} px in ${panel} px`);
       for (const [view, paper, room] of [["Slides", ".jp-KuusiMarkdownSlides-stage", ".jp-KuusiMarkdownSlidesViewer"], ["Article", ".jp-KuusiArticle-pageSheet", ".jp-KuusiArticle-paper"]]) {
         await f.locator(".jp-KuusiRenderViewSwitcher-button:visible", { hasText: view }).first().click({ delay: 80 });
         await v.page.waitForTimeout(2500);

@@ -216,7 +216,12 @@
           .jp-KuusiRenderViewSwitcher-button:not([data-view-id]) { display: none; }
           /* One tab of VS Code is one document, so JupyterLab's own tabs go. */
           .lm-DockPanel-tabBar { min-height: 0 !important; max-height: 0 !important; border: 0 !important; overflow: hidden; }
-          #jp-main-dock-panel { padding: 0 !important; }`;
+          #jp-main-dock-panel { padding: 0 !important; }
+          /* A column beside the editor: keep the views out of the "…" menu. */
+          @media (max-width: 440px) {
+            .jp-KuusiRenderViewSwitcher-button { padding-inline: 6px !important; font-size: 11px !important; }
+            .jp-KuusiRenderViewSwitcher { margin-inline: 0 !important; }
+          }`;
         document.head.appendChild(style);
 
         void app.restored.then(async () => {
