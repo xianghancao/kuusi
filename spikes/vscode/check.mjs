@@ -80,6 +80,39 @@ const groups = {
     } finally { if (shots) await v.page.screenshot({ path: `${shots}/sync.png` }); await v.close(); }
   },
 
+  // Typing at the speed of a person, with pauses: a sync falls between letters.
+  async typing() {
+    const v = await launch({ "editor.quickSuggestions": { other: "off", comments: "off", strings: "off" } }, { "t.md": "# Test\n\n", "n.md": "# Test\n\n## Alpha\n\nbody\n" });
+    const disk = (name) => readFileSync(join(v.work, name), "utf8");
+    const pauses = [90, 160, 130, 240, 110, 300, 180, 140, 400, 120, 200, 270, 150];
+    const typeSlowly = async (text) => { let i = 0; for (const c of text) { await v.page.keyboard.type(c); await v.page.waitForTimeout(pauses[i++ % pauses.length]); } };
+    try {
+      await openView(v, "t.md");
+      await v.page.locator(".monaco-editor .view-line").last().click();
+      await v.page.keyboard.press(`${mod}+End`);
+      const typed = "## Chapter1 with some words 第一章 ends here";
+      await typeSlowly(typed);
+      await v.page.keyboard.press(`${mod}+s`);
+      await v.page.waitForTimeout(600);
+      check("typing in the editor is not disturbed", disk("t.md") === `# Test\n\n${typed}`, JSON.stringify(disk("t.md")));
+    } finally { if (shots) await v.page.screenshot({ path: `${shots}/typing.png` }); await v.close(); }
+  },
+
+  async typingInView() {
+    const v = await launch({}, { "n.md": "# Test\n\n## Alpha\n\nbody\n" });
+    const pauses = [90, 160, 130, 240, 110, 300, 180, 140, 400, 120];
+    try {
+      const f = await openView(v, "n.md");
+      await editNode(v, f, "Alpha", "");
+      const typed = "Chapter1 with some words";
+      let i = 0; for (const c of typed) { await v.page.keyboard.type(c); await v.page.waitForTimeout(pauses[i++ % pauses.length]); }
+      await v.page.keyboard.press(`${mod}+s`);
+      await v.page.waitForTimeout(800);
+      const text = readFileSync(join(v.work, "n.md"), "utf8");
+      check("typing in a node is not disturbed", text.replace(/\n+/g, "\n") === `# Test\n## Alpha\nbody\n${typed}\n`, JSON.stringify(text));
+    } finally { await v.close(); }
+  },
+
   async undo() {
     const original = "# One\n\n## Alpha\n\nalpha body\n\n## Beta\n\nbeta body\n";
     const v = await launch({}, { "u.md": original });
@@ -96,8 +129,7 @@ const groups = {
       for (let i = 0; i < 20; i++) { await v.page.keyboard.press(`${mod}+z`); await v.page.waitForTimeout(60); }
       await v.page.waitForTimeout(500);
       await v.page.keyboard.press(`${mod}+s`);
-      check("Undo in the view undoes the typing", await until(() => !disk().includes("MORE") && !disk().includes("QUICK"), 3000), JSON.stringify(disk()));
-      check("the file is back to the original", disk() === original);
+      check("Undo in the view undoes the typing", await until(() => disk() === original, 3000), JSON.stringify(disk()));
     } finally { if (shots) await v.page.screenshot({ path: `${shots}/undo.png` }); await v.close(); }
   },
 
