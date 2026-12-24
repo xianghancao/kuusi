@@ -220,10 +220,13 @@
           }
         });
 
-        const applyTheme = () => {
+        const applyTheme = async () => {
           const dark = /vscode-(dark|high-contrast)(?!-light)/.test(document.body.className);
           const theme = dark ? "JupyterLab Dark" : "JupyterLab Light";
-          if (themes && themes.theme !== theme) void themes.setTheme(theme);
+          if (!themes || themes.theme === theme) return;
+          await themes.setTheme(theme);
+          // setTheme() is done when the choice is stored; the styles follow.
+          for (let i = 0; i < 60 && document.body.dataset.jpThemeLight !== String(!dark); i++) await new Promise((r) => setTimeout(r, 16));
         };
 
         const style = document.createElement("style");
@@ -259,9 +262,11 @@
           const viewId = viewOrder.find((id) => enabledViews.includes(id)) ?? "article";
           await app.commands.execute("jupyterlab-kuusi:switch-render-view", { path: boot.file, viewId });
 
-          applyTheme();
-          new MutationObserver(applyTheme).observe(document.body, { attributes: true, attributeFilter: ["class"] });
-          document.getElementById("kuusi-loading")?.remove();
+          await applyTheme().catch((error) => report(`theme: ${error.message}`));
+          new MutationObserver(() => void applyTheme()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+          const loading = document.getElementById("kuusi-loading");
+          loading?.classList.add("is-done");
+          setTimeout(() => loading?.remove(), 150);
           api.postMessage({ type: "ready" });
         }).catch((error) => report(`start: ${error?.stack ?? error}`));
       },

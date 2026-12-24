@@ -340,6 +340,7 @@ const groups = {
       const m0 = memory();
       const [first, f] = await timed("two.md");
       check("first open under 3 s", first < 3000, `${first} ms`);
+      check("JupyterLab's loading animation never shows", await f.evaluate(() => !document.getElementById("jupyterlab-splash")));
       check("light theme follows", await until(() => f.evaluate(() => document.body.dataset.jpThemeLight === "true")));
       await v.page.waitForTimeout(3000);
       const m1 = memory();

@@ -58,9 +58,15 @@ const labConfig = (appDir, appUrl) => {
       "@jupyterlite/services-extension:default-drive",
       "@jupyterlite/application-extension:service-worker-manager",
       "@jupyterlab/apputils-extension:announcements",
+      // JupyterLab's own loading animation; the page shows the Kuusi tree.
+      "@jupyterlab/apputils-extension:splash",
     ],
   };
 };
+
+/** The tree, in the colour of the text around it. */
+const logo = (extensionUri) =>
+  fs.readFileSync(path.join(extensionUri.fsPath, "icon-toolbar-light.svg"), "utf8").replace(/ color="[^"]*"/, "");
 
 const html = (webview, extensionUri, boot) => {
   const appDir = vscode.Uri.joinPath(extensionUri, "app");
@@ -84,13 +90,16 @@ const html = (webview, extensionUri, boot) => {
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <base href="${appUrl}lab/">
 <style>html, body { margin: 0; padding: 0; height: 100%; }
-#kuusi-loading { position: fixed; inset: 0; display: grid; place-items: center;
-  background: var(--vscode-editor-background); color: var(--vscode-foreground); z-index: 99999; }</style>
+#kuusi-loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 99999;
+  background: var(--vscode-editor-background); color: #2f5d3a; transition: opacity 120ms ease-out; }
+.vscode-dark #kuusi-loading, .vscode-high-contrast:not(.vscode-high-contrast-light) #kuusi-loading { color: #9bc49a; }
+#kuusi-loading.is-done { opacity: 0; pointer-events: none; }
+#kuusi-loading svg { width: 56px; height: 56px; }</style>
 <script id="jupyter-config-data" type="application/json">${json(labConfig(appDir.fsPath, appUrl))}</script>
 <script nonce="${nonce}">window.kuusiHost = { api: acquireVsCodeApi(), boot: ${json(boot)} };</script>
 <script nonce="${nonce}" src="${url("sync.js")}"></script>
 </head><body class="jp-ThemedContainer" data-notebook="lab">
-<div id="kuusi-loading">Loading Kuusi…</div>
+<div id="kuusi-loading" role="status" aria-label="Loading Kuusi">${logo(extensionUri)}</div>
 <script nonce="${nonce}" src="${appUrl}build/lab/bundle.js" main="index"></script>
 </body></html>`;
 };
