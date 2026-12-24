@@ -283,7 +283,8 @@ const groups = {
     await new Promise((r) => setTimeout(r, 1500));
     v = await launch({}, files, { profile: dir, extension: install("kuusi-1.0.1") });
     try {
-      const f = await v.kuusi(4000).catch(() => null) ?? (await openView(v, "one.md"));
+      // VS Code opens the panels of last time again, on a slow machine after a while.
+      const f = await v.kuusi(20000).catch(() => null) ?? (await openView(v, "one.md"));
       await f.waitForFunction(() => !document.getElementById("kuusi-loading"));
       check("settings outlive an update", await until(async () => (await views(f))?.includes("Book")), await views(f));
     } finally { await v.close(); }
