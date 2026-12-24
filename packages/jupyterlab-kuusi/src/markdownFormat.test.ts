@@ -54,6 +54,8 @@ it("keeps the caret where the user types on", () => {
   assert.equal(run("a\n|", MarkdownFormat.bulletedList), "a\n- |");
   assert.equal(run("a\nite|m", MarkdownFormat.numberedList), "a\n1. ite|m");
   assert.equal(run("a\ntit|le", MarkdownFormat.heading2), "a\n## tit|le");
+  assert.equal(run("Par|t\n---\nx", MarkdownFormat.heading3), "### Par|t\nx");
+  assert.equal(run("Par|t\n---\nx", MarkdownFormat.heading2), "Par|t\nx");
   assert.equal(run("x\n[one\ntwo]\ny", MarkdownFormat.bulletedList), "x\n- [one\n- two]\ny");
 });
 

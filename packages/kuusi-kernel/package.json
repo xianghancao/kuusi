@@ -22,7 +22,8 @@
     "watch": "tsc -p tsconfig.json --watch"
   },
   "dependencies": {
-    "dagre": "^0.8.5"
+    "dagre": "^0.8.5",
+    "marked": "^17.0.6"
   },
   "devDependencies": {
     "@types/dagre": "^0.7.54",

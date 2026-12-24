@@ -1,4 +1,5 @@
 import { parseMarkdownHeading } from "./notebook-outline.js";
+import { setextLevelAt } from "./setext-heading.js";
 import type { NotebookCell, OutlineNode, TreeDirection } from "./types.js";
 import {
   clampOutlineDepth,
@@ -496,6 +497,10 @@ export const replaceMarkdownHeadingTitle = (
   const match = trimmed.match(/^(#{1,6})(?:\s+(.*))?$/);
 
   if (!match?.[1]) {
+    if (setextLevelAt(lines, lineIndex) !== null && newTitle.trim()) {
+      lines[lineIndex] = newTitle.trim();
+      return lines.join("\n");
+    }
     return source;
   }
 
@@ -529,6 +534,15 @@ export const updateMarkdownHeadingSource = (
   const line = lines[lineIndex]!;
   const trimmed = line.trim();
   const match = trimmed.match(/^(#{1,6})(?:\s+(.*))?$/);
+  const underlined = setextLevelAt(lines, lineIndex);
+
+  if (underlined === clamped) {
+    return source;
+  }
+  if (underlined !== null) {
+    lines.splice(lineIndex + 1, 1);
+  }
+
   const leading = line.slice(0, line.indexOf(trimmed));
   const title = match?.[1] ? (match[2] ?? "").trim() : trimmed;
   lines[lineIndex] = `${leading}${"#".repeat(clamped)}${title ? ` ${title}` : ""}`;
@@ -549,6 +563,10 @@ export const clearMarkdownHeadingSource = (source: string): string => {
   const match = trimmed.match(/^(#{1,6})(?:\s+(.*))?$/);
 
   if (!match?.[1]) {
+    if (setextLevelAt(lines, lineIndex) !== null) {
+      lines.splice(lineIndex + 1, 1);
+      return lines.join("\n");
+    }
     return source;
   }
 

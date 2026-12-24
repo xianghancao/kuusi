@@ -1,6 +1,7 @@
 import type { IMarkdownCellModel } from "@jupyterlab/cells";
 import type { CodeEditor } from "@jupyterlab/codeeditor";
 import {
+  setextLevelAt,
   LEGACY_CELL_METADATA_KEY,
   MAX_OUTLINE_DEPTH,
   MAX_OUTLINE_HEADING_LEVEL,
@@ -257,10 +258,28 @@ const getHeadingLevel = (line: string): number | null => {
   return match?.[1] ? match[1].length : null;
 };
 
+/** Turn an underlined heading under the caret into a `#` one, to edit its level. */
+const withoutUnderline = (
+  lines: string[],
+  startLine: number,
+  endLine: number,
+): boolean => {
+  const level = startLine === endLine ? setextLevelAt(lines, startLine) : null;
+
+  if (level === null) {
+    return false;
+  }
+
+  lines[startLine] = `${"#".repeat(level)} ${lines[startLine].trim()}`;
+  lines.splice(startLine + 1, 1);
+  return true;
+};
+
 const applyHeading = (editor: CodeEditor.IEditor, level: number): void => {
   const { startLine, endLine } = getSelectedLineRange(editor);
   const source = editor.model.sharedModel.getSource();
   const lines = source.split("\n");
+  withoutUnderline(lines, startLine, endLine);
 
   for (let line = startLine; line <= endLine; line += 1) {
     const lineText = lines[line] ?? "";
@@ -285,7 +304,7 @@ const clearHeadingMarkers = (editor: CodeEditor.IEditor): void => {
   const { startLine, endLine } = getSelectedLineRange(editor);
   const source = editor.model.sharedModel.getSource();
   const lines = source.split("\n");
-  let changed = false;
+  let changed = withoutUnderline(lines, startLine, endLine);
 
   for (let line = startLine; line <= endLine; line += 1) {
     const lineText = lines[line] ?? "";

@@ -1,15 +1,12 @@
+import { Marked } from "marked";
+
 import { parseMarkdownHeading } from "./notebook-outline.js";
+import { setextLevelAt } from "./setext-heading.js";
 import type { NotebookCell } from "./types.js";
 import { MIND_MAP_ROOT_MARKDOWN } from "./markdown-cells-constants.js";
 
 const joinSource = (source: string | string[]): string =>
   Array.isArray(source) ? source.join("") : source;
-
-const ATX_HEADING = /^(#{1,6})(?:\s+(.*))?$/;
-
-/** True when `line` is an ATX markdown heading. */
-export const isAtxHeadingLine = (line: string): boolean =>
-  ATX_HEADING.test(line.trim());
 
 /** Index of the line that closes YAML front matter, or -1 without any. */
 const frontMatterEnd = (lines: string[]): number =>
@@ -19,88 +16,128 @@ const frontMatterEnd = (lines: string[]): number =>
       )
     : -1;
 
+const lexer = new Marked();
+
+/** A formula longer than this is a stray `$$` finding another one. */
+const MAX_FORMULA_LINES = 60;
+
 /**
- * Split markdown into notebook cells: every heading starts a new cell, with or
- * without a blank line before it, as Markdown itself reads headings. `#` lines
- * in code, front matter and HTML comments are not headings. Inside a `:::`
- * block only a heading after a blank line splits, so that a block written
- * tightly stays whole.
+ * Lines (0-based) where a heading starts, as the Markdown parser sees them: a
+ * `#` in code, HTML or a list is none. Two things the parser does not know are
+ * added: front matter and `$$ … $$` formulas have no headings.
  */
-export const splitMarkdownIntoCells = (markdown: string): NotebookCell[] => {
-  const normalized = markdown.replace(/\r\n/g, "\n");
-  const lines = normalized.split("\n");
-  const cells: NotebookCell[] = [];
-  let buffer: string[] = [];
-  let inFence = false;
-  let fenceMarker = "";
-  let inComment = false;
-  let blockDepth = 0;
+const headingLines = (lines: string[]): { headings: Set<number>; code: Set<number> } => {
   const bodyStart = frontMatterEnd(lines) + 1;
+  const text = lines.slice(bodyStart).join("\n");
+  const headings = new Set<number>();
+  const code = new Set<number>();
+  const formulaEdges: number[] = [];
+  let cursor = 0;
+  let line = bodyStart;
+
+  for (const token of lexer.lexer(text)) {
+    const start = text.indexOf(token.raw, cursor);
+    if (start < 0) {
+      continue;
+    }
+
+    line += text.slice(cursor, start).split("\n").length - 1;
+    const length = token.raw.split("\n").length - 1;
+
+    if (token.type === "heading") {
+      if (/^ {0,3}#/.test(token.raw) || setextLevelAt(lines, line) !== null) {
+        headings.add(line);
+      }
+    } else if (token.type === "code") {
+      for (let i = line; i <= line + length; i += 1) {
+        code.add(i);
+      }
+    }
+    if (/^(?:heading|paragraph|text)$/.test(token.type)) {
+      token.raw.split("\n").forEach((part, i) => {
+        if (((part.match(/\$\$/g) ?? []).length & 1) === 1) {
+          formulaEdges.push(line + i);
+        }
+      });
+    }
+
+    line += length;
+    cursor = start + token.raw.length;
+  }
+
+  for (let i = 0; i + 1 < formulaEdges.length; i += 1) {
+    const [open, close] = [formulaEdges[i]!, formulaEdges[i + 1]!];
+    if (close - open <= MAX_FORMULA_LINES) {
+      for (const heading of headings) {
+        if (heading > open && heading < close) {
+          headings.delete(heading);
+        }
+      }
+      i += 1;
+    }
+  }
+
+  return { headings, code };
+};
+
+const splitLines = (lines: string[]): string[] => {
+  const { headings, code } = headingLines(lines);
+  const texts: string[] = [];
+  let buffer: string[] = [];
+  let blockDepth = 0;
 
   const flush = (): void => {
-    if (buffer.length === 0) {
-      return;
-    }
-
     const text = buffer.join("\n");
-
     if (text.trim().length > 0) {
-      cells.push({ cell_type: "markdown", source: text });
+      texts.push(text);
     }
-
     buffer = [];
   };
 
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index] ?? "";
-    const trimmed = line.trim();
-    const fenceMatch = trimmed.match(/^(`{3,}|~{3,})/);
+  lines.forEach((line, index) => {
+    const afterBlank = index === 0 || lines[index - 1]!.trim().length === 0;
 
-    if (fenceMatch?.[1]) {
-      const marker = fenceMatch[1];
-
-      if (!inFence) {
-        inFence = true;
-        fenceMarker = marker;
-      } else if (marker[0] === fenceMarker[0] && marker.length >= fenceMarker.length) {
-        inFence = false;
-        fenceMarker = "";
-      }
-    }
-
-    const prevBlank =
-      index === 0 || (lines[index - 1] ?? "").trim().length === 0;
-    // Four spaces make a line code (or list text), not a heading.
-    const isHeading =
-      !inFence &&
-      !inComment &&
-      index >= bodyStart &&
-      /^ {0,3}#/.test(line) &&
-      isAtxHeadingLine(line);
-
-    if (isHeading && (prevBlank || blockDepth === 0) && buffer.length > 0) {
+    if (headings.has(index) && (afterBlank || blockDepth === 0) && buffer.length > 0) {
       flush();
     }
 
-    if (!inFence) {
-      if (/^:{3,}\s*$/.test(trimmed)) {
+    if (!code.has(index)) {
+      const trimmed = line.trim();
+      if (/^:{3,}$/.test(trimmed)) {
         blockDepth = Math.max(0, blockDepth - 1);
       } else if (/^:{3,}\s*[\w{]/.test(trimmed)) {
         blockDepth += 1;
       }
-
-      const opened = line.lastIndexOf("<!--");
-      const closed = line.lastIndexOf("-->");
-      if (opened !== closed) {
-        inComment = opened > closed;
-      }
     }
 
     buffer.push(line);
-  }
+  });
 
   flush();
-  return cells;
+  return texts;
+};
+
+/** The last few texts split: a sync asks about the same one several times. */
+const recent = new Map<string, string[]>();
+
+/**
+ * Split markdown into notebook cells: every heading starts a new cell, with or
+ * without a blank line before it. Inside a `:::` block only a heading after a
+ * blank line does, so that a block written tightly stays whole.
+ */
+export const splitMarkdownIntoCells = (markdown: string): NotebookCell[] => {
+  const normalized = markdown.replace(/\r\n/g, "\n");
+  let texts = recent.get(normalized);
+
+  if (!texts) {
+    texts = splitLines(normalized.split("\n"));
+    recent.set(normalized, texts);
+    if (recent.size > 4) {
+      recent.delete(recent.keys().next().value!);
+    }
+  }
+
+  return texts.map((source) => ({ cell_type: "markdown", source }));
 };
 
 /**
