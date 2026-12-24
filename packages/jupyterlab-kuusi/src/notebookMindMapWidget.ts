@@ -2257,7 +2257,18 @@ export class NotebookMindMapWidget extends Widget {
       this._notebook.activeCellIndex = cellIndex;
 
       if (!this._isEditEntryProtected(cellIndex)) {
+        // Leaving edit mode focuses the active cell. When the caret moved in the
+        // source editor, that is where the user types: give the focus back.
+        const focused = document.activeElement;
         this._notebook.mode = "command";
+
+        if (
+          focused instanceof HTMLElement &&
+          focused !== document.body &&
+          !this._notebook.node.contains(focused)
+        ) {
+          focused.focus({ preventScroll: true });
+        }
       }
 
       this._updateSelectedNodeHighlight();

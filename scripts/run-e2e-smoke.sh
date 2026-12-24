@@ -46,7 +46,7 @@ npx playwright install chromium
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/kuusi-e2e-files.XXXXXX")"
 mkdir -p "$WORK_DIR/files"
 cp "$ROOT_DIR/examples/example.ipynb" "$WORK_DIR/files/"
-for name in map-editor map-node cells-editor cells-cell; do
+for name in map-editor map-node map-both cells-editor cells-cell cells-both; do
   printf '# Test\n\n## Alpha\n\nbody\n' >"$WORK_DIR/files/$name.md"
 done
 mkdir -p "$WORK_DIR/settings/jupyterlab-kuusi"

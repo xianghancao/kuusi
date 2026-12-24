@@ -1,5 +1,0 @@
-{
-  "jupyterlab-kuusi:default-openers": {
-    "enabledViews": ["article", "book", "mindmap", "slides", "card"]
-  }
-}

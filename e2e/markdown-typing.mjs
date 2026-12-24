@@ -14,14 +14,16 @@ const START = "# Test\n\n## Alpha\n\nbody\n";
 const CASES = [
   ["map-editor.md", "Mind Map", "editor"],
   ["map-node.md", "Mind Map", ".jp-KuusiNotebookMindMap-cellNode"],
+  ["map-both.md", "Mind Map", ".jp-KuusiNotebookMindMap-cellNode", "both"],
   ["cells-editor.md", "Cells", "editor"],
   ["cells-cell.md", "Cells", ".jp-Notebook .jp-Cell"],
+  ["cells-both.md", "Cells", ".jp-Notebook .jp-Cell", "both"],
 ];
 
 const browser = await chromium.launch({ headless: true });
 let failed = false;
 
-const run = async ([file, view, where]) => {
+const run = async ([file, view, where, both]) => {
   const context = await browser.newContext({ viewport: { width: 1500, height: 850 } });
   const page = await context.newPage();
   // A workspace of its own: these run at the same time.
@@ -39,18 +41,42 @@ const run = async ([file, view, where]) => {
   await page.waitForTimeout(1500);
 
   const editor = page.locator(".jp-FileEditor .cm-content").first();
-  if (where === "editor") {
-    await editor.click();
-  } else {
-    const cell = page.locator(`${where}:visible`).filter({ hasText: "Alpha" }).first();
+  const cell = page.locator(`${where}:visible`).filter({ hasText: "Alpha" }).first();
+  const typeSlowly = async (text) => {
+    for (const [index, letter] of [...text].entries()) {
+      await page.keyboard.type(letter);
+      await page.waitForTimeout(PAUSES[index % PAUSES.length]);
+    }
+  };
+  const intoCell = async () => {
     await cell.dblclick();
     await cell.locator(".cm-content").first().click();
-  }
-  await page.keyboard.press("ControlOrMeta+End");
-  await page.keyboard.press("End");
-  for (const [index, letter] of [...TYPED].entries()) {
-    await page.keyboard.type(letter);
-    await page.waitForTimeout(PAUSES[index % PAUSES.length]);
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.press("End");
+  };
+
+  if (both) {
+    // Back and forth, without waiting for a sync in between.
+    const intoTitle = async () => {
+      await editor.locator(".cm-line").first().click();
+      await page.keyboard.press("End");
+    };
+    await intoCell();
+    await typeSlowly(" cell");
+    await intoTitle();
+    await typeSlowly(" title");
+    await intoCell();
+    await typeSlowly(" again");
+    await intoTitle();
+    await typeSlowly(" done");
+  } else if (where === "editor") {
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.press("End");
+    await typeSlowly(TYPED);
+  } else {
+    await intoCell();
+    await typeSlowly(TYPED);
   }
   await page.keyboard.press("ControlOrMeta+s");
   await page.waitForTimeout(1500);
@@ -58,10 +84,15 @@ const run = async ([file, view, where]) => {
   const response = await page.request.get(`${baseUrl}/api/contents/${file}?token=${token}`);
   const { content } = await response.json();
   // A view adds or drops the line breaks at the end; the letters must all be there.
-  const ok = content.trimEnd() === (START + TYPED).trimEnd() ||
-    content.replace(/\n+/g, "\n").trimEnd() === (START + TYPED).replace(/\n+/g, "\n").trimEnd();
+  const lines = (text) => text.split("\n").filter((line) => line.trim());
+  const expected = both
+    ? ["# Test title done", "## Alpha", "body", "cell again"]
+    : lines(START + TYPED);
+  // In a cell the caret may end up after the last line or on a new one.
+  const joined = (list) => list.map((line) => line.trim()).join(" ");
+  const ok = joined(lines(content)) === joined(expected);
   failed ||= !ok;
-  console.log(`${ok ? "PASS" : "FAIL"}: ${view}, typing in ${where === "editor" ? "the editor" : "the view"}${ok ? "" : ` — ${JSON.stringify(content)}`}`);
+  console.log(`${ok ? "PASS" : "FAIL"}: ${view}, typing in ${both ? "both in turn" : where === "editor" ? "the editor" : "the view"}${ok ? "" : ` — ${JSON.stringify(content)}`}`);
   await context.close();
 };
 

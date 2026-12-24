@@ -146,18 +146,25 @@ export const revealSourcePositionInViews = (
   });
 };
 
-/** True for a short while after the user pressed a key or pointer in `node`. */
+/**
+ * True for a short while after the user pressed a key or pointer in `widget`,
+ * and not anywhere else since: typing in the source editor right after an edit
+ * here must not let this view move the source's caret.
+ */
 const trackUserIntent = (widget: Widget, holdMs = 1000): (() => boolean) => {
   let last = -Infinity;
-  const mark = (): void => {
-    last = performance.now();
+  const mark = (event: Event): void => {
+    last =
+      event.target instanceof Node && widget.node.contains(event.target)
+        ? performance.now()
+        : -Infinity;
   };
 
-  widget.node.addEventListener("pointerdown", mark, true);
-  widget.node.addEventListener("keydown", mark, true);
+  document.addEventListener("pointerdown", mark, true);
+  document.addEventListener("keydown", mark, true);
   widget.disposed.connect(() => {
-    widget.node.removeEventListener("pointerdown", mark, true);
-    widget.node.removeEventListener("keydown", mark, true);
+    document.removeEventListener("pointerdown", mark, true);
+    document.removeEventListener("keydown", mark, true);
   });
 
   return () => performance.now() - last < holdMs;
