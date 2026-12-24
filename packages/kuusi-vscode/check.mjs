@@ -245,7 +245,7 @@ const groups = {
 
   // Every heading is a node, with or without blank lines, read or typed.
   async headings() {
-    const original = "# abc\n## Chapter\n### ddd\n";
+    const original = "abc\n===\n## Chapter\n<div>\n# not one\n</div>\n\n### ddd\n";
     const v = await launch({}, { "h.md": original });
     const disk = () => readFileSync(join(v.work, "h.md"), "utf8");
     try {
@@ -264,7 +264,7 @@ const groups = {
       await v.page.keyboard.press("Escape");
       check("headings typed in a node become nodes when it is left", await until(async () => (await nodes()) === 5), `${await nodes()}`);
       await v.page.keyboard.press(`${mod}+s`);
-      check("and all of them are saved", await until(() => ["# abc", "## Chapter", "### ddd", "## Four", "### Five"].every((h) => disk().split("\n").includes(h))), JSON.stringify(disk()));
+      check("and all of them are saved", await until(() => ["abc", "===", "## Chapter", "# not one", "### ddd", "## Four", "### Five"].every((h) => disk().split("\n").includes(h))), JSON.stringify(disk()));
     } finally { await v.close(); }
   },
 
