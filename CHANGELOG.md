@@ -6,18 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-24
+
 ### Fixed
 
-- **Mind Map, Cells**: typing no longer loses letters in a Markdown file. In a Mind Map node, a short pause ended editing and dropped what came next; in the source editor with the view open beside it, letters could vanish and line breaks appear, because the view wrote its older copy back.
+- **Mind Map, Cells**: typing no longer loses letters in a Markdown file. In a Mind Map node, a short pause ended editing and dropped what came next; in the source editor with the view open beside it, letters could vanish and line breaks appear, because the view wrote its older copy back. Going back to the source editor after editing a node no longer moves the focus into the map after the first letter.
 - **View switcher**: a click on a view is no longer sometimes ignored. Any command change rebuilt the buttons, and a rebuild between pressing and releasing the mouse lost the click.
+- **View switcher**: changing views no longer flickers, most visibly when switching to **Slides**. The new view was split off the editor before the old one closed, so for a moment there were three panes and it laid itself out a sliver wide. It now takes the old view's place.
+- **Book**: the page turn now turns a page. A single leaf swings around the spine with the page you are leaving on its front and the arriving one on its back, and it follows a drag. Before, a blank sheet covered the whole spread, and after the first opening it was drawn out of sight.
+- **Book**: every page now has the same margins. The side facing the spine had none (text on the right page touched the paper's edge), and from the second opening on, each page started a little higher and showed a slice of the previous one at its top.
+
+### Changed
+
+- **Book** comes after **Cards** in the view switcher by default. It stays off by default (Settings → Enabled views). An order you set yourself is kept.
 
 ## [0.3.2] - 2026-12-24
 
 ### Fixed
 
-- **View switcher**: changing views no longer flickers, most visibly when switching to **Slides**. The new view was split off the editor before the old one closed, so for a moment there were three panes and it laid itself out a sliver wide. It now takes the old view's place.
-- **Book**: the page turn now turns a page. A single leaf swings around the spine with the page you are leaving on its front and the arriving one on its back, and it follows a drag. Before, a blank sheet covered the whole spread, and after the first opening it was drawn out of sight.
-- **Book**: every page now has the same margins. The side facing the spine had none (text on the right page touched the paper's edge), and from the second opening on, each page started a little higher and showed a slice of the previous one at its top.
 - **JupyterLab 4.7**: `jupyter labextension list` no longer marks Kuusi as incompatible. The accepted `@jupyterlab/toc` range stopped at JupyterLab 4.6.
 - **Kuusi AI**: the session drawer and the queue keep their scrollbar visible when there is more below (macOS hid it until you scrolled).
 - **Toolbar menus**: a tall menu (such as **+ Insert**) in a short window no longer slides up over the toolbar; it stays below (or above) its button and scrolls.
