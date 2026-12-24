@@ -19,10 +19,9 @@ export const createMarkdownMindMapNotebookContext = (
     get: () => notebookModel,
   });
 
-  facade.save = async (): Promise<void> => {
-    syncNotebookModelToTextContext(notebookModel, textContext);
-    await textContext.save();
-  };
+  // The widget writes the map into the text when a save starts, unless the
+  // text is newer than the map (see `pushNotebookToText`).
+  facade.save = (): Promise<void> => textContext.save();
 
   facade.saveAs = async (): Promise<boolean> => {
     syncNotebookModelToTextContext(notebookModel, textContext);

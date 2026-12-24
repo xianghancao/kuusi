@@ -46,6 +46,12 @@ npx playwright install chromium
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/kuusi-e2e-files.XXXXXX")"
 mkdir -p "$WORK_DIR/files"
 cp "$ROOT_DIR/examples/example.ipynb" "$WORK_DIR/files/"
+for name in map-editor map-node cells-editor cells-cell; do
+  printf '# Test\n\n## Alpha\n\nbody\n' >"$WORK_DIR/files/$name.md"
+done
+mkdir -p "$WORK_DIR/settings/jupyterlab-kuusi"
+echo '{"enabledViews": ["article", "mindmap", "slides", "card", "cells"]}' \
+  >"$WORK_DIR/settings/jupyterlab-kuusi/default-openers.jupyterlab-settings"
 export JUPYTERLAB_SETTINGS_DIR="$WORK_DIR/settings"
 export JUPYTERLAB_WORKSPACES_DIR="$WORK_DIR/workspaces"
 
@@ -98,3 +104,6 @@ export KUUSI_E2E_TOKEN="$TOKEN"
 
 echo "==> Running JupyterLab smoke E2E"
 node "$ROOT_DIR/e2e/jupyterlab-smoke.mjs"
+
+echo "==> Typing in Markdown files with a view open"
+node "$ROOT_DIR/e2e/markdown-typing.mjs"

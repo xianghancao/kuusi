@@ -73,8 +73,22 @@ const registerView = (view: PositionView): void => {
   }, 400);
 };
 
+/**
+ * Text is being typed in the view itself. Its edits move the source's caret,
+ * and following that would close the editor under the user's hands.
+ */
+const isTypingIn = (view: PositionView): boolean => {
+  const focused = document.activeElement;
+
+  return (
+    focused instanceof HTMLElement &&
+    view.widget.node.contains(focused) &&
+    focused.closest("input, textarea, [contenteditable='true']") !== null
+  );
+};
+
 const revealCurrentSource = (view: PositionView): void => {
-  if (!isShown(view.widget)) {
+  if (!isShown(view.widget) || isTypingIn(view)) {
     return;
   }
 
@@ -122,6 +136,7 @@ export const revealSourcePositionInViews = (
       view.path() !== path ||
       !isShown(view.widget) ||
       (origin?.view === view && now < origin.until) ||
+      isTypingIn(view) ||
       view.browsing?.()
     ) {
       return;

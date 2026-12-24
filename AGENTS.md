@@ -28,6 +28,8 @@ trusting a claim that depends on the current state.
 - `npm run test:e2e` = Playwright smoke test: opens the example notebook and switches through
   Article, Mind Map, Slides and Cards. It uses its own settings and a copy of the notebook,
   and fails if JupyterLab reports the extension as incompatible.
+  Then `e2e/markdown-typing.mjs` types into Markdown files with pauses, with a view open:
+  keep the pauses, fast typing hides sync bugs.
 - CI (`ci.yml`) runs all of these.
 - The install scripts use the `jupyter` on your PATH. To pin another one, use
   `scripts/kuusi-env.local.sh` (git-ignored), never `kuusi-env.sh`: a path committed there

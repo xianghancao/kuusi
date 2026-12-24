@@ -7,6 +7,8 @@ import {
   type NotebookCell,
 } from "kuusi-kernel";
 
+import { updateSharedText } from "./textSplice";
+
 const joinSource = (source: string | string[]): string =>
   Array.isArray(source) ? source.join("") : source;
 
@@ -19,7 +21,7 @@ export const readTextModelSource = (model: TextModel): string =>
   model.sharedModel.getSource();
 
 export const writeTextModelSource = (model: TextModel, markdown: string): void => {
-  model.sharedModel.setSource(markdown);
+  updateSharedText(model.sharedModel, markdown);
 };
 
 type MindMapCellSnapshot = {
@@ -160,18 +162,20 @@ export const notebookModelMatchesMarkdown = (
   notebookModelToMarkdown(notebookModel) ===
   normalizeMarkdownForMindMap(markdown);
 
+/** Returns whether it wrote anything. */
 export const syncNotebookModelToTextContext = (
   notebookModel: INotebookModel,
   textContext: DocumentRegistry.IContext<TextModel>,
-): void => {
+): boolean => {
   const current = readTextModelSource(textContext.model);
 
   // Untouched map: leave the source file's formatting alone.
   if (notebookModelMatchesMarkdown(notebookModel, current)) {
-    return;
+    return false;
   }
 
   writeTextModelSource(textContext.model, notebookModelToMarkdown(notebookModel));
+  return true;
 };
 
 export const syncTextContextToNotebookModel = (

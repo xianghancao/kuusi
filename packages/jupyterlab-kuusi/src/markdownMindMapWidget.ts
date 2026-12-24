@@ -18,6 +18,7 @@ import { createMarkdownMindMapNotebookContext } from "./markdownMindMapContext";
 import {
   createMarkdownMindMapNotebookModel,
   notebookModelMatchesMarkdown,
+  notebookModelToMarkdown,
   readTextModelSource,
   syncNotebookModelToTextContext,
   syncTextContextToNotebookModel,
@@ -91,6 +92,11 @@ export class MarkdownMindMapDocumentWidget extends DocumentWidget<
     let syncingFromText = false;
     let syncTimer: number | null = null;
     let textPullTimer: number | null = null;
+    /**
+     * The text the map was last in step with. Compared with the text now, not
+     * with the cells: those may already hold keystrokes typed since.
+     */
+    let lastSynced: string | null = null;
 
     const pushNotebookToText = (): void => {
       // A stale map predates edits made in the source editor; writing it back
@@ -99,15 +105,28 @@ export class MarkdownMindMapDocumentWidget extends DocumentWidget<
         syncingFromText ||
         this._textPullStale ||
         this.isDisposed ||
-        !notebookModel
+        !notebookModel ||
+        // Same for text that arrived a moment ago and is still to be read.
+        textPullTimer !== null
       ) {
         return;
       }
 
-      syncNotebookModelToTextContext(notebookModel, this.context);
+      const before = lastSynced;
+      // Set first: the write below reports back to onSharedModelChanged.
+      lastSynced = notebookModelToMarkdown(notebookModel);
+      if (!syncNotebookModelToTextContext(notebookModel, this.context)) {
+        lastSynced = before;
+      }
     };
 
     const schedulePush = (): void => {
+      // Loading text into the map is not an edit. Writing it back would undo
+      // what was typed in the source editor in the meantime.
+      if (syncingFromText) {
+        return;
+      }
+
       if (syncTimer !== null) {
         window.clearTimeout(syncTimer);
       }
@@ -127,6 +146,7 @@ export class MarkdownMindMapDocumentWidget extends DocumentWidget<
       }
 
       syncingFromText = true;
+      lastSynced = readTextModelSource(this.context.model);
 
       try {
         syncTextContextToNotebookModel(this.context, notebookModel);
@@ -141,14 +161,16 @@ export class MarkdownMindMapDocumentWidget extends DocumentWidget<
         return;
       }
 
+      const source = readTextModelSource(this.context.model);
+
       // Echo of our own push (or a no-op change): reloading would only reset
-      // selection and flicker the map.
-      if (
-        notebookModelMatchesMarkdown(
-          notebookModel,
-          readTextModelSource(this.context.model),
-        )
-      ) {
+      // selection and flicker the map, and drop what was typed since.
+      if (source === lastSynced) {
+        return;
+      }
+      lastSynced = source;
+
+      if (notebookModelMatchesMarkdown(notebookModel, source)) {
         return;
       }
 
@@ -182,6 +204,10 @@ export class MarkdownMindMapDocumentWidget extends DocumentWidget<
 
     const onSharedModelChanged = (): void => {
       if (this.isDisposed || !notebookModel) {
+        return;
+      }
+
+      if (readTextModelSource(this.context.model) === lastSynced) {
         return;
       }
 

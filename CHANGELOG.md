@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Mind Map, Cells**: typing no longer loses letters in a Markdown file. In a Mind Map node, a short pause ended editing and dropped what came next; in the source editor with the view open beside it, letters could vanish and line breaks appear, because the view wrote its older copy back.
 - **View switcher**: a click on a view is no longer sometimes ignored. Any command change rebuilt the buttons, and a rebuild between pressing and releasing the mouse lost the click.
 
 ## [0.3.2] - 2026-12-24

@@ -30,6 +30,7 @@ import {
   type DocumentContextResolver,
   wrapDocumentUrlResolver,
 } from "./markdownResourceUrls";
+import { updateSharedText } from "./textSplice";
 
 type TextModel = DocumentRegistry.ICodeModel;
 
@@ -184,6 +185,11 @@ export class CellsPanel extends Panel {
   }
 
   private _schedulePush(): void {
+    // Loading text into the cells is not an edit. Writing it back would undo
+    // what was typed in the source editor in the meantime.
+    if (this._syncingFromText) {
+      return;
+    }
     if (this._pushTimer !== null) {
       window.clearTimeout(this._pushTimer);
     }
@@ -196,14 +202,19 @@ export class CellsPanel extends Panel {
   private _pushToText(): void {
     // A view that missed edits made in the source editor would overwrite
     // them with its older state.
-    if (this._syncingFromText || this._textPullStale || this.isDisposed) {
+    if (
+      this._syncingFromText ||
+      this._textPullStale ||
+      this._pullTimer !== null ||
+      this.isDisposed
+    ) {
       return;
     }
 
     const markdown = cellsNotebookToMarkdown(this._model);
     if (markdown !== this._context.model.sharedModel.getSource()) {
       this._lastSynced = markdown;
-      this._context.model.sharedModel.setSource(markdown);
+      updateSharedText(this._context.model.sharedModel, markdown);
     }
   }
 
