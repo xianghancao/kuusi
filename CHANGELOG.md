@@ -13,9 +13,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **View switcher**: views switch when the button is pressed, like tabs. A click made while the toolbar was still arranging itself, such as right after opening a view, could be lost.
 - **Kuusi Settings**: readable in a narrow window; its pages are then a row on top instead of a column that squeezed the text.
 - **View toolbar**: the "…" menu of a narrow view no longer lists **Export** and **Sync** twice.
+- **Format toolbar**: the caret stays in place after Quote, List, a heading or an insert. It jumped to the start of the text, and what was typed next landed there.
 - **Mind Map, Cells**: every heading starts a node, as in Markdown itself. Headings without a blank line between them ended up in one node. Headings typed into a Mind Map node become nodes when you leave it.
 - **Mind Map**: editing a node near the edge no longer pushes the map and its buttons sideways, and a node changed in the source editor right after being edited in the map no longer disappears.
 - **Article, Book, Slides**: pages shrink to fit a narrow pane instead of being cut off at the sides. Fitting stopped at 40% zoom; it now goes down to 20%.
+
+### Changed
+
+- **Format toolbar**: four buttons instead of eight. **Math**, **Table**, **Image** and **Link** are now pages of **+ Insert**, which repeated them; nothing they offered is gone. **+ Insert** adds something new, **Aa**, the heading button and **List** change text that is there.
 
 ## [0.3.3] - 2026-12-24
 

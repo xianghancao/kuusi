@@ -11,7 +11,6 @@ import {
 import { getKuusiBundle } from "./kuusiI18n";
 import {
   SLASH_ITEMS,
-  type SlashGroup,
   type SlashItem,
 } from "./slashMenu/slashItems";
 import { getFormatState } from "./formatState";
@@ -1342,163 +1341,72 @@ const createMathTile = (
   return tile;
 };
 
-type MathSection = "wrap" | "templates" | "greek" | "symbols";
-
-let lastMathSection: MathSection = "wrap";
-
-const createMathDropdown = (
+/** Everything for LaTeX math, in one scrolling panel. */
+const fillMathPanel = (
+  panel: HTMLElement,
   getEditor: EditorGetter,
   root: HTMLElement,
-  registerControl: (button: HTMLButtonElement) => void,
-  _stateTargets: StateTarget[],
   onComplete: () => void,
-): HTMLElement => {
-  const wrapper = document.createElement("div");
-  wrapper.className = "jp-KuusiFormatDropdown";
+): void => {
+  const tileRow = (
+    tiles: Array<Parameters<typeof createMathTile>[1]>,
+  ): HTMLElement => {
+    const row = document.createElement("div");
+    row.className = "jp-KuusiFormatMath-tileRow";
+    tiles.forEach((tile) => {
+      row.appendChild(createMathTile(getEditor, tile, root, onComplete));
+    });
+    return row;
+  };
 
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "jp-KuusiNotebookMindMap-format-btn";
-  button.title = "Insert LaTeX math";
-  button.setAttribute("aria-label", "Insert LaTeX math");
-  button.setAttribute("aria-haspopup", "menu");
-  button.textContent = "Math";
-  registerControl(button);
+  appendDropdownSection(panel, "Wrap");
+  panel.appendChild(
+    tileRow(
+      MATH_WRAP_ITEMS.map((item) => ({
+        label: item.label,
+        preview: item.previewLabel ?? item.label,
+        title: item.title ?? item.label,
+        action: item.action,
+        wide: true,
+      })),
+    ),
+  );
 
-  const menu = document.createElement("div");
-  menu.className =
-    "jp-KuusiFormatDropdown-menu jp-KuusiSecondaryMenu-host jp-KuusiFormatMath-menu";
-  menu.setAttribute("role", "menu");
-  // mountSecondaryMenu's own tab buttons (Wrap/Templates/Greek/Symbols) are a
-  // shared component built for page capsule menus, where taking focus on
-  // click is correct keyboard-navigation behavior. Delegate the same
-  // editor-focus guard used on every other control here so switching tabs
-  // doesn't steal focus from the cell editor the way the individual
-  // chip/tile buttons already avoid.
-  menu.addEventListener("pointerdown", suppressToolbarFocus);
-  menu.addEventListener("mousedown", suppressToolbarFocus);
+  appendDropdownSection(panel, "Templates");
+  panel.appendChild(
+    tileRow(
+      MATH_TEMPLATES.map((template) => ({
+        label: template.label,
+        preview: template.preview ?? template.latex,
+        title: `${template.title} — ${template.latex}`,
+        action: (editor) =>
+          MarkdownFormat.insertLatex(
+            editor,
+            template.latex,
+            template.mode,
+            template.select,
+          ),
+      })),
+    ),
+  );
 
-  mountSecondaryMenu(menu, {
-    ariaLabel: "Insert LaTeX math",
-    sections: [
-      { id: "wrap", label: "Wrap" },
-      { id: "templates", label: "Templates" },
-      { id: "greek", label: "Greek" },
-      { id: "symbols", label: "Symbols" },
-    ],
-    getActive: () => lastMathSection,
-    setActive: (id) => {
-      lastMathSection = id;
-    },
-    panelClassName: "jp-KuusiFormatMath-panel",
-    fillSection: (id, panel) => {
-      if (id === "wrap") {
-        const row = document.createElement("div");
-        row.className = "jp-KuusiFormatMath-tileRow";
-        MATH_WRAP_ITEMS.forEach((item) => {
-          row.appendChild(
-            createMathTile(
-              getEditor,
-              {
-                label: item.label,
-                preview: item.previewLabel ?? item.label,
-                title: item.title ?? item.label,
-                action: item.action,
-                wide: true,
-              },
-              root,
-              onComplete,
-            ),
-          );
-        });
-        panel.appendChild(row);
-        return;
-      }
-
-      if (id === "templates") {
-        const row = document.createElement("div");
-        row.className = "jp-KuusiFormatMath-tileRow";
-        MATH_TEMPLATES.forEach((template) => {
-          row.appendChild(
-            createMathTile(
-              getEditor,
-              {
-                label: template.label,
-                preview: template.preview ?? template.latex,
-                title: `${template.title} — ${template.latex}`,
-                action: (editor) =>
-                  MarkdownFormat.insertLatex(
-                    editor,
-                    template.latex,
-                    template.mode,
-                    template.select,
-                  ),
-              },
-              root,
-              onComplete,
-            ),
-          );
-        });
-        panel.appendChild(row);
-        return;
-      }
-
-      if (id === "greek") {
-        panel.appendChild(
-          createMathChipGrid(getEditor, MATH_GREEK, root, onComplete, true),
-        );
-        return;
-      }
-
-      panel.appendChild(
-        createMathChipGrid(getEditor, MATH_SYMBOLS, root, onComplete, true),
-      );
-    },
-  });
-
-  button.addEventListener("click", (event) => {
-    event.stopPropagation();
-
-    if (button.disabled) {
-      return;
-    }
-
-    const isOpen = menu.classList.contains("is-open");
-    closeAllMenus(root);
-
-    if (!isOpen) {
-      openKuusiDropdownMenu(menu, root);
-      onComplete();
-    }
-  });
-
-  wrapper.append(button, menu);
-  return wrapper;
+  appendDropdownSection(panel, "Greek");
+  panel.appendChild(
+    createMathChipGrid(getEditor, MATH_GREEK, root, onComplete, true),
+  );
+  appendDropdownSection(panel, "Symbols");
+  panel.appendChild(
+    createMathChipGrid(getEditor, MATH_SYMBOLS, root, onComplete, true),
+  );
 };
 
-const createTableDropdown = (
+/** The grid that inserts a table of the size under the pointer. */
+const fillTablePanel = (
+  panel: HTMLElement,
   getEditor: EditorGetter,
   root: HTMLElement,
-  registerControl: (button: HTMLButtonElement) => void,
-): HTMLElement => {
-  const wrapper = document.createElement("div");
-  wrapper.className = "jp-KuusiFormatDropdown";
-
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "jp-KuusiNotebookMindMap-format-btn";
-  button.title = "Insert table";
-  button.setAttribute("aria-label", "Insert table");
-  button.setAttribute("aria-haspopup", "menu");
-  button.textContent = "Table";
-  registerControl(button);
-
-  const menu = document.createElement("div");
-  menu.className =
-    "jp-KuusiFormatDropdown-menu jp-KuusiFormatDropdown-menu-table";
-  menu.setAttribute("role", "menu");
-  menu.setAttribute("aria-label", "Table size");
-
+  onComplete: () => void,
+): void => {
   const label = document.createElement("div");
   label.className = "jp-KuusiFormatTablePicker-label";
   label.textContent = "Insert table";
@@ -1544,7 +1452,14 @@ const createTableDropdown = (
       cell.addEventListener("mousedown", suppressToolbarFocus);
       cell.addEventListener("click", (event) => {
         event.stopPropagation();
-        runOnEditor(getEditor, (editor) => MarkdownFormat.table(editor, row, col));
+        runOnEditor(
+          getEditor,
+          (editor) => MarkdownFormat.table(editor, row, col),
+          () => {
+            closeAllMenus(root);
+            onComplete();
+          },
+        );
       });
 
       grid.appendChild(cell);
@@ -1553,29 +1468,7 @@ const createTableDropdown = (
 
   grid.addEventListener("mouseleave", resetHighlight);
 
-  menu.appendChild(label);
-  menu.appendChild(grid);
-
-  button.addEventListener("click", (event) => {
-    event.stopPropagation();
-
-    if (button.disabled) {
-      return;
-    }
-
-    const isOpen = menu.classList.contains("is-open");
-    closeAllMenus(root);
-
-    if (!isOpen) {
-      openKuusiDropdownMenu(menu, root);
-      resetHighlight();
-    }
-  });
-
-  wrapper.appendChild(button);
-  wrapper.appendChild(menu);
-
-  return wrapper;
+  panel.append(label, grid);
 };
 
 const headingItem = (
@@ -1604,26 +1497,9 @@ const bodyItem = (
 });
 
 
-/** What an Insert-menu entry does to the editor, by slash-item id. */
-const insertAction = (
-  id: string,
-  getActiveMarkdownCell: () => IMarkdownCellModel | null,
-): ((editor: CodeEditor.IEditor) => void) => {
-  const heading = /^h([1-6])$/.exec(id);
-  if (heading) {
-    const level = Number(heading[1]);
-    return (editor) =>
-      applyHeadingInEditor(editor, getActiveMarkdownCell(), level);
-  }
+/** What a common Insert entry does to the editor, by slash-item id. */
+const insertAction = (id: string): ((editor: CodeEditor.IEditor) => void) => {
   switch (id) {
-    case "body":
-      return (editor) => applyBodyInEditor(editor, getActiveMarkdownCell());
-    case "bullet":
-      return MarkdownFormat.bulletedList;
-    case "numbered":
-      return MarkdownFormat.numberedList;
-    case "todo":
-      return MarkdownFormat.checkList;
     case "quote":
       return MarkdownFormat.blockQuote;
     case "table":
@@ -1643,41 +1519,62 @@ const insertAction = (
   }
 };
 
-/** The quick-access grid at the top of the Insert menu (5 per row). */
-const INSERT_RECOMMENDED: readonly { id: string; glyph: string; label: string }[] =
-  [
-    { id: "body", glyph: "T", label: "Body" },
-    { id: "h1", glyph: "H1", label: "Heading 1" },
-    { id: "h2", glyph: "H2", label: "Heading 2" },
-    { id: "h3", glyph: "H3", label: "Heading 3" },
-    { id: "h4", glyph: "H4", label: "Heading 4" },
-    { id: "bullet", glyph: "•", label: "Bulleted list" },
-    { id: "numbered", glyph: "1.", label: "Numbered list" },
-    { id: "todo", glyph: "☐", label: "To-do list" },
-    { id: "quote", glyph: "”", label: "Quote" },
-    { id: "code", glyph: "</>", label: "Code block" },
-    { id: "link", glyph: "↗", label: "Link" },
-    { id: "image", glyph: "▣", label: "Image" },
-    { id: "table", glyph: "▦", label: "Table" },
-    { id: "math-inline", glyph: "$", label: "Inline math" },
-    { id: "math-display", glyph: "∑", label: "Display math" },
-  ];
+/** Markdown and HTML ways to write an image or a link. */
+const IMAGE_ITEMS = (): MenuItem[] => [
+  {
+    label: "Markdown",
+    previewLabel: "![image](https://)",
+    title: "Insert image using Markdown syntax",
+    previewClass: "jp-KuusiFormatDropdown-preview-syntax",
+    action: MarkdownFormat.imageMarkdown,
+  },
+  {
+    label: "HTML",
+    previewLabel: buildHtmlImageSnippet("image"),
+    title: "Insert image using HTML syntax",
+    previewClass: "jp-KuusiFormatDropdown-preview-syntax",
+    action: MarkdownFormat.imageHtml,
+  },
+];
 
-const INSERT_GROUP_TITLES: Record<SlashGroup, string> = {
-  basic: "Basic",
-  layout: "Layout",
-  mathCode: "Math and code",
-  media: "Media",
-};
+const LINK_ITEMS = (): MenuItem[] => [
+  {
+    label: "Markdown",
+    previewLabel: "[link](https://)",
+    title: "Insert link using Markdown syntax",
+    previewClass: "jp-KuusiFormatDropdown-preview-syntax",
+    action: MarkdownFormat.linkMarkdown,
+  },
+  {
+    label: "HTML",
+    previewLabel: buildHtmlLinkSnippet("link"),
+    title: "Insert link using HTML syntax",
+    previewClass: "jp-KuusiFormatDropdown-preview-syntax",
+    action: MarkdownFormat.linkHtml,
+  },
+];
+
+/** One click each. Headings and lists have buttons of their own beside Insert. */
+const INSERT_COMMON = [
+  "table",
+  "math-inline",
+  "math-display",
+  "image",
+  "link",
+  "quote",
+  "code",
+] as const;
+
+type InsertSection = "common" | "table" | "math" | "image" | "link";
+
+let lastInsertSection: InsertSection = "common";
 
 /**
- * The toolbar's "Insert" menu: a Recommended grid of the most-used blocks, then every
- * insertable block grouped Basic / Layout / Math and code / Media — the same list the
- * "/" menu shows.
+ * The toolbar's "Insert" menu: what adds something new to the text. The other
+ * buttons (Aa, heading, List) change text that is there.
  */
 const createInsertDropdown = (
   getEditor: EditorGetter,
-  getActiveMarkdownCell: () => IMarkdownCellModel | null,
   root: HTMLElement,
   registerControl: (button: HTMLButtonElement) => void,
   onComplete: () => void,
@@ -1697,49 +1594,33 @@ const createInsertDropdown = (
 
   const menu = document.createElement("div");
   menu.className =
-    "jp-KuusiFormatDropdown-menu jp-KuusiFormatDropdown-menu-wide jp-KuusiFormatInsert-menu";
+    "jp-KuusiFormatDropdown-menu jp-KuusiSecondaryMenu-host jp-KuusiFormatInsert-menu";
   menu.setAttribute("role", "menu");
   menu.setAttribute("aria-label", "Insert");
+  // The tabs take the focus when pressed, which is right in the page menus but
+  // would end editing here.
+  menu.addEventListener("pointerdown", suppressToolbarFocus);
+  menu.addEventListener("mousedown", suppressToolbarFocus);
 
   const run = (id: string): void => {
-    runOnEditor(getEditor, insertAction(id, getActiveMarkdownCell), () => {
+    runOnEditor(getEditor, insertAction(id), () => {
       closeAllMenus(root);
       onComplete();
     });
   };
-
-  appendDropdownSection(menu, t.__("Recommended"));
-  const grid = document.createElement("div");
-  grid.className = "jp-KuusiFormatInsert-grid";
-  INSERT_RECOMMENDED.forEach((entry) => {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "jp-KuusiFormatChip";
-    chip.setAttribute("role", "menuitem");
-    chip.title = t.__(entry.label);
-    chip.setAttribute("aria-label", t.__(entry.label));
-    chip.textContent = entry.glyph;
-    chip.addEventListener("pointerdown", suppressToolbarFocus);
-    chip.addEventListener("mousedown", suppressToolbarFocus);
-    chip.addEventListener("click", (event) => {
-      event.stopPropagation();
-      run(entry.id);
-    });
-    grid.appendChild(chip);
-  });
-  menu.appendChild(grid);
 
   const rowFor = (item: SlashItem): HTMLButtonElement => {
     const row = document.createElement("button");
     row.type = "button";
     row.className = "jp-KuusiFormatDropdown-item jp-KuusiFormatInsert-item";
     row.setAttribute("role", "menuitem");
-    row.title = t.__(item.label);
+    const text = item.id === "link" ? t.__("Links") : t.__(item.label);
+    row.title = text;
     const glyph = document.createElement("span");
     glyph.className = "jp-KuusiFormatInsert-glyph";
     glyph.textContent = item.glyph;
     const label = document.createElement("span");
-    label.textContent = t.__(item.label);
+    label.textContent = text;
     row.append(glyph, label);
     row.addEventListener("pointerdown", suppressToolbarFocus);
     row.addEventListener("mousedown", suppressToolbarFocus);
@@ -1750,11 +1631,43 @@ const createInsertDropdown = (
     return row;
   };
 
-  (["basic", "layout", "mathCode", "media"] as SlashGroup[]).forEach((group) => {
-    appendDropdownSection(menu, t.__(INSERT_GROUP_TITLES[group]));
-    SLASH_ITEMS.filter((item) => item.group === group).forEach((item) => {
-      menu.appendChild(rowFor(item));
-    });
+  mountSecondaryMenu<InsertSection>(menu, {
+    ariaLabel: "Insert",
+    sections: [
+      { id: "common", label: t.__("Common") },
+      { id: "table", label: t.__("Table") },
+      { id: "math", label: t.__("Math") },
+      { id: "image", label: t.__("Image") },
+      { id: "link", label: t.__("Links") },
+    ],
+    getActive: () => lastInsertSection,
+    setActive: (id) => {
+      lastInsertSection = id;
+    },
+    panelClassName: "jp-KuusiFormatInsert-panel",
+    fillSection: (id, panel) => {
+      if (id === "table") {
+        fillTablePanel(panel, getEditor, root, onComplete);
+      } else if (id === "math") {
+        fillMathPanel(panel, getEditor, root, onComplete);
+      } else if (id === "image" || id === "link") {
+        (id === "image" ? IMAGE_ITEMS() : LINK_ITEMS()).forEach((item) => {
+          panel.appendChild(
+            createMenuItemButton(getEditor, item, root, [], () => {
+              closeAllMenus(root);
+              onComplete();
+            }),
+          );
+        });
+      } else {
+        INSERT_COMMON.forEach((common) => {
+          const item = SLASH_ITEMS.find((entry) => entry.id === common);
+          if (item) {
+            panel.appendChild(rowFor(item));
+          }
+        });
+      }
+    },
   });
 
   button.addEventListener("click", (event) => {
@@ -1850,7 +1763,6 @@ export const createFormatToolbar = ({
   toolbar.appendChild(
     createInsertDropdown(
       getEditor,
-      getActiveMarkdownCell,
       toolbar,
       registerControl,
       onFormatAction,
@@ -1915,74 +1827,6 @@ export const createFormatToolbar = ({
       registerControl,
       stateTargets,
       onFormatAction,
-    ).wrapper,
-  );
-
-  toolbar.appendChild(
-    createMathDropdown(
-      getEditor,
-      toolbar,
-      registerControl,
-      stateTargets,
-      onFormatAction,
-    ),
-  );
-
-  toolbar.appendChild(createTableDropdown(getEditor, toolbar, registerControl));
-  toolbar.appendChild(
-    createDropdown(
-      getEditor,
-      "Image",
-      "Insert image",
-      [
-        {
-          label: "Markdown",
-          previewLabel: "![image](https://)",
-          title: "Insert image using Markdown syntax",
-          previewClass: "jp-KuusiFormatDropdown-preview-syntax",
-          action: MarkdownFormat.imageMarkdown,
-        },
-        {
-          label: "HTML",
-          previewLabel: buildHtmlImageSnippet("image"),
-          title: "Insert image using HTML syntax",
-          previewClass: "jp-KuusiFormatDropdown-preview-syntax",
-          action: MarkdownFormat.imageHtml,
-        },
-      ],
-      toolbar,
-      registerControl,
-      stateTargets,
-      onFormatAction,
-      "jp-KuusiFormatDropdown-menu-wide",
-    ).wrapper,
-  );
-  toolbar.appendChild(
-    createDropdown(
-      getEditor,
-      "Link",
-      "Insert link",
-      [
-        {
-          label: "Markdown",
-          previewLabel: "[link](https://)",
-          title: "Insert link using Markdown syntax",
-          previewClass: "jp-KuusiFormatDropdown-preview-syntax",
-          action: MarkdownFormat.linkMarkdown,
-        },
-        {
-          label: "HTML",
-          previewLabel: buildHtmlLinkSnippet("link"),
-          title: "Insert link using HTML syntax",
-          previewClass: "jp-KuusiFormatDropdown-preview-syntax",
-          action: MarkdownFormat.linkHtml,
-        },
-      ],
-      toolbar,
-      registerControl,
-      stateTargets,
-      onFormatAction,
-      "jp-KuusiFormatDropdown-menu-wide",
     ).wrapper,
   );
 

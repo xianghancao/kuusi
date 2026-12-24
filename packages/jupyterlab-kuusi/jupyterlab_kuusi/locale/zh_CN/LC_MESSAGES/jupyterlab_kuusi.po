@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-12-21\n"
-"PO-Revision-Date: 2026-12-21\n"
+"POT-Creation-Date: 2026-12-24\n"
+"PO-Revision-Date: 2026-12-24\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -88,8 +88,20 @@ msgstr "AI Agent (.agent)"
 msgid "Open with Kuusi AI Agent"
 msgstr "用 Kuusi AI Agent 打开"
 
-msgid "Recommended"
-msgstr "推荐"
+msgid "Links"
+msgstr "链接"
+
+msgid "Common"
+msgstr "常用"
+
+msgid "Table"
+msgstr "表格"
+
+msgid "Math"
+msgstr "公式"
+
+msgid "Image"
+msgstr "图片"
 
 msgid "Insert a cell below"
 msgstr "在下方插入单元格"
@@ -1099,9 +1111,6 @@ msgstr "偶数页左右对齐互换，适合装订成册"
 msgid "Figure"
 msgstr "图"
 
-msgid "Links"
-msgstr "链接"
-
 msgid "Rule line"
 msgstr "分隔线"
 
@@ -1369,9 +1378,6 @@ msgstr "窄无衬线栏，留白充足"
 msgid "Code"
 msgstr "代码"
 
-msgid "Image"
-msgstr "图片"
-
 msgid "Elements"
 msgstr "元素"
 
@@ -1527,9 +1533,6 @@ msgstr "对比"
 
 msgid "Strong background for code blocks"
 msgstr "代码块使用更强对比底色"
-
-msgid "Table"
-msgstr "表格"
 
 msgid "Style"
 msgstr "样式"
@@ -3078,6 +3081,9 @@ msgstr "Kuusi"
 
 msgid "Open this notebook beside Kuusi (left: notebook, right: mind map)"
 msgstr "在 Kuusi 旁打开此笔记本（左：笔记本，右：思维导图）"
+
+msgid "Recommended"
+msgstr "推荐"
 
 msgid "Empty document"
 msgstr "空文档"
