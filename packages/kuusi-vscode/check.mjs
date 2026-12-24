@@ -170,7 +170,7 @@ const groups = {
 
   // What the panel cannot do itself: files are saved and pages printed by VS Code.
   async export() {
-    const v = await launch({ "workbench.secondarySideBar.defaultVisibility": "hidden" }, { "e.md": "# Export 导出\n\n![logo](assets/kuusi-logo.svg)\n\ntext $x^2 + \\frac{1}{2}$\n\n## Second\n\nmore\n" });
+    const v = await launch({ "workbench.secondarySideBar.defaultVisibility": "hidden" }, { "e.md": "# Export 导出\n\n![logo](assets/kuusi-logo.svg)\n\ntext $x^2 + \\frac{1}{2}$\n\n```python\ndef f(x):\n    return x + 1  # note\n```\n\n## Second\n\nmore\n" });
     const chromium = (await import("playwright")).chromium;
     try {
       // Answer the Save dialog and catch the browser, instead of showing them.
@@ -210,6 +210,16 @@ const groups = {
         const images = await page.evaluate(() => [...document.images].map((i) => i.naturalWidth > 0));
         const outside = html.match(/vscode-cdn\.net|vscode-webview/g)?.length ?? 0;
         check(`${view} page prints itself, with its picture`, asked && images.length > 0 && images.every(Boolean) && !failures.length && !outside, JSON.stringify({ asked, images, failures, outside }));
+        if (view === "Article") {
+          // VS Code is dark here; paper is not.
+          const contrast = await page.evaluate(() => {
+            const light = (color) => { const c = document.createElement("canvas").getContext("2d"); c.fillStyle = color; c.fillRect(0, 0, 1, 1); const [r, g, b] = c.getImageData(0, 0, 1, 1).data; return (0.3 * r + 0.6 * g + 0.1 * b) / 255; };
+            const style = (e) => getComputedStyle(e);
+            const code = [...document.querySelectorAll("pre, pre *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
+            return { page: light(style(document.querySelector(".jp-KuusiArticle-pageSheet")).backgroundColor), text: light(style(document.querySelector(".jp-RenderedMarkdown p")).color), code: Math.max(...code.map((e) => light(style(e).color))) };
+          });
+          check("a dark theme prints dark text on white", contrast.page > 0.95 && contrast.text < 0.4 && contrast.code < 0.65, JSON.stringify(contrast));
+        }
         const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, path: shots ? `${shots}/${view}.pdf` : undefined });
         if (shots) await page.screenshot({ path: `${shots}/print-${view}.png` });
         check(`${view} PDF has content`, pdf.length > 5000, `${Math.round(pdf.length / 1024)} KB`);
@@ -243,6 +253,9 @@ const groups = {
         const box = (selector) => f.locator(`${selector}:visible`).first().boundingBox();
         const [p, r] = [await box(paper), await box(room)];
         if (shots) await v.page.screenshot({ path: `${shots}/narrow-${view}.png` });
+        if (view === "Slides") {
+          check("the Next button is not covered", await f.evaluate(() => { const b = [...document.querySelectorAll(".jp-KuusiMarkdownSlides-navBtn")].filter((e) => e.getClientRects().length)[1]; const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
+        }
         check(`${view} fits a narrow panel`, p.x >= r.x - 1 && p.x + p.width <= r.x + r.width + 1, `${Math.round(p.width)} px in ${Math.round(r.width)} px`);
       }
     } finally { await v.close(); }
