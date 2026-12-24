@@ -21,7 +21,9 @@ export const launch = async (settings = {}, files = {}) => {
     "security.workspace.trust.enabled": false, "workbench.startupEditor": "none",
     "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoUpdate": false,
     "chat.disableAIFeatures": true, "files.autoSave": "off", "files.hotExit": "off",
-    "window.dialogStyle": "custom", ...settings,
+    "window.dialogStyle": "custom",
+    // Leaves room for two editors in the small window of a CI machine.
+    "workbench.secondarySideBar.defaultVisibility": "hidden", ...settings,
   }));
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
@@ -32,6 +34,8 @@ export const launch = async (settings = {}, files = {}) => {
   });
   const page = await app.firstWindow();
   await page.waitForSelector(".monaco-workbench", { timeout: 30000 });
+  // The size of a CI machine's screen, so that a check means the same anywhere.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1024, 720));
   const run = async (command) => {
     await page.keyboard.press("F1");
     const box = page.locator(".quick-input-widget input").first();

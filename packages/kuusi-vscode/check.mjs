@@ -49,7 +49,7 @@ const groups = {
       await v.page.waitForTimeout(1500);
       check("opening changes nothing", !(await isDirty(v, "crlf.md")) && disk() === original);
 
-      await f.locator(NODE).first().click({ position: { x: 20, y: 10 } });
+      await f.locator(NODE).first().click();
       await v.page.keyboard.press(`${mod}+s`);
       await v.page.waitForTimeout(1200);
       check("Save without an edit keeps the file as it was", !(await isDirty(v, "crlf.md")) && disk() === original, JSON.stringify(disk()).slice(-90));
@@ -224,6 +224,8 @@ const groups = {
         if (!(await until(found, 5000)) && (await go.count())) { await go.last().click(); await until(found, 5000); }
         check(`${item} export saves a file`, file !== undefined && readFileSync(join(v.work, file), "latin1").slice(0, 200).toLowerCase().includes(magic.toLowerCase()), file);
       }
+      const exports = await f.evaluate(() => [...document.querySelectorAll(".jp-Document:not(.lm-mod-hidden) .jp-KuusiRenderExport, .jp-Toolbar-responsive-popup .jp-KuusiRenderExport")].filter((e) => e.getClientRects().length && /^Export/.test(e.textContent)).length);
+      check("the toolbar has one Export button", exports <= 1, `${exports}`);
     } finally { if (shots) await v.page.screenshot({ path: `${shots}/export.png` }); await v.close(); }
   },
 
