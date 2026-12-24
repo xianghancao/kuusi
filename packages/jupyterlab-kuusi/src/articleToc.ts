@@ -26,6 +26,7 @@ import {
   suspendOutlineMenu,
 } from "./outlineMenuList";
 import { OUTLINE_FACTORIES, createOutlineProvider } from "./outlineProviders";
+import { hasToolbarItem, toolbarItem } from "./documentToolbarItem";
 
 export const KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM = "kuusi-article-outline";
 
@@ -138,6 +139,17 @@ class ViewOutlineToolbarWidget extends Widget {
   }
 }
 
+const createViewOutline = (
+  widget: IDocumentWidget,
+  factoryName: string,
+): Widget =>
+  toolbarItem(
+    widget,
+    KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM,
+    () =>
+      new ViewOutlineToolbarWidget(widget, factoryName, createKuusiTranslator()),
+  );
+
 /** Register the factory so the toolbar item resolves by name (settings,
  * overflow re-homing). Placement itself is `ensureKuusiArticleOutlineOnToolbar`. */
 export const registerKuusiArticleOutlineToolbars = (
@@ -148,7 +160,7 @@ export const registerKuusiArticleOutlineToolbars = (
       factoryName,
       KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM,
       (widget) =>
-        new ViewOutlineToolbarWidget(widget, factoryName, createKuusiTranslator()),
+        createViewOutline(widget, factoryName),
     );
   });
 };
@@ -165,14 +177,17 @@ export const ensureKuusiArticleOutlineOnToolbar = (
 
   const names = Array.from(widget.toolbar.names());
 
-  if (names.includes(KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM)) {
+  if (
+    names.includes(KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM) ||
+    hasToolbarItem(widget, KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM)
+  ) {
     return;
   }
 
   widget.toolbar.insertItem(
     0,
     KUUSI_ARTICLE_OUTLINE_TOOLBAR_ITEM,
-    new ViewOutlineToolbarWidget(widget, factoryName, createKuusiTranslator()),
+    createViewOutline(widget, factoryName),
   );
 
   // Cells: its "Number cells" button sits right beside Outline.

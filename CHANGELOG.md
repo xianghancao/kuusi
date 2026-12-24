@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **View toolbar**: the "…" menu of a narrow view no longer lists **Export** and **Sync** twice.
 - **Mind Map**: editing a node near the edge no longer pushes the map and its buttons sideways, and a node changed in the source editor right after being edited in the map no longer disappears.
 - **Article, Book, Slides**: pages shrink to fit a narrow pane instead of being cut off at the sides. Fitting stopped at 40% zoom; it now goes down to 20%.
 
