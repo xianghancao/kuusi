@@ -62,6 +62,11 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
 
   private _sourceButton: HTMLButtonElement | null = null;
 
+  /** What the buttons were last built from. */
+  private _contents = "";
+
+  private _getWorkspacePath: () => string = () => "";
+
   /** Where the highlight came from (set once, on the first sync). */
   private _fromKey: string | null | undefined;
 
@@ -146,6 +151,27 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
       factory: string;
     },
   ): void {
+    this._getWorkspacePath = getWorkspacePath;
+    const trans = getKuusiBundle();
+    const showSource =
+      getShowEditorInSwitcher() || isSingleDocumentMode(this._app);
+    const localizedViews = views.map((view) =>
+      translateRenderViewSpec(view, trans),
+    );
+    const contents = JSON.stringify([
+      options.kind,
+      showSource && trans.__("Editor"),
+      localizedViews.map(({ id, label, title }) => [id, label, title]),
+    ]);
+
+    // This runs on every command change. Replacing the buttons between the
+    // press and the release of the mouse loses the click, so keep them.
+    if (contents === this._contents) {
+      this.syncActiveView(getActiveViewId());
+      return;
+    }
+    this._contents = contents;
+
     this._buttons.clear();
     this._sourceButton = null;
 
@@ -153,14 +179,12 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
       this._group.removeChild(this._group.lastChild!);
     }
 
-    const trans = getKuusiBundle();
-
     // Leading "Editor" segment — back to the source pane. Named Editor (not
     // Notebook/Markdown): the file type is already obvious; this only means
     // "leave the render view". The "Show Editor in the view switcher" setting
     // can hide it, but never in single-document mode: that shell has no tab
     // bar, so this is the only way back to the source.
-    if (getShowEditorInSwitcher() || isSingleDocumentMode(this._app)) {
+    if (showSource) {
       const sourceButton = document.createElement("button");
       sourceButton.type = "button";
       sourceButton.className =
@@ -172,7 +196,7 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
           : trans.__("Open the Markdown source editor");
       this._sourceButton = sourceButton;
       sourceButton.addEventListener("click", () => {
-        const path = getWorkspacePath();
+        const path = this._getWorkspacePath();
         switcherOrigin.key = "editor";
 
         if (path) {
@@ -182,19 +206,18 @@ export class KuusiRenderViewSwitcherWidget extends Widget {
       this._group.appendChild(sourceButton);
     }
 
-    views.forEach((view) => {
-      const localized = translateRenderViewSpec(view, trans);
+    localizedViews.forEach((view) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className =
         "jp-KuusiRenderViewSwitcher-button jp-KuusiMarkdownViewSwitcher-button";
-      button.textContent = localized.label;
-      button.title = localized.title;
+      button.textContent = view.label;
+      button.title = view.title;
       button.setAttribute("aria-pressed", "false");
       button.dataset.viewId = view.id;
 
       button.addEventListener("click", () => {
-        const path = getWorkspacePath();
+        const path = this._getWorkspacePath();
 
         if (!path) {
           return;

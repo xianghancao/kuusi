@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **View switcher**: a click on a view is no longer sometimes ignored. Any command change rebuilt the buttons, and a rebuild between pressing and releasing the mouse lost the click.
+
 ## [0.3.2] - 2026-12-24
 
 ### Fixed
