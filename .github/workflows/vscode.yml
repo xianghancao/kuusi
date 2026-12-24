@@ -1,0 +1,112 @@
+name: VS Code extension
+
+on:
+  push:
+    branches: [main, vscode-preview]
+    paths:
+      - "packages/**"
+      - "scripts/build-demo.sh"
+      - "demo/**"
+      - ".github/workflows/vscode.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    env:
+      YARN_ENABLE_IMMUTABLE_INSTALLS: "false"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      # JupyterLite 0.9 is built on JupyterLab 4.7; raise the two together.
+      - name: Install dependencies
+        run: |
+          npm install
+          python -m pip install --upgrade pip
+          python -m pip install "jupyterlab>=4.7,<4.8" "jupyterlite-core[lab]>=0.9,<0.10" jupyter-server
+
+      - name: Build
+        run: |
+          npm run build:release
+          bash packages/kuusi-vscode/build.sh
+
+      - name: Unit tests
+        run: npm test --workspace=kuusi-vscode
+
+      - name: Package
+        working-directory: packages/kuusi-vscode
+        run: npx --yes @vscode/vsce@3 package --no-dependencies -o "$RUNNER_TEMP/kuusi-vscode.vsix"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kuusi-vscode
+          path: ${{ runner.temp }}/kuusi-vscode.vsix
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: packages/kuusi-vscode/app
+          include-hidden-files: true
+
+  check:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: app
+          path: packages/kuusi-vscode/app
+
+      - name: Install Playwright and VS Code
+        run: |
+          npm install --no-save --no-package-lock --workspaces=false playwright@1.61 @vscode/test-electron@4
+          npx playwright install chromium
+          node --input-type=module -e '
+            import { appendFileSync } from "node:fs";
+            import { downloadAndUnzipVSCode } from "@vscode/test-electron";
+            appendFileSync(process.env.GITHUB_ENV, `KUUSI_VSCODE=${await downloadAndUnzipVSCode("stable")}\n`);
+          '
+
+      - name: Check in VS Code
+        env:
+          KUUSI_SHOTS: ${{ runner.temp }}
+        run: |
+          run=""; [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
+          status=0
+          for group in sync typing typingInView undo views narrow export; do
+            echo "== $group"
+            $run node packages/kuusi-vscode/check.mjs "$group" || status=1
+          done
+          exit $status
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.os }}
+          path: ${{ runner.temp }}/*.png
+          if-no-files-found: ignore

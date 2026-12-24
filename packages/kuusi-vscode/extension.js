@@ -1,4 +1,4 @@
-// Kuusi in VS Code — spike. The view is JupyterLite with the Kuusi extension,
+// Kuusi in VS Code. The view is JupyterLite with the Kuusi extension,
 // loaded in a custom text editor. VS Code's TextDocument is the only copy of
 // the text: the view sends edits to it, so dirty state, save and undo are
 // VS Code's own.
@@ -149,6 +149,25 @@ class KuusiEditor {
           return { text: known };
         }
         return { base64: Buffer.from(await vscode.workspace.fs.readFile(inFolder(relative))).toString("base64") };
+      },
+      save: async ({ filename, base64 }) => {
+        const target = await vscode.window.showSaveDialog({
+          defaultUri: vscode.Uri.joinPath(document.uri, "..", path.basename(filename)),
+        });
+        if (target) await vscode.workspace.fs.writeFile(target, Buffer.from(base64, "base64"));
+        return { saved: Boolean(target) };
+      },
+      // Panels cannot print, so the browser does. Its Print dialog saves PDFs.
+      print: async ({ title, html }) => {
+        // A plain file: URI; the browser cannot open VS Code's own scheme.
+        const dir = vscode.Uri.file(path.join(this.context.globalStorageUri.fsPath, "print"));
+        await vscode.workspace.fs.createDirectory(dir);
+        const name = title.replace(/[^\p{L}\p{N} ._-]/gu, "_").slice(0, 80) || "document";
+        const page = vscode.Uri.joinPath(dir, `${name}.html`);
+        const script = "<script>addEventListener('load',function(){document.fonts.ready.then(function(){setTimeout(print,150)})})</script>";
+        await vscode.workspace.fs.writeFile(page, Buffer.from(html.replace(/<\/body>(?![\s\S]*<\/body>)/, `${script}</body>`)));
+        if (!(await vscode.env.openExternal(page))) throw new Error("Could not open the browser");
+        return {};
       },
       edit: ({ text, base }) => {
         // Edits are applied one at a time, each against the text it was made on.

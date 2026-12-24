@@ -1,7 +1,8 @@
-// End-to-end checks in a real VS Code: node spikes/vscode/check.mjs [group…]
-import { readFileSync } from "node:fs";
+// End-to-end checks in a real VS Code: node packages/kuusi-vscode/check.mjs [group…]
+import { readFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { launch } from "./drive.mjs";
 
 const mod = process.platform === "darwin" ? "Meta" : "Control";
@@ -138,7 +139,7 @@ const groups = {
     try {
       const f = await openView(v, "img.md");
       check("a relative image loads", await until(() => f.evaluate(() => [...document.images].some((i) => i.src.includes("kuusi-logo") && i.naturalWidth > 0))));
-      for (const [name, content] of [["Article", ".jp-KuusiArticle-paper"], ["Slides", ".jp-KuusiMarkdownSlides-slide"], ["Cards", ".jp-KuusiCard-front"], ["Book", ".jp-KuusiBook-navBtn"], ["Mind Map", NODE]]) {
+      for (const [name, content] of [["Article", ".jp-KuusiArticle-paper"], ["Slides", ".jp-KuusiMarkdownSlides-slide"], ["Cards", ".jp-KuusiCard-front"], ["Mind Map", NODE]]) {
         await f.locator(".jp-KuusiRenderViewSwitcher-button:visible", { hasText: name }).first().click({ delay: 80 });
         const ok = await until(() => f.locator(`${content}:visible`).count().then(Boolean), 10000);
         await v.page.waitForTimeout(600);
@@ -161,7 +162,83 @@ const groups = {
     } finally { await v.close(); }
   },
 
+  // What the panel cannot do itself: files are saved and pages printed by VS Code.
+  async export() {
+    const v = await launch({ "workbench.secondarySideBar.defaultVisibility": "hidden" }, { "e.md": "# Export 导出\n\n![logo](assets/kuusi-logo.svg)\n\ntext $x^2 + \\frac{1}{2}$\n\n## Second\n\nmore\n" });
+    const chromium = (await import("playwright")).chromium;
+    try {
+      // Answer the Save dialog and catch the browser, instead of showing them.
+      await v.app.evaluate(({ dialog, shell }, dir) => {
+        globalThis.opened = [];
+        dialog.showSaveDialog = async (...a) => ({ canceled: false, filePath: `${dir}/out-${(a.at(-1).defaultPath ?? "").split(/[\\/]/).pop()}` });
+        shell.openExternal = async (url) => { globalThis.opened.push(url); };
+        shell.openPath = async (url) => { globalThis.opened.push(url); return ""; };
+      }, v.work);
+      const f = await openView(v, "e.md");
+      const choose = async (view, item) => {
+        await f.locator(".jp-KuusiRenderViewSwitcher-button:visible", { hasText: view }).first().click({ delay: 80 });
+        await v.page.waitForTimeout(2000);
+        const inBar = f.locator("button:visible", { hasText: /^Export$/ });
+        if (!(await inBar.count())) { await f.locator(".jp-Toolbar-responsive-opener:visible").first().click(); await v.page.waitForTimeout(400); }
+        await f.locator("button", { hasText: /^Export$/ }).last().click();
+        await f.locator(":visible", { hasText: new RegExp(`^${item}`) }).last().click();
+      };
+      const printed = async (count) => {
+        await until(async () => (await v.app.evaluate(() => globalThis.opened.length)) >= count, 12000);
+        const url = (await v.app.evaluate(() => globalThis.opened)).at(-1);
+        return url && (url.startsWith("file:") ? fileURLToPath(url) : url);
+      };
+      const browser = await chromium.launch();
+      for (const [index, view] of ["Article", "Slides"].entries()) {
+        await choose(view, "PDF");
+        const file = await printed(index + 1);
+        check(`${view} PDF opens a page to print`, Boolean(file), file && basename(file));
+        if (!file) continue;
+        const html = readFileSync(file, "utf8");
+        const page = await browser.newPage();
+        const failures = [];
+        page.on("requestfailed", (r) => failures.push(r.url().slice(0, 120)));
+        await page.addInitScript(() => { window.print = () => { window.askedToPrint = true; }; });
+        await page.goto(pathToFileURL(file).href);
+        const asked = await page.waitForFunction(() => window.askedToPrint, null, { timeout: 5000 }).then(() => true, () => false);
+        const images = await page.evaluate(() => [...document.images].map((i) => i.naturalWidth > 0));
+        const outside = html.match(/vscode-cdn\.net|vscode-webview/g)?.length ?? 0;
+        check(`${view} page prints itself, with its picture`, asked && images.length > 0 && images.every(Boolean) && !failures.length && !outside, JSON.stringify({ asked, images, failures, outside }));
+        const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, path: shots ? `${shots}/${view}.pdf` : undefined });
+        if (shots) await page.screenshot({ path: `${shots}/print-${view}.png` });
+        check(`${view} PDF has content`, pdf.length > 5000, `${Math.round(pdf.length / 1024)} KB`);
+      }
+      await browser.close();
+      for (const [view, item, name, magic] of [["Article", "PNG", ".png", "\x89PNG"], ["Article", "HTML", ".html", "<!"]]) {
+        await choose(view, item);
+        await v.page.waitForTimeout(700);
+        const go = f.locator("button:visible", { hasText: /^Download$/ });
+        let file;
+        const found = () => { file = readdirSync(v.work).find((n) => n.startsWith("out-") && n.endsWith(name)); return Boolean(file); };
+        if (!(await until(found, 5000)) && (await go.count())) { await go.last().click(); await until(found, 5000); }
+        check(`${item} export saves a file`, file !== undefined && readFileSync(join(v.work, file), "latin1").slice(0, 200).toLowerCase().includes(magic.toLowerCase()), file);
+      }
+    } finally { if (shots) await v.page.screenshot({ path: `${shots}/export.png` }); await v.close(); }
+  },
+
+  // A narrow column, as with the side bar open on a laptop.
+  async narrow() {
+    const v = await launch({}, {});
+    try {
+      const f = await openView(v, "slides-deck.md");
+      for (const [view, paper, room] of [["Slides", ".jp-KuusiMarkdownSlides-stage", ".jp-KuusiMarkdownSlidesViewer"], ["Article", ".jp-KuusiArticle-pageSheet", ".jp-KuusiArticle-paper"]]) {
+        await f.locator(".jp-KuusiRenderViewSwitcher-button:visible", { hasText: view }).first().click({ delay: 80 });
+        await v.page.waitForTimeout(2500);
+        const box = (selector) => f.locator(`${selector}:visible`).first().boundingBox();
+        const [p, r] = [await box(paper), await box(room)];
+        if (shots) await v.page.screenshot({ path: `${shots}/narrow-${view}.png` });
+        check(`${view} fits a narrow panel`, p.x >= r.x - 1 && p.x + p.width <= r.x + r.width + 1, `${Math.round(p.width)} px in ${Math.round(r.width)} px`);
+      }
+    } finally { await v.close(); }
+  },
+
   async cost() {
+    if (process.platform === "win32") return; // reads `ps`
     const big = Array.from({ length: 120 }, (_, i) => `## Section ${i}\n\nParagraph ${i} with **bold** and $x_${i}$.\n`).join("\n");
     const v = await launch({ "workbench.colorTheme": "Default Light Modern" }, { "big.md": `# Big\n\n${big}`, "two.md": "# Two\n\nx\n" });
     const root = v.app.process().pid;

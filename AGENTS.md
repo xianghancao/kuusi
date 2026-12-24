@@ -12,6 +12,7 @@ trusting a claim that depends on the current state.
 | `packages/jupyterlab-kuusi/src/` | The extension. `style/` is its CSS, `schema/` its settings schemas. |
 | `packages/jupyterlab-kuusi/jupyterlab_kuusi/` | The Python package: server extension, `locale/` catalogs, the built `labextension/` (git-ignored). |
 | `packages/jupyterlab-kuusi/schema-src/fragments/typography.json` | Shared typography fields; `scripts/sync_typography_schema.py` copies them into the view schemas (runs inside `build:lib`). |
+| `packages/kuusi-vscode/` | The VS Code extension (preview): the same views in a VS Code panel. See its `DEVELOPMENT.md`. `src/hostActions.ts` is how a host page replaces download and print. |
 | `website/`, `demo/` | The GitHub Pages site and the JupyterLite demo config. `scripts/build-site.sh OUT` assembles both; `deploy-website.yml` publishes them from `main`. The demo sets the page option `kuusiNoKernel` (`src/noKernelPlugin.ts`). |
 | `docs/` | `markdown-guide.md` (what Kuusi reads from a file), `settings-reference.md` (generated). |
 

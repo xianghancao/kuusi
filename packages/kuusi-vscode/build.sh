@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fill spikes/vscode/app with JupyterLite + Kuusi. Needs what build-demo.sh needs.
+# Fill packages/kuusi-vscode/app with JupyterLite + Kuusi. Needs what build-demo.sh needs.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 rm -rf "$HERE/app"

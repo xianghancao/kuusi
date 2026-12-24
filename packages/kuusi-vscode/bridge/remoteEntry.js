@@ -1,4 +1,4 @@
-// The page's side of the spike: a JupyterLab extension written by hand as a
+// The page's side: a JupyterLab extension written by hand as a
 // module-federation container, so it needs no build. It replaces the storage
 // drive with VS Code and keeps the open document's text in step with it.
 (() => {
@@ -34,6 +34,54 @@
   const report = (text) => api.postMessage({ type: "log", text });
   window.addEventListener("error", (e) => report(`error: ${e.message}`));
   window.addEventListener("unhandledrejection", (e) => report(`rejection: ${e.reason?.stack ?? e.reason}`));
+
+  const toBase64 = (blob) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).replace(/^[^,]*,/, ""));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+
+  /** Put images and fonts into the page: only this panel can load their URLs. */
+  const embedFiles = async (html) => {
+    // Pages name this panel as their base address; it means nothing elsewhere.
+    html = html.replace(/<base href="[^"]*">/, "");
+    const base = document.baseURI;
+    const urls = new Set();
+    for (const [, , src] of html.matchAll(/\s(src|href)="([^"]+)"/g)) urls.add(src);
+    for (const [, , url] of html.matchAll(/url\((&quot;|["']?)([^"')]+?)\1\)/g)) urls.add(url);
+    const data = new Map();
+    await Promise.all([...urls].map(async (url) => {
+      if (/^(data:|#|mailto:)/.test(url)) return;
+      const absolute = new URL(url.replace(/&amp;/g, "&"), base);
+      // Links and pictures on the web work anywhere.
+      if (!absolute.hostname.endsWith("vscode-cdn.net") && absolute.protocol !== "blob:") return;
+      try {
+        const response = await fetch(absolute);
+        if (!response.ok) return;
+        const blob = await response.blob();
+        data.set(url, `data:${blob.type || "application/octet-stream"};base64,${await toBase64(blob)}`);
+      } catch (error) {
+        report(`export: ${absolute.pathname.split("/").pop()}: ${error.message}`);
+      }
+    }));
+    // Longest first, so that no URL is replaced inside a longer one.
+    for (const url of [...data.keys()].sort((a, b) => b.length - a.length)) html = html.split(url).join(data.get(url));
+    return html;
+  };
+
+  window.kuusiHostActions = {
+    save: (filename, blob) => {
+      void (async () => {
+        const data = /html/.test(blob.type) ? new Blob([await embedFiles(await blob.text())]) : blob;
+        await request("save", { filename, base64: await toBase64(data) });
+      })().catch((error) => report(`save: ${error.message}`));
+    },
+    print: async (title, html) => {
+      await request("print", { title, html: await embedFiles(html) });
+    },
+  };
 
   // Set once the document is open; the drive's save() goes through it.
   let flush = async () => {};

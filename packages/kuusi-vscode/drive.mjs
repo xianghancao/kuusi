@@ -7,6 +7,7 @@ import { _electron } from "playwright";
 
 export const here = dirname(fileURLToPath(import.meta.url));
 const VSCODE = process.env.KUUSI_VSCODE ?? "/Applications/Visual Studio Code.app/Contents/MacOS/Code";
+const SANDBOX = process.platform === "linux" ? ["--no-sandbox"] : [];
 
 export const launch = async (settings = {}, files = {}) => {
   const dir = mkdtempSync(join(tmpdir(), "kvs-"));
@@ -27,7 +28,7 @@ export const launch = async (settings = {}, files = {}) => {
   const app = await _electron.launch({
     executablePath: VSCODE, env, timeout: 40000,
     args: [work, `--user-data-dir=${join(dir, "user")}`, `--extensions-dir=${join(dir, "ext")}`,
-      `--extensionDevelopmentPath=${here}`, "--skip-welcome", "--skip-release-notes", "--disable-gpu-sandbox"],
+      `--extensionDevelopmentPath=${here}`, "--skip-welcome", "--skip-release-notes", "--disable-gpu-sandbox", ...SANDBOX],
   });
   const page = await app.firstWindow();
   await page.waitForSelector(".monaco-workbench", { timeout: 30000 });

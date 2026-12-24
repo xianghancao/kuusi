@@ -3,6 +3,13 @@
 !extension.js
 !sync.js
 !README.md
+!LICENSE
+!THIRD_PARTY.md
+!icon.png
+!icon-toolbar-*.svg
 !app/**
 app/doc/**
 app/files/**
+app/jupyter-lite.ipynb
+app/lab/jupyter-lite.ipynb
+app/rspack.config*.js
