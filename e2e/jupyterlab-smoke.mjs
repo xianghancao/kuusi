@@ -42,13 +42,17 @@ try {
   await example.dblclick();
   await page.waitForSelector(".jp-NotebookPanel", { timeout: 30000 });
 
+  let opened = false;
   for (const [name, content] of VIEWS) {
     try {
+      // The notebook has a switcher too. Opening a view narrows the notebook,
+      // whose toolbar then hides its own: use the view's once there is one.
       await page
-        .locator(".jp-KuusiRenderViewSwitcher-button:visible")
+        .locator(`${opened ? ".jp-Document:not(.jp-NotebookPanel)" : ".jp-NotebookPanel"} .jp-KuusiRenderViewSwitcher-button:visible`)
         .filter({ hasText: name })
         .first()
         .click({ timeout: 15000 });
+      opened = true;
       await page
         .locator(`${content}:visible`)
         .first()
