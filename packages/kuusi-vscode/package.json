@@ -2,7 +2,7 @@
   "name": "kuusi-vscode",
   "displayName": "Kuusi — Mind Map, Article, Slides and Cards for Markdown",
   "description": "See and edit one Markdown file as a mind map, a paged article, slides or flashcards, beside your editor.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "preview": true,
   "publisher": "kuusi",
   "private": true,

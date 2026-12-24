@@ -7,6 +7,7 @@
 !THIRD_PARTY.md
 !icon.png
 !icon-toolbar-*.svg
+!logo.svg
 !app/**
 app/doc/**
 app/files/**

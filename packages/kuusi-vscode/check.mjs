@@ -243,6 +243,31 @@ const groups = {
     } finally { if (shots) await v.page.screenshot({ path: `${shots}/export.png` }); await v.close(); }
   },
 
+  // Every heading is a node, with or without blank lines, read or typed.
+  async headings() {
+    const original = "# abc\n## Chapter\n### ddd\n";
+    const v = await launch({}, { "h.md": original });
+    const disk = () => readFileSync(join(v.work, "h.md"), "utf8");
+    try {
+      const f = await openView(v, "h.md");
+      const nodes = () => f.locator(`${NODE}:visible`).count();
+      check("headings without blank lines are nodes", await until(async () => (await nodes()) === 3), `${await nodes()}`);
+      if (shots) await v.page.screenshot({ path: `${shots}/headings.png` });
+      await f.locator(NODE).first().click();
+      await v.page.keyboard.press(`${mod}+s`);
+      await v.page.waitForTimeout(1000);
+      check("showing and saving them changes nothing", disk() === original, JSON.stringify(disk()));
+      await editNode(v, f, "ddd", "");
+      for (const c of "\n## Four\n### Five") { await (c === "\n" ? v.page.keyboard.press("Enter") : v.page.keyboard.type(c)); await v.page.waitForTimeout(60); }
+      await v.page.waitForTimeout(500);
+      check("a node stays whole while typing in it", (await nodes()) === 3, `${await nodes()}`);
+      await v.page.keyboard.press("Escape");
+      check("headings typed in a node become nodes when it is left", await until(async () => (await nodes()) === 5), `${await nodes()}`);
+      await v.page.keyboard.press(`${mod}+s`);
+      check("and all of them are saved", await until(() => ["# abc", "## Chapter", "### ddd", "## Four", "### Five"].every((h) => disk().split("\n").includes(h))), JSON.stringify(disk()));
+    } finally { await v.close(); }
+  },
+
   // Kuusi Settings, and that they outlive an update of the extension.
   async settings() {
     // Installed extensions live in a folder named after their version.

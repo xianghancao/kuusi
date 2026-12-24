@@ -66,7 +66,7 @@ const labConfig = (appDir, appUrl) => {
 
 /** The tree, in the colour of the text around it. */
 const logo = (extensionUri) =>
-  fs.readFileSync(path.join(extensionUri.fsPath, "icon-toolbar-light.svg"), "utf8").replace(/ color="[^"]*"/, "");
+  fs.readFileSync(path.join(extensionUri.fsPath, "logo.svg"), "utf8").replace(/ color="[^"]*"/, "");
 
 const html = (webview, extensionUri, boot) => {
   const appDir = vscode.Uri.joinPath(extensionUri, "app");
