@@ -3,6 +3,7 @@ import type { IDocumentManager } from "@jupyterlab/docmanager";
 import type { DocumentRegistry, IDocumentWidget } from "@jupyterlab/docregistry";
 import type { IEditorTracker } from "@jupyterlab/fileeditor";
 import { type INotebookTracker } from "@jupyterlab/notebook";
+import { MessageLoop } from "@lumino/messaging";
 import { Widget } from "@lumino/widgets";
 
 import {
@@ -309,9 +310,23 @@ export const openKuusiRenderView = async (
   const activateRender = singleDocument || options?.activateRender !== false;
   // Single-document mode has no splits anyway — the mode here doesn't matter.
   const split = singleDocument || (options?.split ?? getSplitViewOnOpen());
-  const openOptions = split
-    ? splitRightOf(editor, activateRender)
-    : tabAfterOf(editor, activateRender);
+  // A view that is already showing this document gives the new one its slot (a
+  // tab after it, then it closes). Splitting off the editor again made a third
+  // pane for a moment: the new view laid itself out a sliver wide, then jumped.
+  const previous = spec.renderViews
+    .filter((entry) => entry.factory !== view.factory)
+    .map((entry) =>
+      docManager.findWidget(
+        documentPathForRenderView(path, entry),
+        entry.factory,
+      ),
+    )
+    .find((widget) => widget && !widget.isDisposed && widget.isAttached);
+  const openOptions = previous
+    ? tabAfterOf(previous, activateRender)
+    : split
+      ? splitRightOf(editor, activateRender)
+      : tabAfterOf(editor, activateRender);
 
   const documentPath = documentPathForRenderView(path, view);
   const existing = docManager.findWidget(documentPath, view.factory);
@@ -327,6 +342,10 @@ export const openKuusiRenderView = async (
   if (renderWidget && !editor.isDisposed && wasAttached) {
     app.shell.add(renderWidget, "main", openOptions);
   }
+
+  // Lumino places a new dock widget on a later message; run it now so the view
+  // is never painted at its unplaced size.
+  MessageLoop.flush();
 
   await closeOtherRenderViews(docManager, path, view);
 

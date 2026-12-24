@@ -4,15 +4,11 @@ import type { BookSettingsManager } from "./bookSettings";
 import { createKuusiTranslator, type KuusiTranslator } from "./kuusiI18n";
 import { formatPageNumberLabel } from "./pageNumberStart";
 import {
-  BOOK_DRAG_CLASS,
   BOOK_EDGE_TAP_RATIO,
-  BOOK_TURNING_CLASS,
-  BOOK_TURN_PREV_CLASS,
-  BOOK_TURN_NEXT_CLASS,
+  createBookTurn,
   dragTurnProgress,
-  ensureBookTurnLeaf,
-  playBookPageTurn,
   shouldCommitTurn,
+  type BookTurn,
   type BookTurnDirection,
 } from "./bookTurn";
 
@@ -105,8 +101,6 @@ const ensureChrome = (
   if (rendered && rendered.parentElement !== stage) {
     stage.appendChild(rendered);
   }
-
-  ensureBookTurnLeaf(stage);
 
   paper.querySelectorAll(":scope > .jp-KuusiBook-header").forEach((node) => {
     node.remove();
@@ -271,19 +265,49 @@ export const bindBookPagedLayout = (
       return;
     }
 
-    const direction: BookTurnDirection = target > spread ? 1 : -1;
-
     if (!animate) {
       setOpening(stage, target);
       return;
     }
 
-    turning = true;
-    void playBookPageTurn(stage, direction, () => {
+    const turn = startTurn(stage, target);
+    if (turn) {
+      void endTurn(turn, stage, target, true);
+    } else {
       setOpening(stage, target);
-    }).finally(() => {
-      turning = false;
+    }
+  };
+
+  const startTurn = (stage: HTMLElement, target: number): BookTurn | null => {
+    const rendered = stage.querySelector<HTMLElement>(RENDERED_SELECTOR);
+    if (!rendered) {
+      return null;
+    }
+    turning = true;
+    const columns = Number(
+      getComputedStyle(stage).getPropertyValue("--kuusi-book-columns") || 2,
+    );
+    return createBookTurn({
+      stage,
+      rendered,
+      from: spread,
+      to: target,
+      pageHeight: pageH,
+      columns,
     });
+  };
+
+  const endTurn = async (
+    turn: BookTurn,
+    stage: HTMLElement,
+    target: number,
+    commit: boolean,
+  ): Promise<void> => {
+    await turn.finish(commit);
+    if (commit) {
+      setOpening(stage, target);
+    }
+    turning = false;
   };
 
   const onPrev = (): void => goToSpread(spread - 1);
@@ -317,16 +341,15 @@ export const bindBookPagedLayout = (
     velocityX: number;
     axis: "pending" | "horizontal" | "vertical";
     direction: BookTurnDirection | 0;
+    turn: BookTurn | null;
   };
   let drag: DragState | null = null;
 
-  const clearDragVisual = (stage: HTMLElement): void => {
-    stage.classList.remove(
-      BOOK_DRAG_CLASS,
-      BOOK_TURN_NEXT_CLASS,
-      BOOK_TURN_PREV_CLASS,
-    );
-    stage.style.removeProperty("--kuusi-book-turn-progress");
+  /** Drop a drag that will not turn the page. */
+  const cancelDrag = (state: DragState): void => {
+    if (state.turn && boundStage) {
+      void endTurn(state.turn, boundStage, spread, false);
+    }
   };
 
   const onPointerDown = (event: PointerEvent): void => {
@@ -348,6 +371,7 @@ export const bindBookPagedLayout = (
       velocityX: 0,
       axis: "pending",
       direction: 0,
+      turn: null,
     };
     try {
       boundStage.setPointerCapture(event.pointerId);
@@ -386,11 +410,7 @@ export const bindBookPagedLayout = (
         return;
       }
       drag.direction = wantsNext ? 1 : -1;
-      ensureBookTurnLeaf(boundStage);
-      boundStage.classList.add(
-        BOOK_DRAG_CLASS,
-        drag.direction > 0 ? BOOK_TURN_NEXT_CLASS : BOOK_TURN_PREV_CLASS,
-      );
+      drag.turn = startTurn(boundStage, spread + drag.direction);
     }
 
     if (drag.axis !== "horizontal" || !drag.direction) {
@@ -400,7 +420,7 @@ export const bindBookPagedLayout = (
     event.preventDefault();
     const width = Math.max(1, boundStage.clientWidth);
     const progress = dragTurnProgress(dx, width, drag.direction);
-    boundStage.style.setProperty("--kuusi-book-turn-progress", String(progress));
+    drag.turn?.setProgress(progress);
   };
 
   const finishDrag = (event: PointerEvent): void => {
@@ -428,8 +448,8 @@ export const bindBookPagedLayout = (
       return;
     }
 
-    if (state.axis !== "horizontal" || !state.direction) {
-      clearDragVisual(boundStage);
+    if (state.axis !== "horizontal" || !state.direction || !state.turn) {
+      cancelDrag(state);
       return;
     }
 
@@ -437,11 +457,7 @@ export const bindBookPagedLayout = (
     const dx = event.clientX - state.startX;
     const progress = dragTurnProgress(dx, width, state.direction);
     const commit = shouldCommitTurn(progress, state.velocityX, state.direction);
-    clearDragVisual(boundStage);
-
-    if (commit) {
-      goToSpread(spread + state.direction);
-    }
+    void endTurn(state.turn, boundStage, spread + state.direction, commit);
   };
 
   const onPointerUp = (event: PointerEvent): void => {
@@ -452,8 +468,9 @@ export const bindBookPagedLayout = (
     if (!drag || !boundStage || event.pointerId !== drag.pointerId) {
       return;
     }
+    const state = drag;
     drag = null;
-    clearDragVisual(boundStage);
+    cancelDrag(state);
   };
 
   const onWheel = (event: WheelEvent): void => {
@@ -637,14 +654,6 @@ export const bindBookPagedLayout = (
       boundStage?.removeEventListener("pointerup", onPointerUp);
       boundStage?.removeEventListener("pointercancel", onPointerCancel);
       boundStage?.removeEventListener("wheel", onWheel);
-      if (boundStage) {
-        boundStage.classList.remove(
-          BOOK_TURNING_CLASS,
-          BOOK_DRAG_CLASS,
-          BOOK_TURN_NEXT_CLASS,
-          BOOK_TURN_PREV_CLASS,
-        );
-      }
       ro?.disconnect();
       mo.disconnect();
       settingsDisp?.disconnect();

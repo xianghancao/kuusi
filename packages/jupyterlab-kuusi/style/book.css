@@ -152,179 +152,53 @@
   touch-action: pan-y;
   transform-style: preserve-3d;
   width: var(--kuusi-book-spread-w);
-  --kuusi-book-turn-progress: 0;
   /* The view zoom is a transform, which keeps the full A4 height in the flow.
      Give the unused height back (or add room when zoomed in) so the page-turn
      bar sits right under the opening instead of a screen below it. */
   margin-bottom: calc((var(--kuusi-render-zoom, 1) - 1) * var(--kuusi-book-page-h));
 }
 
-/* Soft page leaf that peels during turns / drag (Books-style). */
-.jp-KuusiBook-turnLeaf {
-  border-radius: 1px;
-  bottom: 0;
+/* Page turn: copies of the pages, with one leaf swinging around the spine
+   (see bookTurn.ts). The layer sits over the opening being turned to. */
+.jp-KuusiBook-turnLayer {
   left: 0;
-  opacity: 0;
+  perspective: 1800px;
   pointer-events: none;
   position: absolute;
-  right: 0;
-  top: 0;
-  transform-origin: right center;
-  transform-style: preserve-3d;
   z-index: 6;
 }
 
-.jp-KuusiBook-turnLeaf-front {
-  background:
-    linear-gradient(
-      105deg,
-      color-mix(in srgb, var(--kuusi-article-page-bg, #fff) 92%, #ddd) 0%,
-      var(--kuusi-article-page-bg, #fff) 42%,
-      color-mix(in srgb, var(--kuusi-article-page-bg, #fff) 88%, #c8c8c8) 100%
-    );
-  box-shadow:
-    -8px 0 24px rgb(0 0 0 / 18%),
-    inset 1px 0 0 rgb(255 255 255 / 55%);
+.jp-KuusiBook-turnStill,
+.jp-KuusiBook-turnLeaf {
   height: 100%;
-  width: 100%;
-}
-
-.jp-KuusiBook-turnLeaf-shade {
-  background: linear-gradient(
-    90deg,
-    rgb(0 0 0 / 0%) 0%,
-    rgb(0 0 0 / 18%) 55%,
-    rgb(0 0 0 / 32%) 100%
-  );
-  bottom: 0;
-  left: 0;
-  mix-blend-mode: multiply;
-  opacity: 0.55;
-  pointer-events: none;
   position: absolute;
-  right: 0;
   top: 0;
 }
 
-.jp-KuusiBook-turnLeaf-gloss {
-  background: linear-gradient(
-    105deg,
-    rgb(255 255 255 / 0%) 40%,
-    rgb(255 255 255 / 35%) 52%,
-    rgb(255 255 255 / 0%) 64%
-  );
-  bottom: 0;
-  left: 0;
-  pointer-events: none;
+.jp-KuusiBook-turnLeaf {
+  transform-style: preserve-3d;
+  z-index: 1;
+}
+
+.jp-KuusiBook-turnStill,
+.jp-KuusiBook-turnFace {
+  background: var(--kuusi-article-page-bg, #fff);
+  overflow: hidden;
+}
+
+.jp-KuusiBook-turnFace {
+  backface-visibility: hidden;
+  box-shadow: 0 0 18px rgb(0 0 0 / 18%);
+  inset: 0;
   position: absolute;
-  right: 0;
-  top: 0;
 }
 
-.jp-KuusiBook-stage.is-kuusi-book-turn-prev .jp-KuusiBook-turnLeaf {
-  transform-origin: left center;
+.jp-KuusiBook-turnFace-back {
+  transform: rotateY(180deg);
 }
 
-.jp-KuusiBook-stage.is-kuusi-book-turn-prev .jp-KuusiBook-turnLeaf-front {
-  box-shadow:
-    8px 0 24px rgb(0 0 0 / 18%),
-    inset -1px 0 0 rgb(255 255 255 / 55%);
-}
-
-.jp-KuusiBook-stage.is-kuusi-book-turn-prev .jp-KuusiBook-turnLeaf-shade {
-  background: linear-gradient(
-    270deg,
-    rgb(0 0 0 / 0%) 0%,
-    rgb(0 0 0 / 18%) 55%,
-    rgb(0 0 0 / 32%) 100%
-  );
-}
-
-/* Interactive drag peel — progress 0…1 from pointer. */
-.jp-KuusiBook-stage.is-kuusi-book-drag-turning .jp-KuusiBook-turnLeaf {
-  opacity: 1;
-  transform: rotateY(calc(var(--kuusi-book-turn-progress, 0) * -105deg));
-}
-
-.jp-KuusiBook-stage.is-kuusi-book-drag-turning.is-kuusi-book-turn-prev
-  .jp-KuusiBook-turnLeaf {
-  transform: rotateY(calc(var(--kuusi-book-turn-progress, 0) * 105deg));
-}
-
-.jp-KuusiBook-stage.is-kuusi-book-drag-turning .jp-KuusiBook-turnLeaf-shade {
-  opacity: calc(0.25 + var(--kuusi-book-turn-progress, 0) * 0.55);
-}
-
-.jp-KuusiBook-stage.is-kuusi-book-turning.is-kuusi-book-turn-next
-  .jp-KuusiBook-turnLeaf {
-  animation: kuusi-book-peel-next 480ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
-}
-
-.jp-KuusiBook-stage.is-kuusi-book-turning.is-kuusi-book-turn-prev
-  .jp-KuusiBook-turnLeaf {
-  animation: kuusi-book-peel-prev 480ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
-}
-
-.jp-KuusiBook-paper.is-kuusi-book-paged
-  .jp-KuusiBook-stage.is-kuusi-book-turning
-  :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown) {
-  animation: kuusi-book-opening-settle 480ms cubic-bezier(0.22, 0.61, 0.36, 1)
-    both;
-}
-
-@keyframes kuusi-book-peel-next {
-  0% {
-    opacity: 0.15;
-    transform: rotateY(0deg);
-  }
-  12% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.35;
-    transform: rotateY(-118deg);
-  }
-}
-
-@keyframes kuusi-book-peel-prev {
-  0% {
-    opacity: 0.15;
-    transform: rotateY(0deg);
-  }
-  12% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.35;
-    transform: rotateY(118deg);
-  }
-}
-
-@keyframes kuusi-book-opening-settle {
-  0% {
-    filter: brightness(0.97);
-    transform: translateZ(0);
-  }
-  40% {
-    filter: brightness(0.94);
-  }
-  100% {
-    filter: none;
-    transform: translateZ(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .jp-KuusiBook-stage.is-kuusi-book-turning .jp-KuusiBook-turnLeaf,
-  .jp-KuusiBook-paper.is-kuusi-book-paged
-    .jp-KuusiBook-stage.is-kuusi-book-turning
-    :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown) {
-    animation: none !important;
-  }
-
-  .jp-KuusiBook-stage.is-kuusi-book-drag-turning .jp-KuusiBook-turnLeaf {
-    opacity: 0 !important;
-  }
+.jp-KuusiBook-turnShift {
+  position: absolute;
 }
 
 /* Edge tap affordance — soft hot zones without chrome chrome. */
@@ -403,7 +277,11 @@
   color: var(--kuusi-article-body-color, var(--kuusi-article-page-fg, #222));
   column-count: var(--kuusi-book-columns);
   column-fill: auto;
-  column-gap: var(--kuusi-book-spine);
+  /* Padding only wraps the whole spread, so the two margins that face the
+     spine live in the column gap: each page keeps the same side margins. */
+  column-gap: calc(
+    var(--kuusi-book-spine) + 2 * var(--kuusi-article-padding-x, 1.75rem)
+  );
   /* Grow with column stack; never flex-stretch to the stage viewport. */
   flex: 0 0 auto;
   font-family: var(
@@ -451,9 +329,18 @@
   .jp-KuusiBook-paper.is-kuusi-book-paged.is-kuusi-book-column-wrap
     .jp-KuusiBook-stage
     :is(.jp-RenderedMarkdown, .jp-RenderedMySTMarkdown) {
-    column-height: var(--kuusi-book-page-h);
+    /* Same for top and bottom: a row is the text area of one page, and the
+       row gap is that page's bottom margin plus the next one's top margin.
+       Rows then repeat every page height, matching the page turns. */
+    column-height: calc(
+      var(--kuusi-book-page-h) - var(--kuusi-article-padding-top, 1.75rem) -
+        var(--kuusi-article-padding-bottom, 2rem)
+    );
     column-wrap: wrap;
-    row-gap: 0;
+    row-gap: calc(
+      var(--kuusi-article-padding-top, 1.75rem) +
+        var(--kuusi-article-padding-bottom, 2rem)
+    );
   }
 }
 

@@ -1,15 +1,12 @@
 /**
- * Apple Books–inspired page turn for Book view: peel leaf + gesture helpers.
+ * Apple Books–inspired page turn for Book view: two-sided leaf + gesture helpers.
  */
 
-export const BOOK_TURN_LEAF_CLASS = "jp-KuusiBook-turnLeaf";
-export const BOOK_TURN_NEXT_CLASS = "is-kuusi-book-turn-next";
-export const BOOK_TURN_PREV_CLASS = "is-kuusi-book-turn-prev";
-export const BOOK_TURNING_CLASS = "is-kuusi-book-turning";
-export const BOOK_DRAG_CLASS = "is-kuusi-book-drag-turning";
+export const BOOK_TURN_LAYER_CLASS = "jp-KuusiBook-turnLayer";
 
-/** Soft settle tuned like Books' page settle (ms). */
+/** Same timing as the Cards flip. */
 export const BOOK_TURN_MS = 480;
+export const BOOK_TURN_EASING = "cubic-bezier(0.2, 0.6, 0.3, 1)";
 /** Fraction of stage width that counts as an edge tap. */
 export const BOOK_EDGE_TAP_RATIO = 0.22;
 /** Drag distance (ratio of width) to commit a turn. */
@@ -21,30 +18,7 @@ export const prefersReducedBookMotion = (): boolean =>
   typeof matchMedia === "function" &&
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export const ensureBookTurnLeaf = (stage: HTMLElement): HTMLElement => {
-  let leaf = stage.querySelector<HTMLElement>(`.${BOOK_TURN_LEAF_CLASS}`);
-  if (!leaf) {
-    leaf = document.createElement("div");
-    leaf.className = BOOK_TURN_LEAF_CLASS;
-    leaf.setAttribute("aria-hidden", "true");
-    const front = document.createElement("div");
-    front.className = "jp-KuusiBook-turnLeaf-front";
-    const shade = document.createElement("div");
-    shade.className = "jp-KuusiBook-turnLeaf-shade";
-    const gloss = document.createElement("div");
-    gloss.className = "jp-KuusiBook-turnLeaf-gloss";
-    leaf.append(front, shade, gloss);
-    stage.appendChild(leaf);
-  }
-  return leaf;
-};
-
-const waitMs = (ms: number): Promise<void> =>
-  new Promise((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-
-const waitAnimationEnd = (
+const waitTransitionEnd = (
   el: HTMLElement,
   fallbackMs: number,
 ): Promise<void> =>
@@ -55,52 +29,159 @@ const waitAnimationEnd = (
         return;
       }
       done = true;
-      el.removeEventListener("animationend", onEnd);
+      el.removeEventListener("transitionend", onEnd);
       resolve();
     };
-    const onEnd = (event: AnimationEvent): void => {
+    const onEnd = (event: TransitionEvent): void => {
       if (event.target === el) {
         finish();
       }
     };
-    el.addEventListener("animationend", onEnd);
+    el.addEventListener("transitionend", onEnd);
     window.setTimeout(finish, fallbackMs + 80);
   });
 
 export type BookTurnDirection = 1 | -1;
 
-/**
- * Run a peel-turn, swapping the opening at the midpoint of the animation.
- */
-export const playBookPageTurn = async (
-  stage: HTMLElement,
-  direction: BookTurnDirection,
-  applyOpening: () => void,
-): Promise<void> => {
-  ensureBookTurnLeaf(stage);
+export type BookTurnOptions = {
+  /** The scrolling opening window; the turn is drawn inside it. */
+  stage: HTMLElement;
+  /** The paginated document, whose pages the two faces copy. */
+  rendered: HTMLElement;
+  from: number;
+  to: number;
+  pageHeight: number;
+  columns: number;
+};
 
-  if (prefersReducedBookMotion()) {
-    applyOpening();
-    return;
+export type BookTurn = {
+  /** Follow a drag: 0 = not turned yet, 1 = fully turned. */
+  setProgress: (progress: number) => void;
+  /** Swing to the end (`commit`) or back, then remove the copies. */
+  finish: (commit: boolean) => Promise<void>;
+};
+
+const div = (className: string): HTMLDivElement => {
+  const el = document.createElement("div");
+  el.className = className;
+  return el;
+};
+
+/**
+ * A two-sided page turn hinged on the spine, like the Cards "flip3d" effect:
+ * the front of the turning leaf is the page being left, its back is the page
+ * that arrives. Both are copies of the paginated document, shifted so that
+ * only one page shows. The stage is scrolled to the target underneath.
+ */
+export const createBookTurn = ({
+  stage,
+  rendered,
+  from,
+  to,
+  pageHeight,
+  columns,
+}: BookTurnOptions): BookTurn => {
+  const direction: BookTurnDirection = to > from ? 1 : -1;
+  const style = getComputedStyle(rendered);
+  const width = rendered.offsetWidth;
+  const two = columns > 1;
+  const spine = two
+    ? parseFloat(style.columnGap) -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight)
+    : 0;
+  const pageWidth = two ? (width - spine) / 2 : width;
+  const rightX = two ? pageWidth + spine : 0;
+
+  /** One page of one opening; `side` 0 = left, 1 = right. */
+  const page = (className: string, opening: number, side: 0 | 1) => {
+    const face = div(className);
+    const shift = div("jp-KuusiBook-turnShift");
+    shift.style.width = `${width}px`;
+    shift.style.left = `${-side * rightX}px`;
+    shift.style.top = `${-opening * pageHeight}px`;
+    shift.appendChild(rendered.cloneNode(true));
+    face.appendChild(shift);
+    return face;
+  };
+
+  const layer = div(BOOK_TURN_LAYER_CLASS);
+  layer.setAttribute("aria-hidden", "true");
+  layer.style.top = `${to * pageHeight}px`;
+  layer.style.height = `${pageHeight}px`;
+  layer.style.width = `${width}px`;
+
+  // With one page per opening, turning back brings the earlier page in from
+  // the left over the current one — the forward turn played in reverse.
+  const reverse = !two && direction < 0;
+  const leftLeaf = two && direction < 0;
+
+  if (two) {
+    const still = page(
+      "jp-KuusiBook-turnStill",
+      from,
+      direction > 0 ? 0 : 1,
+    );
+    still.style.left = `${direction > 0 ? 0 : rightX}px`;
+    still.style.width = `${pageWidth}px`;
+    layer.appendChild(still);
+  } else if (reverse) {
+    const still = page("jp-KuusiBook-turnStill", from, 0);
+    still.style.width = `${pageWidth}px`;
+    layer.appendChild(still);
   }
 
-  stage.classList.remove(BOOK_TURN_NEXT_CLASS, BOOK_TURN_PREV_CLASS);
-  stage.classList.add(
-    BOOK_TURNING_CLASS,
-    direction > 0 ? BOOK_TURN_NEXT_CLASS : BOOK_TURN_PREV_CLASS,
-  );
+  const leaf = div("jp-KuusiBook-turnLeaf");
+  leaf.style.left = `${two && direction > 0 ? rightX : 0}px`;
+  leaf.style.width = `${pageWidth}px`;
+  leaf.style.transformOrigin = leftLeaf
+    ? `${pageWidth + spine / 2}px center`
+    : `${two ? -spine / 2 : 0}px center`;
 
-  const mid = Math.round(BOOK_TURN_MS * 0.38);
-  await waitMs(mid);
-  applyOpening();
-  await waitAnimationEnd(stage, BOOK_TURN_MS);
+  const frontFace = "jp-KuusiBook-turnFace";
+  const backFace = "jp-KuusiBook-turnFace jp-KuusiBook-turnFace-back";
+  if (two) {
+    leaf.append(
+      page(frontFace, from, direction > 0 ? 1 : 0),
+      page(backFace, to, direction > 0 ? 0 : 1),
+    );
+  } else {
+    leaf.append(page(frontFace, reverse ? to : from, 0), div(backFace));
+  }
+  layer.appendChild(leaf);
 
-  stage.classList.remove(
-    BOOK_TURNING_CLASS,
-    BOOK_TURN_NEXT_CLASS,
-    BOOK_TURN_PREV_CLASS,
-  );
-  stage.style.removeProperty("--kuusi-book-turn-progress");
+  const angle = (progress: number): string => {
+    if (reverse) {
+      return `rotateY(${-180 * (1 - progress)}deg)`;
+    }
+    return `rotateY(${(leftLeaf ? 180 : -180) * progress}deg)`;
+  };
+
+  leaf.style.transform = angle(0);
+  stage.appendChild(layer);
+  stage.scrollTop = to * pageHeight;
+
+  let current = 0;
+  return {
+    setProgress: (progress) => {
+      current = progress;
+      leaf.style.transform = angle(progress);
+    },
+    finish: async (commit) => {
+      const target = commit ? 1 : 0;
+      if (!prefersReducedBookMotion() && current !== target) {
+        // Flush the start angle, or the transition has nothing to run from.
+        void leaf.offsetWidth;
+        leaf.style.transition = `transform ${BOOK_TURN_MS}ms ${BOOK_TURN_EASING}`;
+        leaf.style.transform = angle(target);
+        await waitTransitionEnd(leaf, BOOK_TURN_MS);
+      }
+      if (!commit) {
+        stage.scrollTop = from * pageHeight;
+      }
+      layer.remove();
+    },
+  };
 };
 
 /** Map horizontal drag to 0…1 turn progress (direction-aware). */

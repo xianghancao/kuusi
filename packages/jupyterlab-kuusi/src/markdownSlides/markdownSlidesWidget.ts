@@ -193,6 +193,8 @@ export class MarkdownSlidesViewer extends Widget {
   ) {
     super();
     this.addClass("jp-KuusiMarkdownSlidesViewer");
+    // Until the first slide is in, the deck would show an empty, unscaled page.
+    this.addClass("is-kuusi-slides-pending");
     this.node.tabIndex = 0;
 
     this._resolver = wrapDocumentUrlResolver(
@@ -1164,6 +1166,7 @@ export class MarkdownSlidesViewer extends Widget {
       console.warn("jupyterlab-kuusi: Failed to render slide", error);
       this._slideEl.textContent = slide.source;
     }
+    this.removeClass("is-kuusi-slides-pending");
   }
 
   private _onPointerDown = (): void => {

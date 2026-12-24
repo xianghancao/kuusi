@@ -144,6 +144,11 @@
   opacity: 1;
 }
 
+.jp-KuusiMarkdownSlidesViewer.is-kuusi-slides-pending
+  .jp-KuusiMarkdownSlides-deck {
+  visibility: hidden;
+}
+
 .jp-KuusiMarkdownSlides-deck {
   align-items: center;
   display: flex;
