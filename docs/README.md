@@ -4,6 +4,7 @@ Versioned screenshots for the README and release notes.
 
 | Path | Purpose |
 |------|---------|
+| [`vscode/`](./vscode/) | The VS Code extension: store page, website and tutorials. Made by `packages/kuusi-vscode/media/shoot.mjs` |
 | [`0.2.6/`](./0.2.6/) | Screenshots for Kuusi **0.2.6** (overview light/dark, Launcher core) |
 | [`0.2.4/`](./0.2.4/) | Older release visuals (kept for history) |
 | [`0.2.3/`](./0.2.3/) | Older release visuals (kept for history) |

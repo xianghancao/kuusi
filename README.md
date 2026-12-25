@@ -89,6 +89,16 @@ Talk to a coding agent about the document you have open, without leaving Jupyter
 - **Chats are files.** A conversation is saved as a `.agent` file (an open bundle format, see [docs/agent-specification.md](docs/agent-specification.md)), so you can reopen, review and keep it with the project.
 - **Local models and DeepSeek.** Run a local model (Ollama, LM Studio, vLLM) or DeepSeek through OpenCode; the guide has a page on it.
 
+## Kuusi in VS Code *(preview)*
+
+The same views beside the VS Code editor, for `.md` files, and Kuusi AI chats. No Python needed. Not in the Marketplace yet.
+
+<p align="center">
+  <img src="docs/assets/vscode/tour.gif" alt="VS Code: typing a heading adds a branch to the mind map; then the same file as an article, slides and cards" width="720"/>
+</p>
+
+Tutorial: [English](docs/vscode-guide.md) · [中文](docs/vscode-guide.zh-CN.md). To build it, see [DEVELOPMENT.md](packages/kuusi-vscode/DEVELOPMENT.md).
+
 ## Version
 
 | Component | Version |

@@ -1,8 +1,8 @@
 {
   "name": "kuusi-vscode",
   "displayName": "Kuusi — Mind Map, Article, Slides and Cards for Markdown",
-  "description": "See and edit one Markdown file as a mind map, a paged article, slides or flashcards, beside your editor.",
-  "version": "0.1.5",
+  "description": "See and edit one Markdown file as a mind map, a paged article, slides or flashcards, beside your editor. With a chat for the coding agent you use.",
+  "version": "0.2.0",
   "preview": true,
   "publisher": "kuusi",
   "private": true,
@@ -17,7 +17,7 @@
     "mind map",
     "slides",
     "flashcards",
-    "pdf"
+    "ai"
   ],
   "homepage": "https://xianghancao.github.io/kuusi/",
   "repository": {
@@ -122,5 +122,9 @@
         "priority": "default"
       }
     ]
+  },
+  "galleryBanner": {
+    "color": "#1b4332",
+    "theme": "dark"
   }
 }
