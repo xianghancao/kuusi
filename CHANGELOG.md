@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Cells**: in a narrow pane a cell no longer touches the selection bar on its left, and the empty line above it is gone.
 - **Mind Map, Cells**: every heading starts a node, as in Markdown itself. Headings without a blank line between them ended up in one node. Headings underlined with `===` or `---` count too; `#` lines in code, HTML, formulas and front matter do not. Headings typed into a Mind Map node become nodes when you leave it.
 - **Mind Map**: editing a node near the edge no longer pushes the map and its buttons sideways, and a node changed in the source editor right after being edited in the map no longer disappears.
+- **Kuusi Settings**: no longer opens on another page than the last one when the mouse happens to be where its tabs appear.
+- **Kuusi AI**: the agent guide is readable in a narrow pane; the list of agents is then on top instead of beside the text.
 - **Article, Book, Slides**: pages shrink to fit a narrow pane instead of being cut off at the sides. Fitting stopped at 40% zoom; it now goes down to 20%.
 
 ### Changed

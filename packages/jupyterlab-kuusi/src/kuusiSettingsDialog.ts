@@ -932,7 +932,12 @@ const createSettingsShell = (
       event.stopPropagation();
       setSection(id);
     };
-    tab.addEventListener("mouseenter", activate);
+    // Not "mouseenter": the dialog may open right under a mouse that is still.
+    tab.addEventListener("mousemove", (event) => {
+      if ((event.movementX || event.movementY) && lastSettingsSection !== id) {
+        activate(event);
+      }
+    });
     tab.addEventListener("focus", activate);
     tab.addEventListener("click", activate);
     tabButtons.set(id, tab);

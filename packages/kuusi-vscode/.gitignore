@@ -1,3 +1,4 @@
 app/
 *.vsix
 ai-server.js
+ai-server.LICENSES.txt

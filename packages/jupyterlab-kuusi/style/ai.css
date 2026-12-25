@@ -1382,6 +1382,35 @@ mark.jp-KuusiAi-searchHit.is-current {
   padding: 16px 24px 32px;
 }
 
+/* Beside other panels: the list goes on top, or the page has no room left. */
+.jp-MainAreaWidget:has(> .jp-KuusiAi-agentGuide) {
+  container: kuusi-agent-guide / inline-size;
+}
+
+@container kuusi-agent-guide (max-width: 560px) {
+  .jp-KuusiAi-agentGuide {
+    flex-direction: column;
+  }
+
+  .jp-KuusiAi-agentGuide-nav {
+    flex: 0 0 auto;
+    flex-flow: row wrap;
+    padding: 6px;
+    border-right: 0;
+    border-bottom: 1px solid var(--jp-border-color2);
+  }
+
+  .jp-KuusiAi-agentGuide-navItem {
+    width: auto;
+    padding: 4px 8px;
+    border-left: 0;
+  }
+
+  .jp-KuusiAi-agentGuide-main {
+    padding: 12px 14px 24px;
+  }
+}
+
 .jp-KuusiAi-agentGuide-pane[hidden] {
   display: none;
 }

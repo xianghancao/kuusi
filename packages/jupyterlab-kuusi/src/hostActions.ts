@@ -3,6 +3,8 @@ import type { SocketLike } from "./ai/core/aiSessionClient";
 
 /** Kuusi AI where the host runs the agents, not a Jupyter server. */
 export type KuusiAiHost = {
+  /** The program the agents run in, for the install guide. */
+  hostName: string;
   /** Open a chat. It takes and gives what the server's websocket does. */
   connect: (agentId: string, agentPath?: string) => SocketLike;
   /** Which agents are installed, by id. */

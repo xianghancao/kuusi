@@ -44,6 +44,42 @@ const editNode = async (v, f, text, add) => {
 };
 const isDirty = (v, name) => v.page.locator(`.tab.dirty[data-resource-name="${name}"]`).count().then((n) => n > 0);
 
+/**
+ * A folder for PATH in which the test agent of kuusi-ai-server is Claude: a real
+ * program behind real ACP, but no account and no model.
+ */
+const fakeAgent = () => {
+  const bin = mkdtempSync(join(tmpdir(), "kvs-agent-"));
+  const agent = join(here, "../kuusi-ai-server/test/fakeAgent.mjs");
+  const isWindows = process.platform === "win32";
+  writeFileSync(join(bin, isWindows ? "claude-agent-acp.cmd" : "claude-agent-acp"),
+    isWindows ? `@"${process.execPath}" "${agent}" %*\r\n` : `#!/bin/sh\nexec "${process.execPath}" "${agent}" "$@"\n`, { mode: 0o755 });
+  return bin;
+};
+const chatIn = async (v, not) => {
+  let found;
+  await until(async () => {
+    for (const frame of v.page.frames()) {
+      if (frame !== not && await frame.evaluate(() => Boolean(window.kuusiHost?.boot.chat) && !document.getElementById("kuusi-loading")).catch(() => false)) return (found = frame);
+    }
+  }, 40000);
+  if (!found) throw new Error("no chat");
+  return found;
+};
+const connected = (f) => until(() => f.locator(".jp-KuusiAi-connectBtn.jp-mod-connected").count().then(Boolean), 20000);
+const sayTo = async (v, f, text) => {
+  await f.locator(".jp-KuusiAi-input").fill(text);
+  await f.locator(".jp-KuusiAi-send").click();
+  // VS Code looks four times a second which panel has the focus.
+  await v.page.waitForTimeout(400);
+};
+const shown = (f, text) => until(() => f.locator(".jp-KuusiAi-log", { hasText: text }).count().then(Boolean), 15000);
+const insertTable = async (f) => {
+  const block = f.locator(".jp-KuusiAi-block", { hasText: "Oulu" }).last();
+  await block.hover();
+  await block.locator(".jp-KuusiAi-insert").click();
+};
+
 const groups = {
   async sync() {
     const original = "# Title 标题\r\n\r\nIntro 🌲 text.\r\n\r\n## Alpha\r\n\r\nalpha body\r\n\r\n\r\n## Beta\r\n\r\n* star list\r\n- dash list\r\n\r\ntrailing  \r\n";
@@ -333,7 +369,7 @@ const groups = {
       await v.page.waitForTimeout(1000);
       check("the panel's gear opens the settings", await (async () => { await v.page.locator('.editor-actions .codicon-gear:visible').last().click(); return until(() => two.locator(".jp-KuusiSettings-card").isVisible()); })());
       const tabs = await two.locator(".jp-KuusiSettings-card .jp-KuusiSecondaryMenu-tab").allInnerTexts();
-      check("only pages for Markdown are there", tabs.map((t) => t.trim()).join() === "Views and order,Community,About", tabs.join());
+      check("only pages that make sense here are there", tabs.map((t) => t.trim()).join() === "Views and order,Kuusi AI,Community,About", tabs.join());
       const room = await two.evaluate(() => { const w = (e) => e.getBoundingClientRect().width; return [w([...document.querySelectorAll(".jp-KuusiViewOrder-item")].find((e) => e.getClientRects().length)), innerWidth]; });
       check("the settings are readable in a narrow panel", room[0] > room[1] * 0.6, room.map(Math.round).join(" px of ") + " px");
       if (shots) await v.page.screenshot({ path: `${shots}/settings.png` });
@@ -381,14 +417,8 @@ const groups = {
     } finally { await v.close(); }
   },
 
-  // With the test agent of kuusi-ai-server in the place of Claude: a real
-  // program behind real ACP, but no account and no model.
   async ai() {
-    const bin = mkdtempSync(join(tmpdir(), "kvs-agent-"));
-    const agent = join(here, "../kuusi-ai-server/test/fakeAgent.mjs");
-    const isWindows = process.platform === "win32";
-    writeFileSync(join(bin, isWindows ? "claude-agent-acp.cmd" : "claude-agent-acp"),
-      isWindows ? `@"${process.execPath}" "${agent}" %*\r\n` : `#!/bin/sh\nexec "${process.execPath}" "${agent}" "$@"\n`, { mode: 0o755 });
+    const bin = fakeAgent();
     const log = join(bin, "log");
     const told = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
     const v = await launch({}, { "notes.md": "# Trees\n\nfirst\nsecond\n\n## End\n" }, {
@@ -401,24 +431,8 @@ const groups = {
         return JSON.parse(strFromU8(json)).messages.map(({ role, content }) => `${role}: ${content.text}`);
       } catch { return []; }
     };
-    const chatFrame = async (not) => {
-      let found;
-      await until(async () => {
-        for (const frame of v.page.frames()) {
-          if (frame !== not && await frame.evaluate(() => Boolean(window.kuusiHost?.boot.chat) && !document.getElementById("kuusi-loading")).catch(() => false)) return (found = frame);
-        }
-      }, 40000);
-      if (!found) throw new Error("no chat");
-      return found;
-    };
-    const connected = (f) => until(() => f.locator(".jp-KuusiAi-connectBtn.jp-mod-connected").count().then(Boolean), 20000);
-    const say = async (f, text) => {
-      await f.locator(".jp-KuusiAi-input").fill(text);
-      await f.locator(".jp-KuusiAi-send").click();
-      // VS Code looks four times a second which panel has the focus.
-      await v.page.waitForTimeout(400);
-    };
-    const shown = (f, text) => until(() => f.locator(".jp-KuusiAi-log", { hasText: text }).count().then(Boolean), 15000);
+    const chatFrame = (not) => chatIn(v, not);
+    const say = (f, text) => sayTo(v, f, text);
     try {
       await v.open("notes.md");
       await v.page.locator(".monaco-editor .view-line", { hasText: "first" }).click();
@@ -432,12 +446,12 @@ const groups = {
       check("the file named with @ goes along", told().some(([what, prompt]) => what === "prompt" && prompt.some(({ uri }) => uri?.endsWith("/notes.md"))));
       if (shots) await v.page.screenshot({ path: `${shots}/ai.png` });
 
-      const block = f.locator(".jp-KuusiAi-block", { hasText: "Oulu" }).last();
-      await block.hover();
-      await block.locator(".jp-KuusiAi-insert").click();
+      await insertTable(f);
       const table = "| City | Trees |\n|---|---|\n| Oulu | 7 |";
       check("Insert puts a block after the paragraph with the cursor", await until(() => isDirty(v, "notes.md")));
       await v.page.locator(".monaco-editor .view-line", { hasText: "Oulu" }).click();
+      // Back within a quarter of a second, VS Code would not notice the visit.
+      await v.page.waitForTimeout(500);
       await v.page.keyboard.press(`${mod}+s`);
       const text = () => readFileSync(join(v.work, "notes.md"), "utf8").replace(/\r\n/g, "\n");
       check("the text around the block is kept", await until(() => text() === `# Trees\n\nfirst\nsecond\n\n${table}\n\n## End\n`), JSON.stringify(text()));
@@ -480,6 +494,90 @@ const groups = {
       check("closing the window saves the chat", await until(() => messages(renamed).at(-1) === "assistant: You said: last words" && messages(renamed).length === 10, 10000), `${messages(renamed).length} messages`);
       check("the old file does not come back", !existsSync(file));
     } finally { if (shots) await v.page.screenshot({ path: `${shots}/ai-end.png` }); await v.close(); rmSync(bin, { recursive: true, force: true }); }
+  },
+
+  /** Where Insert goes when there is no text editor: a Kuusi view, a notebook. */
+  async aiInsert() {
+    const bin = fakeAgent();
+    const notebook = JSON.stringify({ cells: [{ cell_type: "markdown", id: "a", metadata: {}, source: ["# One"] }, { cell_type: "markdown", id: "b", metadata: {}, source: ["# Two"] }], metadata: {}, nbformat: 4, nbformat_minor: 5 });
+    const v = await launch({}, { "view.md": "# View\n\n## Last\n", "book.ipynb": notebook }, { env: { PATH: bin + delimiter + process.env.PATH } });
+    try {
+      const view = await openView(v, "view.md");
+      await v.page.locator('.tab[data-resource-name="view.md"]').first().click();
+      await v.page.keyboard.press(`${mod}+w`);
+      await v.page.waitForTimeout(500);
+      await view.locator(NODE).first().click();
+      await v.page.waitForTimeout(500);
+      await v.run("Kuusi: New AI Chat");
+      const f = await chatIn(v);
+      await connected(f);
+      await sayTo(v, f, "table");
+      await shown(f, "Oulu");
+      await insertTable(f);
+      check("Insert reaches a document that only Kuusi shows", await until(() => view.locator(NODE, { hasText: "Oulu" }).count().then(Boolean)));
+
+      await v.open("book.ipynb");
+      await v.page.locator(".notebookOverlay").first().waitFor({ timeout: 15000 });
+      await v.page.waitForTimeout(1500);
+      await v.page.locator('.tab[data-resource-name="chat.agent"]').first().click();
+      await v.page.waitForTimeout(800);
+      await insertTable(f);
+      check("Insert puts a cell into a notebook", await until(() => isDirty(v, "book.ipynb")));
+      await v.page.locator('.tab[data-resource-name="book.ipynb"]').first().click();
+      await v.page.waitForTimeout(500);
+      await v.page.keyboard.press(`${mod}+s`);
+      const cells = () => JSON.parse(readFileSync(join(v.work, "book.ipynb"), "utf8")).cells.map(({ cell_type: type, source }) => `${type}: ${[source].flat().join("").slice(0, 8)}`);
+      check("as Markdown, after the cell that was chosen", await until(() => cells().length === 3 && cells()[1] === "markdown: | City |"), JSON.stringify(cells()));
+    } finally { if (shots) await v.page.screenshot({ path: `${shots}/ai-insert.png` }); await v.close(); rmSync(bin, { recursive: true, force: true }); }
+  },
+
+  async aiPages() {
+    const bin = fakeAgent();
+    const v = await launch({}, { "a.md": "# A\n" }, { env: { PATH: bin + delimiter + process.env.PATH } });
+    const button = (f, name) => f.locator(`[data-jp-item-name="kuusi${name}"]`).first();
+    try {
+      await v.open("a.md");
+      await v.run("Kuusi: New AI Chat");
+      const f = await chatIn(v);
+      await connected(f);
+      await button(f, "Guide").click();
+      const guide = f.locator(".jp-KuusiAi-agentGuide");
+      await guide.waitFor({ timeout: 5000 });
+      check("the agent guide speaks of VS Code", !/Jupyter/.test(await guide.evaluate((node) => node.textContent)));
+      const page = await f.locator(".jp-KuusiAi-agentGuide-main").boundingBox();
+      check("and is readable in a narrow panel", page.width > 280, `${Math.round(page.width)} px`);
+      check("with nothing under the tabs", await f.evaluate(() => document.querySelector(".jp-KuusiAi-agentGuide-nav").getBoundingClientRect().top >= [...document.querySelectorAll(".lm-DockPanel-tabBar")].find((e) => e.getClientRects().length).getBoundingClientRect().bottom - 1));
+      if (shots) await v.page.screenshot({ path: `${shots}/ai-guide.png` });
+      await f.locator(".jp-KuusiAi-agentGuide-navItem", { hasText: "Codex" }).click();
+      // Not a click on Run: that would install something here.
+      check("its commands can be run", await f.locator(".jp-KuusiAi-agentGuide-run:visible").count() > 0);
+      await f.evaluate(() => window.kuusiHostActions.ai.run("echo kuusi-$((40 + 2))"));
+      check("in a terminal of VS Code", await until(() => v.page.locator(".terminal-tabs-entry, .terminal-wrapper, .single-terminal-tab").count().then(Boolean)));
+      await f.locator(".lm-TabBar-tab", { hasText: "chat.agent" }).click();
+      check("the way back to the chat", await f.locator(".jp-KuusiAi-input").isVisible());
+
+      await f.evaluate(() => 0);
+      if (!(await button(f, "Settings").isVisible())) await f.locator(".jp-Toolbar-responsive-opener:visible").first().click();
+      await button(f, "Settings").click();
+      const tab = f.locator(".jp-KuusiSettings-dialogBody .jp-KuusiSecondaryMenu-tab.is-active");
+      await tab.waitFor({ timeout: 5000 });
+      check("Settings opens on the AI page", /AI/.test(await tab.textContent()));
+      if (shots) await v.page.screenshot({ path: `${shots}/ai-settings.png` });
+    } finally { await v.close(); rmSync(bin, { recursive: true, force: true }); }
+  },
+
+  async aiRestricted() {
+    const bin = fakeAgent();
+    const log = join(bin, "log");
+    const v = await launch({ "security.workspace.trust.enabled": true, "security.workspace.trust.startupPrompt": "never", "security.workspace.trust.banner": "never" },
+      { "a.md": "# A\n" }, { env: { PATH: bin + delimiter + process.env.PATH, KUUSI_FAKE_LOG: log } });
+    try {
+      await v.run("Kuusi: New AI Chat");
+      const f = await chatIn(v);
+      check("an untrusted folder gets a reason", await shown(f, "Restricted Mode"));
+      await v.page.waitForTimeout(1000);
+      check("and no agent", !existsSync(log));
+    } finally { await v.close(); rmSync(bin, { recursive: true, force: true }); }
   },
 
   async cost() {

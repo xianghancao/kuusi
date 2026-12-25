@@ -7,6 +7,10 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The oldest VS Code we support runs Node 20.
 (cd "$HERE/../kuusi-ai-server" && npx esbuild src/index.ts --bundle --platform=node \
   --format=cjs --target=node20 --legal-comments=none --log-level=warning --outfile="$HERE/ai-server.js")
+for package in @agentclientprotocol/sdk fflate zod; do
+  printf '\n=== %s ===\n\n' "$package"
+  cat "$HERE/../../node_modules/$package/LICENSE"
+done > "$HERE/ai-server.LICENSES.txt"
 
 rm -rf "$HERE/app"
 bash "$HERE/../../scripts/build-demo.sh" "$HERE/app"

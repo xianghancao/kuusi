@@ -81,6 +81,7 @@
     else if (data.type === "ai") socket.onmessage?.({ data: data.data });
   });
   const ai = {
+    hostName: "VS Code",
     connect: (agentId) => {
       const id = ++nextChat;
       const socket = {
@@ -191,8 +192,12 @@
     // Saved as it goes; Save does it at once.
     settle = async () => widget.content.save();
     // The agent guide opens over the chat: show the tabs to get back.
-    const showTabs = () =>
-      document.body.classList.toggle("kuusi-vscode-tabs", [...app.shell.widgets("main")].length > 1);
+    const showTabs = () => {
+      const several = [...app.shell.widgets("main")].length > 1;
+      if (several === document.body.classList.contains("kuusi-vscode-tabs")) return;
+      document.body.classList.toggle("kuusi-vscode-tabs", several);
+      widget.parent.fit(); // The row of tabs has another height now.
+    };
     app.shell.layoutModified.connect(showTabs);
     showTabs();
   };
@@ -290,6 +295,8 @@
           .jp-KuusiRenderViewSwitcher-button:not([data-view-id]) { display: none; }
           /* One tab of VS Code is one document, so JupyterLab's own tabs go. */
           body:not(.kuusi-vscode-tabs) .lm-DockPanel-tabBar { min-height: 0 !important; max-height: 0 !important; border: 0 !important; overflow: hidden; }
+          /* With the agent guide open: only the guide can be closed. */
+          .lm-TabBar-addButton, .lm-TabBar-tab:first-child .lm-TabBar-tabCloseIcon { display: none !important; }
           #jp-main-dock-panel { padding: 0 !important; }
           /* A column beside the editor: keep the views out of the "…" menu. */
           @media (max-width: 440px) {

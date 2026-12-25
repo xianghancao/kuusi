@@ -291,7 +291,10 @@ exports.activate = (context) => {
     vscode.workspace.onWillDeleteFiles((event) => event.waitUntil(chats.release(event.files))),
     vscode.commands.registerCommand("kuusi.newChat", () => {
       const beside = target.document?.uri;
-      return chats.newChat(beside, vscode.ViewColumn.Beside);
+      // Beside a lone editor; into the last column when there are more, as three
+      // or four next to each other are too narrow to read.
+      const columns = vscode.window.tabGroups.all.length;
+      return chats.newChat(beside, columns > 1 ? columns : vscode.ViewColumn.Beside);
     }),
     vscode.commands.registerCommand("kuusi.openSettings", () => editor.openSettings()),
     vscode.commands.registerCommand("kuusi.openToSide", (uri) => {

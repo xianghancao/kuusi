@@ -57,7 +57,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: app
-          path: packages/kuusi-vscode/app
+          path: |
+            packages/kuusi-vscode/app
+            packages/kuusi-vscode/ai-server.js
           include-hidden-files: true
 
   check:
@@ -80,11 +82,12 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           name: app
-          path: packages/kuusi-vscode/app
+          path: packages/kuusi-vscode
 
       - name: Install Playwright and VS Code
         run: |
-          npm install --no-save --no-package-lock --workspaces=false playwright@1.61 @vscode/test-electron@4
+          npm install --no-save --no-package-lock --workspaces=false playwright@1.61 @vscode/test-electron@4 \
+            @agentclientprotocol/sdk@2.16.1 fflate@0.8 tsx@4
           npx playwright install chromium
           node --input-type=module -e '
             import { appendFileSync } from "node:fs";
@@ -92,13 +95,19 @@ jobs:
             appendFileSync(process.env.GITHUB_ENV, `KUUSI_VSCODE=${await downloadAndUnzipVSCode("stable")}\n`);
           '
 
+      # Here and not only in ci.yml: starting and stopping programs is the part
+      # that differs between systems.
+      - name: Kuusi AI server tests
+        working-directory: packages/kuusi-ai-server
+        run: npx tsx --test --test-timeout=60000 "test/*.test.ts"
+
       - name: Check in VS Code
         env:
           KUUSI_SHOTS: ${{ runner.temp }}
         run: |
           run=""; [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
           status=0
-          for group in sync typing typingInView undo headings insert views settings narrow export; do
+          for group in sync typing typingInView undo headings insert views settings narrow export ai aiInsert aiPages aiRestricted; do
             echo "== $group"
             $run node packages/kuusi-vscode/check.mjs "$group" || status=1
           done
