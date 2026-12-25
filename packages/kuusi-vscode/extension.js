@@ -5,7 +5,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const vscode = require("vscode");
+const { ChatEditor, CHAT_VIEW_TYPE } = require("./chat.js");
 const { splice, position, toLF } = require("./sync.js");
+const { InsertTarget } = require("./target.js");
 
 const VIEW_TYPE = "kuusi.markdown";
 const BRIDGE = "kuusi-vscode-bridge";
@@ -104,9 +106,18 @@ const html = (webview, extensionUri, boot) => {
 </body></html>`;
 };
 
+/** Load the page into a panel. It may read the extension and `folder`. */
+const showPage = (extensionUri) => (panel, folder, boot) => {
+  const { webview } = panel;
+  webview.options = { enableScripts: true, localResourceRoots: [extensionUri, folder] };
+  webview.html = html(webview, extensionUri, { ...boot, filesUrl: `${webview.asWebviewUri(folder)}/` });
+};
+
 class KuusiEditor {
-  constructor(context) {
+  /** `use(document)` hears which document's view is the active one. */
+  constructor(context, use) {
     this.context = context;
+    this.use = use;
     /** Open panels, the one used last at the end. */
     this.panels = new Set();
     this.settingsWanted = false;
@@ -137,11 +148,6 @@ class KuusiEditor {
     const folder = vscode.workspace.getWorkspaceFolder(document.uri)?.uri ??
       vscode.Uri.joinPath(document.uri, "..");
     const file = path.posix.relative(folder.path, document.uri.path);
-
-    webview.options = {
-      enableScripts: true,
-      localResourceRoots: [this.context.extensionUri, folder],
-    };
 
     /** Text the view has. A document change that ends here is the view's own. */
     let known = toLF(document.getText());
@@ -219,11 +225,13 @@ class KuusiEditor {
     };
 
     this.panels.add(panel);
+    this.use(document);
     const subscriptions = [
       panel.onDidChangeViewState(() => {
         if (!panel.active) return;
         this.panels.delete(panel);
         this.panels.add(panel);
+        this.use(document);
       }),
       vscode.workspace.onDidChangeTextDocument((event) => {
         if (event.document.uri.toString() !== document.uri.toString() || !event.contentChanges.length) return;
@@ -257,19 +265,33 @@ class KuusiEditor {
       subscriptions.forEach((s) => s.dispose());
     });
 
-    webview.html = html(webview, this.context.extensionUri, {
-      file,
-      filesUrl: `${webview.asWebviewUri(folder)}/`,
-    });
+    showPage(this.context.extensionUri)(panel, folder, { file });
   }
 }
 
+let chats;
+
 exports.activate = (context) => {
-  const editor = new KuusiEditor(context);
+  const target = new InsertTarget();
+  const editor = new KuusiEditor(context, (document) => target.use(document));
+  chats = new ChatEditor({ showPage: showPage(context.extensionUri), target, log });
   context.subscriptions.push(
     log,
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, editor, {
       webviewOptions: { retainContextWhenHidden: true },
+    }),
+    target,
+    vscode.window.registerCustomEditorProvider(CHAT_VIEW_TYPE, chats, {
+      webviewOptions: { retainContextWhenHidden: true },
+    }),
+    // A chat saves into its file when it closes. That has to be over before the
+    // file moves, or the chat would bring the old one back.
+    vscode.workspace.onWillRenameFiles((event) =>
+      event.waitUntil(chats.release(event.files.map(({ oldUri }) => oldUri)))),
+    vscode.workspace.onWillDeleteFiles((event) => event.waitUntil(chats.release(event.files))),
+    vscode.commands.registerCommand("kuusi.newChat", () => {
+      const beside = target.document?.uri;
+      return chats.newChat(beside, vscode.ViewColumn.Beside);
     }),
     vscode.commands.registerCommand("kuusi.openSettings", () => editor.openSettings()),
     vscode.commands.registerCommand("kuusi.openToSide", (uri) => {
@@ -278,3 +300,6 @@ exports.activate = (context) => {
     }),
   );
 };
+
+/** VS Code waits for this when it closes: chats are saved, agents stopped. */
+exports.deactivate = () => chats?.closeAll();

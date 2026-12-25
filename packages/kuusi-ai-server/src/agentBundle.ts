@@ -217,13 +217,13 @@ const messagesOf = (conversation: unknown): JsonObject[] => {
 const filesBelow = (dir: string): string[] =>
   fs.existsSync(dir)
     ? fs
-        .readdirSync(dir, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile())
-        .map((entry) =>
-          path
-            .relative(dir, path.join(entry.parentPath, entry.name))
-            .split(path.sep)
-            .join("/"),
+        .readdirSync(dir, { withFileTypes: true })
+        .flatMap((entry) =>
+          entry.isDirectory()
+            ? filesBelow(path.join(dir, entry.name)).map((below) => `${entry.name}/${below}`)
+            : entry.isFile()
+              ? [entry.name]
+              : [],
         )
         .sort()
     : [];

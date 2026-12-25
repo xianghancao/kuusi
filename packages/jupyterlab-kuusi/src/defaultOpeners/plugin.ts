@@ -60,7 +60,12 @@ const defaultOpenersPlugin: JupyterFrontEndPlugin<void> = {
       label: "Kuusi Settings",
       caption: "Choose default Kuusi openers for notebooks, Markdown, TeX, and PDF",
       icon: kuusiLauncherSettingsIcon,
-      execute: () => showDefaultOpenersSettings(manager, app),
+      execute: ({ section }) =>
+        showDefaultOpenersSettings(
+          manager,
+          app,
+          typeof section === "string" ? section : undefined,
+        ),
     });
 
     if (palette) {

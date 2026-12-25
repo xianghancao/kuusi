@@ -73,7 +73,10 @@ const MARKDOWN_ONLY_SECTIONS: readonly SettingsSection[] = [
 
 const settingsSections = (): typeof SETTINGS_SECTIONS =>
   hostActions().markdownOnly
-    ? SETTINGS_SECTIONS.filter(({ id }) => MARKDOWN_ONLY_SECTIONS.includes(id)).map(
+    ? SETTINGS_SECTIONS.filter(
+        ({ id }) =>
+          MARKDOWN_ONLY_SECTIONS.includes(id) || (id === "ai" && hostActions().ai),
+      ).map(
         (section) =>
           section.id === "openers"
             ? { ...section, label: () => getKuusiBundle().__("Views and order") }
@@ -134,15 +137,20 @@ const createSettingsShell = (
   // permission mode, and which key sends a prompt.
   const aiAgentSection = createSection(t.aiSectionAgent());
   renderPanelWidgets(aiAgentSection, [
-    {
-      kind: "toggle",
-      label: t.enableAiChat(),
-      title: t.enableAiChatTitle(),
-      value: manager.enableAiChat,
-      onChange: (enabled: boolean) => {
-        void manager.setEnableAiChat(enabled);
-      },
-    },
+    // Where the host brings the agents there is nothing to turn on.
+    ...(hostActions().ai
+      ? []
+      : [
+          {
+            kind: "toggle" as const,
+            label: t.enableAiChat(),
+            title: t.enableAiChatTitle(),
+            value: manager.enableAiChat,
+            onChange: (enabled: boolean) => {
+              void manager.setEnableAiChat(enabled);
+            },
+          },
+        ]),
     {
       kind: "select",
       label: t.aiAgent(),
@@ -951,8 +959,13 @@ export const showKuusiSettingsDialog = async (
   manager: DefaultOpenersManager,
   t: KuusiTranslator,
   app: JupyterFrontEnd,
+  section?: string,
 ): Promise<void> => {
   await manager.ready();
+  const wanted = settingsSections().find(({ id }) => id === section);
+  if (wanted) {
+    lastSettingsSection = wanted.id;
+  }
 
   const { widget, dispose } = createSettingsShell(manager, t, app);
 

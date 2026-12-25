@@ -37,7 +37,38 @@
 
   const toLF = (text) => text.replace(/\r\n/g, "\n");
 
-  const api = { splice, position, toLF };
+  /**
+   * Where to put a block of Markdown (LF text) for a cursor in `line`: after the
+   * paragraph, table, list or fenced block the cursor is in, never inside it.
+   * `text` brings the blank lines around it along.
+   */
+  const placeBlock = (source, line, block) => {
+    const lines = source.split("\n");
+    /** For every line, whether a fence, formula or front matter goes on after it. */
+    const open = [];
+    let fence = null;
+    lines.forEach((text, i) => {
+      if (fence) {
+        if (fence.test(text)) fence = null;
+      } else if (i === 0 && text.trimEnd() === "---") {
+        fence = /^(---|\.\.\.)\s*$/;
+      } else {
+        const [, mark] = text.match(/^ {0,3}(`{3,}(?=[^`]*$)|~{3,}|\$\$(?!.*\$\$))/) ?? [];
+        if (mark) fence = mark === "$$" ? /\$\$\s*$/ : new RegExp(`^ {0,3}${mark[0]}{${mark.length},}\\s*$`);
+      }
+      open.push(Boolean(fence));
+    });
+
+    let last = Math.min(Math.max(line, 0), lines.length - 1);
+    while (last < lines.length - 1 && (open[last] || (lines[last].trim() && lines[last + 1].trim()))) last++;
+    const start = lines.slice(0, last + 1).join("\n").length;
+    const [before, after] = [source.slice(0, start), source.slice(start)];
+    const lead = !before.trim() ? "" : /\n[ \t]*\n[ \t]*$/.test(before) ? "" : /\n[ \t]*$/.test(before) ? "\n" : "\n\n";
+    const tail = !after.trim() ? (after.startsWith("\n") ? "" : "\n") : /^\n[ \t]*\n/.test(after) ? "" : "\n";
+    return { start, text: `${lead}${block.trim()}${tail}` };
+  };
+
+  const api = { splice, position, toLF, placeBlock };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.KuusiSync = api;
 })(globalThis);

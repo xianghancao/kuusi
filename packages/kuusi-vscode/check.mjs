@@ -1,9 +1,10 @@
 // End-to-end checks in a real VS Code: node packages/kuusi-vscode/check.mjs [group…]
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
-import { basename, join } from "node:path";
+import { basename, delimiter, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { strFromU8, unzipSync } from "fflate";
 import { here, launch } from "./drive.mjs";
 
 const mod = process.platform === "darwin" ? "Meta" : "Control";
@@ -378,6 +379,107 @@ const groups = {
         check(`${view} fits a narrow panel`, p.x >= r.x - 1 && p.x + p.width <= r.x + r.width + 1, `${Math.round(p.width)} px in ${Math.round(r.width)} px`);
       }
     } finally { await v.close(); }
+  },
+
+  // With the test agent of kuusi-ai-server in the place of Claude: a real
+  // program behind real ACP, but no account and no model.
+  async ai() {
+    const bin = mkdtempSync(join(tmpdir(), "kvs-agent-"));
+    const agent = join(here, "../kuusi-ai-server/test/fakeAgent.mjs");
+    const isWindows = process.platform === "win32";
+    writeFileSync(join(bin, isWindows ? "claude-agent-acp.cmd" : "claude-agent-acp"),
+      isWindows ? `@"${process.execPath}" "${agent}" %*\r\n` : `#!/bin/sh\nexec "${process.execPath}" "${agent}" "$@"\n`, { mode: 0o755 });
+    const log = join(bin, "log");
+    const told = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
+    const v = await launch({}, { "notes.md": "# Trees\n\nfirst\nsecond\n\n## End\n" }, {
+      env: { PATH: bin + delimiter + process.env.PATH, KUUSI_FAKE_LOG: log },
+    });
+    const file = join(v.work, "chat.agent");
+    const messages = (path = file) => {
+      try {
+        const { "conversation.json": json } = unzipSync(readFileSync(path));
+        return JSON.parse(strFromU8(json)).messages.map(({ role, content }) => `${role}: ${content.text}`);
+      } catch { return []; }
+    };
+    const chatFrame = async (not) => {
+      let found;
+      await until(async () => {
+        for (const frame of v.page.frames()) {
+          if (frame !== not && await frame.evaluate(() => Boolean(window.kuusiHost?.boot.chat) && !document.getElementById("kuusi-loading")).catch(() => false)) return (found = frame);
+        }
+      }, 40000);
+      if (!found) throw new Error("no chat");
+      return found;
+    };
+    const connected = (f) => until(() => f.locator(".jp-KuusiAi-connectBtn.jp-mod-connected").count().then(Boolean), 20000);
+    const say = async (f, text) => {
+      await f.locator(".jp-KuusiAi-input").fill(text);
+      await f.locator(".jp-KuusiAi-send").click();
+      // VS Code looks four times a second which panel has the focus.
+      await v.page.waitForTimeout(400);
+    };
+    const shown = (f, text) => until(() => f.locator(".jp-KuusiAi-log", { hasText: text }).count().then(Boolean), 15000);
+    try {
+      await v.open("notes.md");
+      await v.page.locator(".monaco-editor .view-line", { hasText: "first" }).click();
+      await v.run("Kuusi: New AI Chat");
+      let f = await chatFrame();
+      check("a new chat connects by itself", await connected(f));
+      check("the agent works in the open folder", realpathSync(told()[0]?.[1] ?? "/") === realpathSync(v.work), JSON.stringify(told()[0]));
+
+      await say(f, "table please @notes.md");
+      check("the answer arrives", await shown(f, "Oulu"));
+      check("the file named with @ goes along", told().some(([what, prompt]) => what === "prompt" && prompt.some(({ uri }) => uri?.endsWith("/notes.md"))));
+      if (shots) await v.page.screenshot({ path: `${shots}/ai.png` });
+
+      const block = f.locator(".jp-KuusiAi-block", { hasText: "Oulu" }).last();
+      await block.hover();
+      await block.locator(".jp-KuusiAi-insert").click();
+      const table = "| City | Trees |\n|---|---|\n| Oulu | 7 |";
+      check("Insert puts a block after the paragraph with the cursor", await until(() => isDirty(v, "notes.md")));
+      await v.page.locator(".monaco-editor .view-line", { hasText: "Oulu" }).click();
+      await v.page.keyboard.press(`${mod}+s`);
+      const text = () => readFileSync(join(v.work, "notes.md"), "utf8").replace(/\r\n/g, "\n");
+      check("the text around the block is kept", await until(() => text() === `# Trees\n\nfirst\nsecond\n\n${table}\n\n## End\n`), JSON.stringify(text()));
+
+      await say(f, "ask first");
+      const allow = f.locator(".jp-KuusiAi-permOption", { hasText: "Allow" }).first();
+      await allow.waitFor({ timeout: 10000 });
+      await allow.click();
+      check("the agent hears what was allowed", await shown(f, "Chosen: yes"));
+
+      await f.locator(".jp-KuusiAi-input").click();
+      await v.page.keyboard.press(`${mod}+s`);
+      check("Save writes the chat", await until(() => messages().length === 4), JSON.stringify(messages()));
+
+      await say(f, "slow");
+      await shown(f, "Counting");
+      await v.page.keyboard.press(`${mod}+w`);
+      check("closing in the middle of an answer keeps it", await until(() => messages().at(-1) === "assistant: Counting", 8000), JSON.stringify(messages()));
+
+      await v.open("chat.agent");
+      f = await chatFrame();
+      check("an opened chat shows what was said", await shown(f, "Chosen: yes"));
+      check("and goes on with the agent's memory", await connected(f) && told().some(([what]) => what === "load"));
+
+      // Renamed while it is open and has news.
+      await say(f, "before the rename");
+      await shown(f, "You said: before the rename");
+      await v.page.locator(".explorer-folders-view .monaco-list-row", { hasText: "chat.agent" }).first().click();
+      await v.page.keyboard.press(process.platform === "darwin" ? "Enter" : "F2");
+      const name = v.page.locator(".explorer-folders-view input").first();
+      await name.fill("trees.agent");
+      await name.press("Enter");
+      const renamed = join(v.work, "trees.agent");
+      check("a renamed chat has everything", await until(() => messages(renamed).at(-1) === "assistant: You said: before the rename"), JSON.stringify(messages(renamed)));
+      f = await chatFrame(f);
+      check("and goes on under the new name", await connected(f));
+      await say(f, "last words");
+      await shown(f, "You said: last words");
+      await v.run("Developer: Reload Window");
+      check("closing the window saves the chat", await until(() => messages(renamed).at(-1) === "assistant: You said: last words" && messages(renamed).length === 10, 10000), `${messages(renamed).length} messages`);
+      check("the old file does not come back", !existsSync(file));
+    } finally { if (shots) await v.page.screenshot({ path: `${shots}/ai-end.png` }); await v.close(); rmSync(bin, { recursive: true, force: true }); }
   },
 
   async cost() {

@@ -36,7 +36,8 @@
   "capabilities": {
     "virtualWorkspaces": false,
     "untrustedWorkspaces": {
-      "supported": true
+      "supported": "limited",
+      "description": "AI chats can be read, but no agent is started."
     }
   },
   "scripts": {
@@ -60,6 +61,11 @@
         "title": "Open Settings",
         "category": "Kuusi",
         "icon": "$(gear)"
+      },
+      {
+        "command": "kuusi.newChat",
+        "title": "New AI Chat",
+        "category": "Kuusi"
       }
     ],
     "menus": {
@@ -87,6 +93,11 @@
           "when": "activeCustomEditorId == 'kuusi.markdown'",
           "group": "navigation"
         }
+      ],
+      "file/newFile": [
+        {
+          "command": "kuusi.newChat"
+        }
       ]
     },
     "customEditors": [
@@ -99,6 +110,16 @@
           }
         ],
         "priority": "option"
+      },
+      {
+        "viewType": "kuusi.agent",
+        "displayName": "Kuusi AI",
+        "selector": [
+          {
+            "filenamePattern": "*.agent"
+          }
+        ],
+        "priority": "default"
       }
     ]
   }

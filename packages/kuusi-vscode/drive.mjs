@@ -9,7 +9,7 @@ export const here = dirname(fileURLToPath(import.meta.url));
 const VSCODE = process.env.KUUSI_VSCODE ?? "/Applications/Visual Studio Code.app/Contents/MacOS/Code";
 const SANDBOX = process.platform === "linux" ? ["--no-sandbox"] : [];
 
-export const launch = async (settings = {}, files = {}, { profile, extension = here } = {}) => {
+export const launch = async (settings = {}, files = {}, { profile, extension = here, env: extra = {} } = {}) => {
   const dir = profile ?? mkdtempSync(join(tmpdir(), "kvs-"));
   const work = join(dir, "work");
   mkdirSync(join(dir, "user", "User"), { recursive: true });
@@ -25,12 +25,12 @@ export const launch = async (settings = {}, files = {}, { profile, extension = h
     // Leaves room for two editors in the small window of a CI machine.
     "workbench.secondarySideBar.defaultVisibility": "hidden", ...settings,
   }));
-  const env = { ...process.env };
+  const env = { ...process.env, ...extra };
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await _electron.launch({
     executablePath: VSCODE, env, timeout: 40000,
     args: [work, `--user-data-dir=${join(dir, "user")}`, `--extensions-dir=${join(dir, "ext")}`,
-      `--extensionDevelopmentPath=${extension}`, "--skip-welcome", "--skip-release-notes", "--disable-gpu-sandbox", ...SANDBOX],
+      `--extensionDevelopmentPath=${extension}`, "--skip-welcome", "--force-disable-user-env", "--skip-release-notes", "--disable-gpu-sandbox", ...SANDBOX],
   });
   const page = await app.firstWindow();
   await page.waitForSelector(".monaco-workbench", { timeout: 30000 });

@@ -71,7 +71,38 @@
     return html;
   };
 
+  /** Kuusi AI: the agents run in the extension, one numbered line to each chat. */
+  const chats = new Map();
+  let nextChat = 0;
+  window.addEventListener("message", ({ data }) => {
+    const socket = chats.get(data?.id);
+    if (!socket) return;
+    if (data.type === "aiOpened") socket.onopen?.();
+    else if (data.type === "ai") socket.onmessage?.({ data: data.data });
+  });
+  const ai = {
+    connect: (agentId) => {
+      const id = ++nextChat;
+      const socket = {
+        onopen: null, onclose: null, onerror: null, onmessage: null,
+        send: (data) => api.postMessage({ type: "ai", id, data }),
+        close: () => {
+          if (chats.delete(id)) api.postMessage({ type: "aiClose", id });
+        },
+      };
+      chats.set(id, socket);
+      api.postMessage({ type: "aiOpen", id, agentId });
+      return socket;
+    },
+    agents: () => request("aiAgents"),
+    lastUsed: () => request("aiLastUsed"),
+    insert: (markdown) => request("aiInsert", { markdown }),
+    newChat: (beside) => api.postMessage({ type: "aiNewChat", beside }),
+    run: (command) => request("aiRun", { command }),
+  };
+
   window.kuusiHostActions = {
+    ai,
     markdownOnly: true,
     save: (filename, blob) => {
       void (async () => {
@@ -153,6 +184,19 @@
     };
   };
 
+  /** The page is a chat: a `.agent` file, which the extension reads and writes. */
+  const openChat = async (app, docManager) => {
+    const widget = docManager.openOrReveal(boot.file, "Kuusi AI Agent");
+    await docManager.contextForWidget(widget).ready;
+    // Saved as it goes; Save does it at once.
+    settle = async () => widget.content.save();
+    // The agent guide opens over the chat: show the tabs to get back.
+    const showTabs = () =>
+      document.body.classList.toggle("kuusi-vscode-tabs", [...app.shell.widgets("main")].length > 1);
+    app.shell.layoutModified.connect(showTabs);
+    showTabs();
+  };
+
   const syncText = (context) => {
     const source = context.model.sharedModel;
     /** Text both sides agreed on last. */
@@ -186,6 +230,17 @@
       const change = splice(source.getSource(), text);
       if (change) source.updateSource(change.start, change.end, change.text);
     });
+  };
+
+  const openMarkdown = async (app, docManager, registry) => {
+    const editor = docManager.openOrReveal(boot.file, "Editor");
+    const context = docManager.contextForWidget(editor);
+    await context.ready;
+    syncText(context);
+    // As the settings say: the first view that is turned on opens.
+    const { viewOrder, enabledViews } = (await registry.load("jupyterlab-kuusi:default-openers")).composite;
+    const viewId = viewOrder.find((id) => enabledViews.includes(id)) ?? "article";
+    await app.commands.execute("jupyterlab-kuusi:switch-render-view", { path: boot.file, viewId });
   };
 
   const start = async () => {
@@ -234,7 +289,7 @@
           /* VS Code has the source editor; the switcher only switches views. */
           .jp-KuusiRenderViewSwitcher-button:not([data-view-id]) { display: none; }
           /* One tab of VS Code is one document, so JupyterLab's own tabs go. */
-          .lm-DockPanel-tabBar { min-height: 0 !important; max-height: 0 !important; border: 0 !important; overflow: hidden; }
+          body:not(.kuusi-vscode-tabs) .lm-DockPanel-tabBar { min-height: 0 !important; max-height: 0 !important; border: 0 !important; overflow: hidden; }
           #jp-main-dock-panel { padding: 0 !important; }
           /* A column beside the editor: keep the views out of the "…" menu. */
           @media (max-width: 440px) {
@@ -253,14 +308,8 @@
             if (app.shell.isSideTabBarVisible(area)) app.shell.toggleSideTabBarVisibility(area);
           }
 
-          const editor = docManager.openOrReveal(boot.file, "Editor");
-          const context = docManager.contextForWidget(editor);
-          await context.ready;
-          syncText(context);
-          // As the settings say: the first view that is turned on opens.
-          const { viewOrder, enabledViews } = (await registry.load("jupyterlab-kuusi:default-openers")).composite;
-          const viewId = viewOrder.find((id) => enabledViews.includes(id)) ?? "article";
-          await app.commands.execute("jupyterlab-kuusi:switch-render-view", { path: boot.file, viewId });
+          if (boot.chat) await openChat(app, docManager);
+          else await openMarkdown(app, docManager, registry);
 
           await applyTheme().catch((error) => report(`theme: ${error.message}`));
           new MutationObserver(() => void applyTheme()).observe(document.body, { attributes: true, attributeFilter: ["class"] });

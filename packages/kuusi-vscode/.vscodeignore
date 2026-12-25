@@ -2,6 +2,9 @@
 !package.json
 !extension.js
 !sync.js
+!chat.js
+!target.js
+!ai-server.js
 !README.md
 !LICENSE
 !THIRD_PARTY.md

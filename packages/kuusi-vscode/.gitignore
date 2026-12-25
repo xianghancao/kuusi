@@ -1,2 +1,3 @@
 app/
 *.vsix
+ai-server.js

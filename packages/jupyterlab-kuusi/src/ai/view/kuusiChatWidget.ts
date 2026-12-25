@@ -25,17 +25,21 @@ import {
 } from "./promptActivity";
 import { Widget } from "@lumino/widgets";
 import { Message, MessageLoop } from "@lumino/messaging";
-import { ServerConnection } from "@jupyterlab/services";
-import { URLExt } from "@jupyterlab/coreutils";
 import type { IRenderMimeRegistry } from "@jupyterlab/rendermime";
 
 import { contextUsage } from "../core/formatUsage";
 import { QUICK_ACTIONS } from "../core/quickActions";
-import { AiSessionClient, type AiEvent } from "../core/aiSessionClient";
+import type { AiEvent, AiSessionClient } from "../core/aiSessionClient";
 import { StreamingBlocks } from "../core/streamingBlocks";
 import { parseAIBlocks, type Block } from "../core/parseAIBlocks";
 import { ActiveDocTracker } from "./blockInsert";
 import { getAiDefaults } from "../aiDefaults";
+import {
+  createSessionClient,
+  fetchAgentInstall,
+  fetchLastUsed,
+} from "../aiServer";
+import { hostActions } from "../../hostActions";
 import { AI_BACKENDS, backendIcon, backendLabel, isKnownBackend } from "../aiBackends";
 import { fixCjkEmphasis } from "../core/cjkEmphasis";
 
@@ -1715,19 +1719,7 @@ export class KuusiChatWidget extends Widget {
   /** Ask the server which agents are installed, then repaint what shows it. */
   private async _refreshAgentInstall(): Promise<void> {
     try {
-      const settings = ServerConnection.makeSettings();
-      const response = await ServerConnection.makeRequest(
-        URLExt.join(settings.baseUrl, "kuusi-ai", "agents"),
-        {},
-        settings,
-      );
-      if (!response.ok) {
-        return;
-      }
-      const data = (await response.json()) as {
-        agents?: Record<string, AgentInstallInfo>;
-      };
-      this._agentInstall = data.agents ?? null;
+      this._agentInstall = (await fetchAgentInstall()) ?? null;
     } catch {
       return;
     }
@@ -2999,15 +2991,7 @@ export class KuusiChatWidget extends Widget {
       return null;
     }
     try {
-      const settings = ServerConnection.makeSettings();
-      const url =
-        URLExt.join(settings.baseUrl, "kuusi-ai", "manifest") +
-        `?agent=${encodeURIComponent(this._agentPath)}`;
-      const response = await ServerConnection.makeRequest(url, {}, settings);
-      if (!response.ok) {
-        return null;
-      }
-      const data = (await response.json()) as { agent_id?: string; model?: string };
+      const data = await fetchLastUsed(this._agentPath);
       return { agentId: data.agent_id, model: data.model };
     } catch {
       return null;
@@ -3042,20 +3026,9 @@ export class KuusiChatWidget extends Widget {
 
   private _ensureClient(): AiSessionClient {
     if (!this._client) {
-      const settings = ServerConnection.makeSettings();
-      let url = URLExt.join(settings.wsUrl, "kuusi-ai", "session");
-      const params: string[] = [];
-      if (settings.token) {
-        params.push(`token=${encodeURIComponent(settings.token)}`);
-      }
-      if (this._agentPath) {
-        params.push(`agent=${encodeURIComponent(this._agentPath)}`);
-      }
-      params.push(`agent_id=${encodeURIComponent(this._agentId)}`);
-      if (params.length > 0) {
-        url += `?${params.join("&")}`;
-      }
-      this._client = new AiSessionClient(url, (e) => this._onEvent(e));
+      this._client = createSessionClient(this._agentId, this._agentPath, (e) =>
+        this._onEvent(e),
+      );
       this._client.connect();
       // Defer ACP spawn until history has arrived (or fallback below). Starting
       // the agent first made opens wait on load_session while the log stayed empty.
@@ -3496,7 +3469,7 @@ export class KuusiChatWidget extends Widget {
       sourceBtn: source,
     };
     // Read `rendered.raw` at click time: a streaming block's source keeps growing.
-    insert.addEventListener("click", () => this._insertBlock(rendered, insert));
+    insert.addEventListener("click", () => void this._insertBlock(rendered, insert));
     copy.addEventListener("click", () => void this._copyText(rendered.raw, copy));
     source.addEventListener("click", () => this._toggleBlockSource(rendered));
     const painted = this._paintBlock(rendered, block.raw);
@@ -3599,12 +3572,15 @@ export class KuusiChatWidget extends Widget {
     }
   }
 
-  private _insertBlock(
+  private async _insertBlock(
     rendered: RenderedBlock,
     button: HTMLButtonElement,
-  ): void {
-    const target = this._docTracker.insert(rendered.raw);
-    if (target) {
+  ): Promise<void> {
+    const { ai } = hostActions();
+    const inserted = ai
+      ? await ai.insert(rendered.raw).catch(() => false)
+      : this._docTracker.insert(rendered.raw) !== null;
+    if (inserted) {
       button.textContent = "✓";
       window.setTimeout(() => {
         button.textContent = "+";

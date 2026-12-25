@@ -41,6 +41,7 @@ import {
 import { getAiChatEnabled, onAiChatEnabledChanged } from "./aiEnabled";
 import { aiChatIcon, aiSplitIcon } from "./aiIcon";
 import { OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND } from "../defaultOpeners/constants";
+import { hostActions } from "../hostActions";
 
 const OPEN_COMMAND = "kuusi-ai:open";
 const FILE_TYPE = "kuusi-agent";
@@ -199,7 +200,11 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
       label: "Settings",
       tooltip: "Open Kuusi settings",
       onClick: () => {
-        void commands.execute(OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND);
+        void commands.execute(
+          OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND,
+          // There, this panel is a chat and nothing else.
+          hostActions().ai ? { section: "ai" } : {},
+        );
         resetButtonChrome(settingsBtn);
       },
     });
@@ -266,14 +271,22 @@ const aiPlugin: JupyterFrontEndPlugin<void> = {
     );
     app.docRegistry.addWidgetFactory(factory);
 
+    // A host with agents of its own offers them without the setting.
+    const available = (): boolean => getAiChatEnabled() || Boolean(hostActions().ai);
+
     // Launcher / palette: short "AI Agent" label; factory id stays "Kuusi AI Agent".
     app.commands.addCommand(OPEN_COMMAND, {
       label: "AI Agent",
       caption: "Start a new Kuusi AI Agent session (experimental)",
       icon: aiChatIcon,
-      isEnabled: () => getAiChatEnabled(),
+      isEnabled: () => available(),
       execute: async (args) => {
         const ref = args["splitRightOf"];
+        const { ai } = hostActions();
+        if (ai) {
+          ai.newChat(typeof ref === "string");
+          return;
+        }
         const cwd = fileBrowser?.model.path ?? "";
         const model = await app.serviceManager.contents.newUntitled({
           path: cwd,
@@ -293,7 +306,7 @@ const aiPlugin: JupyterFrontEndPlugin<void> = {
       label: "Add an agent (Kuusi AI)",
       caption: "How to install Claude, Cursor, Antigravity, Codex, GitHub Copilot, or OpenCode for Kuusi AI",
       icon: aiChatIcon,
-      isEnabled: () => getAiChatEnabled(),
+      isEnabled: () => available(),
       execute: (args) => {
         const agent =
           typeof args["agent"] === "string" ? (args["agent"] as string) : undefined;
