@@ -66,6 +66,11 @@ const chatIn = async (v, not) => {
   if (!found) throw new Error("no chat");
   return found;
 };
+/** Windows also has short names (RUNNER~1) and drive letters in either case. */
+const sameFolder = (a, b) => {
+  const [one, two] = [a, b].map((path) => realpathSync.native(path));
+  return process.platform === "win32" ? one.toLowerCase() === two.toLowerCase() : one === two;
+};
 const connected = (f) => until(() => f.locator(".jp-KuusiAi-connectBtn.jp-mod-connected").count().then(Boolean), 20000);
 const sayTo = async (v, f, text) => {
   await f.locator(".jp-KuusiAi-input").fill(text);
@@ -439,7 +444,7 @@ const groups = {
       await v.run("Kuusi: New AI Chat");
       let f = await chatFrame();
       check("a new chat connects by itself", await connected(f));
-      check("the agent works in the open folder", realpathSync(told()[0]?.[1] ?? "/") === realpathSync(v.work), JSON.stringify(told()[0]));
+      check("the agent works in the open folder", sameFolder(told()[0]?.[1] ?? "/", v.work), JSON.stringify(told()[0]));
 
       await say(f, "table please @notes.md");
       check("the answer arrives", await shown(f, "Oulu"));
