@@ -444,6 +444,7 @@ const groups = {
       await v.run("Kuusi: New AI Chat");
       let f = await chatFrame();
       check("a new chat connects by itself", await connected(f));
+      check("its buttons and the connection fit beside the editor", !(await f.locator(".jp-KuusiAi-document .jp-Toolbar-responsive-opener:visible").count()) && await f.locator(".jp-KuusiAi-connectBtn").isVisible());
       check("the agent works in the open folder", sameFolder(told()[0]?.[1] ?? "/", v.work), JSON.stringify(told()[0]));
 
       await say(f, "table please @notes.md");
@@ -568,6 +569,9 @@ const groups = {
       await tab.waitFor({ timeout: 5000 });
       check("Settings opens on the AI page", /AI/.test(await tab.textContent()));
       if (shots) await v.page.screenshot({ path: `${shots}/ai-settings.png` });
+      await f.locator(".jp-KuusiSettings-dialogBody .jp-KuusiSecondaryMenu-tab", { hasText: "About" }).click();
+      check("About links to the website", await until(() => f.locator('.jp-KuusiSettings-dialogBody a[href="https://xianghancao.github.io/kuusi/"]').isVisible()));
+      if (shots) await v.page.screenshot({ path: `${shots}/about.png` });
     } finally { await v.close(); rmSync(bin, { recursive: true, force: true }); }
   },
 

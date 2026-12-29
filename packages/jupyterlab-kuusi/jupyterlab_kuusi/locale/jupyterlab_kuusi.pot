@@ -3,8 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: jupyterlab-kuusi\n"
-"POT-Creation-Date: 2026-12-24\n"
-"PO-Revision-Date: 2026-12-24\n"
+"POT-Creation-Date: 2026-12-29\n"
+"PO-Revision-Date: 2026-12-29\n"
 "Last-Translator: Kuusi\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -2105,6 +2105,12 @@ msgid "Node layout spacing"
 msgstr ""
 
 msgid "Balanced default spacing like XMind auto layout"
+msgstr ""
+
+msgid "Website:"
+msgstr ""
+
+msgid "Open the Kuusi website"
 msgstr ""
 
 msgid "Open GitHub repository"

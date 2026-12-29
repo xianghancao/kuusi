@@ -2073,9 +2073,8 @@ button.jp-KuusiAi-send.jp-mod-queue {
 .jp-KuusiAi-document > .jp-Toolbar button.jp-ToolbarButtonComponent {
   display: inline-flex;
   align-items: center;
-  column-gap: var(--kuusi-ai-toolbar-icon-gap);
   height: 24px;
-  padding: 0 8px;
+  padding: 0 6px;
   margin: 0 1px;
   border-radius: 6px;
   font-size: var(--jp-ui-font-size0);
@@ -2093,13 +2092,6 @@ button.jp-KuusiAi-send.jp-mod-queue {
 .jp-KuusiAi-document > .jp-Toolbar .jp-ToolbarButtonComponent:focus-visible {
   outline: 1px solid var(--jp-brand-color1);
   outline-offset: 1px;
-}
-
-.jp-KuusiAi-document > .jp-Toolbar .jp-ToolbarButtonComponent-label {
-  /* Lab defaults to padding-left: 2px — spacing comes from column-gap instead. */
-  padding-left: 0;
-  font-size: var(--jp-ui-font-size0);
-  line-height: 1;
 }
 
 /* Connect status: outline chip + green dot when connected (not a solid pill).
@@ -2161,7 +2153,6 @@ button.jp-KuusiAi-send.jp-mod-queue {
   content: "";
   width: 7px;
   height: 7px;
-  /* Match toolbar icon↔label gap (New / Save / …). */
   margin-inline-end: var(--kuusi-ai-toolbar-icon-gap, 6px);
   border-radius: 50%;
   background: var(--jp-success-color1, #2e7d32);

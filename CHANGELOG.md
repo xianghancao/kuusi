@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Kuusi Settings**: the About page links to the website.
 - **Kuusi for VS Code** (preview): Mind Map, Article, Slides and Cards beside the editor for `.md` files, and Kuusi AI chats, without Python. Not in the Marketplace yet. From this version on it has the same version number as the JupyterLab extension. Tutorial: [English](https://github.com/xianghancao/kuusi/blob/main/docs/vscode-guide.md), [中文](https://github.com/xianghancao/kuusi/blob/main/docs/vscode-guide.zh-CN.md).
 
 ### Fixed
@@ -31,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Kuusi AI**: the buttons above a chat are icons, so that they fit in a narrow pane together with the connection. Point at one to see its name.
 - **Format toolbar**: four buttons instead of eight. **Math**, **Table**, **Image** and **Link** are now pages of **+ Insert**, which repeated them; nothing they offered is gone. **+ Insert** adds something new, **Aa**, the heading button and **List** change text that is there.
 
 ## [0.3.3] - 2026-12-24

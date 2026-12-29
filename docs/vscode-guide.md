@@ -95,7 +95,7 @@ agent uses your sign-in.
 2. Click the speech bubble at the top right of the Kuusi panel. Without a Kuusi
    panel, press **Ctrl+Shift+P** (**Cmd+Shift+P** on a Mac) and run
    **Kuusi: New AI Chat**.
-3. If the agent is missing, choose **Guide** in the chat. It has the commands for
+3. If the agent is missing, click the question mark (**Guide**) in the chat. It has the commands for
    each one, and **Run** starts them in a terminal.
 4. Write, for example: *Compare spruce and pine in @forest.md as a small table.*
    `@` attaches a file.

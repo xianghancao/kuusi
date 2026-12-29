@@ -11,6 +11,7 @@ import {
   KUUSI_COMMUNITY_EMAIL,
   KUUSI_DISCOURSE_URL,
   KUUSI_GITHUB_URL,
+  KUUSI_WEBSITE_URL,
   KUUSI_PYPI_URL,
   KUUSI_VERSION,
   KUUSI_X_URL,
@@ -100,6 +101,7 @@ export const createKuusiAboutPanel = (t: KuusiTranslator): HTMLElement => {
   aboutText.className = "jp-KuusiProductDropdown-aboutText";
   aboutText.textContent = t.aboutBlurb();
   aboutPanel.appendChild(aboutText);
+  aboutPanel.append(createExternalLink(t.website(), KUUSI_WEBSITE_URL, t.openWebsite()));
   return aboutPanel;
 };
 

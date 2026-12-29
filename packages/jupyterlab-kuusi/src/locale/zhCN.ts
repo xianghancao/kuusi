@@ -666,6 +666,8 @@ export const ZH_CN: Record<string, string> = {
   "Default uses the map node border color when set; otherwise blue.": "默认使用已设置的节点边框色；否则为蓝色。",
   "Node layout spacing": "节点布局间距",
   "Balanced default spacing like XMind auto layout": "类似 XMind 自动布局的均衡默认间距",
+  "Website:": "官网：",
+  "Open the Kuusi website": "打开 Kuusi 官网",
   "Open GitHub repository": "打开 GitHub 仓库",
   "Repository": "仓库",
   "Route": "路径",
