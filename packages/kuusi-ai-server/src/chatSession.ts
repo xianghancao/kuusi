@@ -81,6 +81,9 @@ export class ChatSession {
   private _incoming: AcpBridge | null = null;
   private _resumeSessionId: string | null = null;
 
+  /** Agents on their way out: a stuck one takes a while. */
+  private readonly _ending = new Set<Promise<void>>();
+
   /** Open questions to the user, by tool call. */
   private readonly _permissions = new Map<string, (optionId: string | null) => void>();
 
@@ -168,6 +171,9 @@ export class ChatSession {
       kept = this._save();
     } finally {
       await this._dropAgent();
+      // No agent outlives its chat, not even one that was just given up on.
+      await this._starting?.catch(() => undefined);
+      await Promise.all(this._ending);
       // Without a file to save to, or if saving failed, the messages stay here.
       if (kept || !this._hasMessages()) {
         fs.rmSync(this._options.workingDir, { recursive: true, force: true });
@@ -286,7 +292,13 @@ export class ChatSession {
     const bridge = this._bridge;
     this._bridge = null;
     this._refusePermissions();
-    await bridge?.close().catch(() => undefined);
+    if (!bridge) {
+      return;
+    }
+    const ending = bridge.close().catch(() => undefined);
+    this._ending.add(ending);
+    await ending;
+    this._ending.delete(ending);
   }
 
   private async _stopAgent(): Promise<void> {

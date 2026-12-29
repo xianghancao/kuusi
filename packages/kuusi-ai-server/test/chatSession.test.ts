@@ -377,3 +377,27 @@ test("lists the files of the workspace", async (t) => {
   await chat.handle({ action: "list_workspace" });
   assert.deepEqual(sent, [{ type: "workspace_files", files: ["a.md"] }]);
 });
+
+test("closing waits for an agent that is still being stopped", async (t) => {
+  const { connect } = pretendAgent({ prompt: () => new Promise(() => undefined) });
+  let running = 0;
+  const { chat, until } = openChat(t, {
+    cwd: tempDir(t),
+    silenceLimitMs: 100,
+    connect: async (...args) => {
+      const agent = await connect(...args);
+      running += 1;
+      const close = async (): Promise<void> => {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        running -= 1;
+        await agent.close();
+      };
+      return { ...agent, close };
+    },
+  });
+  await chat.handle({ action: "prompt", text: "hi" });
+  await until("error");
+  assert.equal(running, 1);
+  await chat.close();
+  assert.equal(running, 0);
+});

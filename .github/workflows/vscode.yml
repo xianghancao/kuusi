@@ -105,6 +105,7 @@ jobs:
         run: npx tsx --test --test-timeout=60000 "test/*.test.ts"
 
       - name: Check in VS Code
+        if: success() || failure()
         env:
           KUUSI_SHOTS: ${{ runner.temp }}
         run: |

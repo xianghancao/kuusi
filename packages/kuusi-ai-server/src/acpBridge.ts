@@ -250,6 +250,7 @@ export class AcpBridge {
   /** While a session loads, the agent repeats the whole chat. It is on screen. */
   private _replaying = false;
   private _closed = false;
+  private _closing: Promise<void> | null = null;
 
   constructor(
     private readonly _onEvent: Emit,
@@ -415,7 +416,9 @@ export class AcpBridge {
 
   async close(): Promise<void> {
     this._closed = true;
-    await this._connection?.close();
+    if (this._connection) {
+      await (this._closing ??= this._connection.close());
+    }
   }
 }
 
