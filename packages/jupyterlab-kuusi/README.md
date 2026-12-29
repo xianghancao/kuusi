@@ -2,7 +2,9 @@
 
 JupyterLab extension: **Kuusi View** for `.ipynb` and `.md` — **Article**, **Slides**, and **Mind Map**. The mind map uses native Jupyter cell renderers.
 
-See the [repository README](../../README.md) for full installation, requirements, and usage.
+**[Website](https://xianghancao.github.io/kuusi/)** · **[Try it in your browser](https://xianghancao.github.io/kuusi/demo/lab/index.html?path=example.ipynb)**
+
+See the [repository README](https://github.com/xianghancao/kuusi#readme) for full installation, requirements, and usage.
 
 ## Install
 

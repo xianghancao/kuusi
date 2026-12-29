@@ -60,4 +60,4 @@ own account. In Restricted Mode no agent is started.
 - Each open view or chat uses about as much memory as a browser tab.
 - Desktop VS Code only, not vscode.dev.
 
-Questions and bugs: [GitHub](https://github.com/xianghancao/kuusi/issues).
+[Website](https://xianghancao.github.io/kuusi/) · Questions and bugs: [GitHub](https://github.com/xianghancao/kuusi/issues).

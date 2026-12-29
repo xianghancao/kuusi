@@ -2,7 +2,7 @@
 
 *Kuusi* (Finnish for spruce) — one notebook or Markdown file, several ways to see it. Jupyter-native **Article**, **Slides**, **Mind Map** and **Cards** views (plus experimental **Book** and **Cells**) for `.ipynb` and `.md`, and an experimental **Kuusi AI** chat that works with a coding agent on the document you have open. The mind map rearranges cells on a spatial canvas by heading hierarchy, using **Jupyter's own cell renderers** (CodeCell / MarkdownCell — not a custom rich-text editor).
 
-**[Try it in your browser](https://xianghancao.github.io/kuusi/demo/lab/index.html?path=example.ipynb)** — no install; code cells do not run and Kuusi AI is not included.
+**[Website](https://xianghancao.github.io/kuusi/)** · **[Try it in your browser](https://xianghancao.github.io/kuusi/demo/lab/index.html?path=example.ipynb)** — no install; code cells do not run and Kuusi AI is not included.
 
   
 <p align="center">
@@ -119,6 +119,7 @@ From **0.3.0**, `pip install jupyterlab-kuusi` turns on the **full** tier for ev
 **Maintainers / QA (force a tier locally):** in the browser console, run `localStorage.setItem('jupyterlab-kuusi:release-tier-override', 'core')` (or `'full'`) and reload JupyterLab. Remove the key to go back to the installed version's own tier.
 
 ## Links
+* Website: [xianghancao.github.io/kuusi](https://xianghancao.github.io/kuusi/)
 * Feedback: [Discourse](https://discourse.jupyter.org/t/kuusi-jupyterlab-notebook-mind-map-feedback-welcome/38802) 
 * Community: [X.com @KussiMindMap](https://x.com/KussiMindMap)
 * PyPI: [pypi.org/project/jupyterlab-kuusi/](https://pypi.org/project/jupyterlab-kuusi/)
