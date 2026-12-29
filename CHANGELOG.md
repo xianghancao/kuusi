@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-29
+
+### Added
+
+- **Kuusi for VS Code** (preview): Mind Map, Article, Slides and Cards beside the editor for `.md` files, and Kuusi AI chats, without Python. Not in the Marketplace yet. From this version on it has the same version number as the JupyterLab extension. Tutorial: [English](https://github.com/xianghancao/kuusi/blob/main/docs/vscode-guide.md), [中文](https://github.com/xianghancao/kuusi/blob/main/docs/vscode-guide.zh-CN.md).
+
 ### Fixed
 
 - **Kuusi AI**: a `.agent` file that cannot be read, because it is damaged or not fully synced yet, is left as it is. Opening and closing it replaced it with an empty chat. The chat now says that the file could not be read.

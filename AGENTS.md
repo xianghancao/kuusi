@@ -87,6 +87,11 @@ Single-document mode is a separate code path: open `/doc/tree/<file>` instead of
 3. Merge to `main`, then tag `vX.Y.Z` and push the tag. `publish-pypi.yml` builds, publishes
    to PyPI (trusted publisher, environment `pypi`) and creates the GitHub Release.
 
+JupyterLab and VS Code share one version number, as they share the views. For a fix
+that only one of them needs, raise the number everywhere and publish only that one; the
+other skips a number. A `.vsix` to try before a release keeps the number and is told apart
+by its file name: `kuusi-vscode-X.Y.Z-test1.vsix`, `-test2`, and so on.
+
 ## Before you say "done"
 
 - Reproduce the problem first, in a browser when it is visual.

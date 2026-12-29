@@ -103,9 +103,10 @@ Tutorial: [English](docs/vscode-guide.md) · [中文](docs/vscode-guide.zh-CN.md
 
 | Component | Version |
 |-----------|---------|
-| **Kuusi** | `0.3.3` |
-| `kuusi-kernel` | `0.3.3` |
-| `jupyterlab-kuusi` | `0.3.3` |
+| **Kuusi** | `0.3.4` |
+| `kuusi-kernel` | `0.3.4` |
+| `jupyterlab-kuusi` | `0.3.4` |
+| `kuusi-vscode` (preview) | `0.3.4` |
 
 See [CHANGELOG.md](./CHANGELOG.md) for release notes.
 

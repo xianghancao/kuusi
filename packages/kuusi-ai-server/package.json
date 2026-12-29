@@ -1,6 +1,6 @@
 {
   "name": "kuusi-ai-server",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "The backend of Kuusi AI: runs coding agents over the Agent Client Protocol and keeps chats in .agent files",
   "license": "BSD-3-Clause",
   "private": true,
