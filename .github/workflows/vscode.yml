@@ -69,6 +69,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    # Linux takes 5 minutes. Without this, a hanging test keeps a machine for hours.
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
@@ -98,6 +100,7 @@ jobs:
       # Here and not only in ci.yml: starting and stopping programs is the part
       # that differs between systems.
       - name: Kuusi AI server tests
+        timeout-minutes: 5
         working-directory: packages/kuusi-ai-server
         run: npx tsx --test --test-timeout=60000 "test/*.test.ts"
 

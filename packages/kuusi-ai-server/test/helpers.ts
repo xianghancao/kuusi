@@ -7,9 +7,39 @@ import { fileURLToPath } from "node:url";
 import type { ChatEvent } from "../src/acpBridge.js";
 import { ChatSession, type ChatSessionOptions } from "../src/chatSession.js";
 
+const cleanups = new WeakMap<TestContext, Array<() => unknown>>();
+
+/**
+ * Undo something at the end of a test, the latest first: `t.after()` starts with
+ * the oldest, and Windows cannot remove a folder in which an agent still runs.
+ * One that fails does not keep the others, or an agent would run on for ever.
+ */
+const cleanUp = (t: TestContext, undo: () => unknown): void => {
+  const known = cleanups.get(t);
+  if (known) {
+    known.push(undo);
+    return;
+  }
+  const all = [undo];
+  cleanups.set(t, all);
+  t.after(async () => {
+    const errors: unknown[] = [];
+    for (const next of all.reverse()) {
+      try {
+        await next();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    if (errors.length > 0) {
+      throw errors[0];
+    }
+  });
+};
+
 export const tempDir = (t: TestContext): string => {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "kuusi test-")));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  cleanUp(t, () => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
   return dir;
 };
 
@@ -43,7 +73,7 @@ export const installFakeAgent = (
   };
   const before = Object.keys(changed).map((key) => [key, process.env[key]] as const);
   Object.assign(process.env, changed);
-  t.after(() => {
+  cleanUp(t, () => {
     for (const [key, value] of before) {
       if (value === undefined) {
         delete process.env[key];
@@ -81,7 +111,7 @@ export const openChat = (
     ...options,
     workingDir,
   });
-  t.after(() => chat.close());
+  cleanUp(t, () => chat.close());
 
   const until: ReturnType<typeof openChat>["until"] = async (matches, from = 0) => {
     const test =

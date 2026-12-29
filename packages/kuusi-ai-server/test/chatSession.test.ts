@@ -201,7 +201,8 @@ test("an agent that hangs at the start is given up on, or can be stopped", async
 });
 
 test("an agent that is not installed is named", async (t) => {
-  installFakeAgent(t, { env: { PATH: "", HOME: tempDir(t), USERPROFILE: "", APPDATA: "" } });
+  const home = tempDir(t);
+  installFakeAgent(t, { env: { PATH: home, HOME: home, USERPROFILE: home, APPDATA: home } });
   const { chat, until } = openChat(t, { cwd: tempDir(t), agentId: "cursor" });
   await chat.handle({ action: "prompt", text: "hi" });
   const status = await until("agent_status");
