@@ -173,6 +173,24 @@ def test_peek_manifest_on_bundle_without_one_is_empty() -> None:
         assert peek_manifest(agent) == {}
 
 
+def test_unusual_line_breaks_in_a_message_survive() -> None:
+    """Pasted text can hold U+2028 and U+0085. JSON leaves them as they are, and
+    str.splitlines() breaks there: the chat could then never be saved again."""
+    text = "one\u2028two\u2029three\x85four\nfive\r\nsix"
+    with tempfile.TemporaryDirectory() as d:
+        wd = Path(d) / "wd"
+        init_working_dir(wd)
+        append_message(wd, {"id": "m1", "role": "user", "content": {"text": text}})
+        append_message(wd, {"id": "m2", "role": "assistant", "content": {"text": "ok"}})
+        out = Path(d) / "chat.agent"
+        pack(wd, out)
+        unpack(out, Path(d) / "wd2")
+        pack(Path(d) / "wd2", out)
+        msgs = peek_conversation(out)
+        assert [m["id"] for m in msgs] == ["m1", "m2"]
+        assert msgs[0]["content"]["text"] == text
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

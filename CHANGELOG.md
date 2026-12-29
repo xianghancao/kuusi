@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Kuusi AI**: a `.agent` file that cannot be read, because it is damaged or not fully synced yet, is left as it is. Opening and closing it replaced it with an empty chat. The chat now says that the file could not be read.
+- **Kuusi AI**: a chat with an unusual line break in it (U+2028, U+2029 or U+0085, as pasted from some web pages and documents) can be saved again.
 - **Article**: **Export → PDF** no longer prints white text on black pages under a dark JupyterLab theme. Pages whose background follows the theme print light; a background you chose, such as Ink, prints as it is.
 - **Slides**: in a narrow pane the page buttons move above the zoom bar, which covered them.
 - **View switcher**: views switch when the button is pressed, like tabs. A click made while the toolbar was still arranging itself, such as right after opening a view, could be lost.
