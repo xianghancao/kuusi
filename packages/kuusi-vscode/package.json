@@ -65,7 +65,11 @@
       {
         "command": "kuusi.newChat",
         "title": "New AI Chat",
-        "category": "Kuusi"
+        "category": "Kuusi",
+        "icon": {
+          "light": "icon-chat-light.svg",
+          "dark": "icon-chat-dark.svg"
+        }
       }
     ],
     "menus": {
@@ -89,9 +93,14 @@
           "group": "navigation"
         },
         {
+          "command": "kuusi.newChat",
+          "when": "activeCustomEditorId == 'kuusi.markdown'",
+          "group": "navigation@1"
+        },
+        {
           "command": "kuusi.openSettings",
           "when": "activeCustomEditorId == 'kuusi.markdown'",
-          "group": "navigation"
+          "group": "navigation@2"
         }
       ],
       "file/newFile": [

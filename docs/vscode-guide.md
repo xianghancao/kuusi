@@ -92,7 +92,8 @@ Cursor, Antigravity or OpenCode. Kuusi has no account and no keys of its own; th
 agent uses your sign-in.
 
 1. Click into your document where a new part should go.
-2. Press **Ctrl+Shift+P** (**Cmd+Shift+P** on a Mac) and run
+2. Click the speech bubble at the top right of the Kuusi panel. Without a Kuusi
+   panel, press **Ctrl+Shift+P** (**Cmd+Shift+P** on a Mac) and run
    **Kuusi: New AI Chat**.
 3. If the agent is missing, choose **Guide** in the chat. It has the commands for
    each one, and **Run** starts them in a terminal.

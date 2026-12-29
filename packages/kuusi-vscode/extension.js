@@ -291,10 +291,12 @@ exports.activate = (context) => {
     vscode.workspace.onWillDeleteFiles((event) => event.waitUntil(chats.release(event.files))),
     vscode.commands.registerCommand("kuusi.newChat", () => {
       const beside = target.document?.uri;
-      // Beside a lone editor; into the last column when there are more, as three
-      // or four next to each other are too narrow to read.
-      const columns = vscode.window.tabGroups.all.length;
-      return chats.newChat(beside, columns > 1 ? columns : vscode.ViewColumn.Beside);
+      // Next to where the user is, without covering it: in a new column beside a
+      // lone one, otherwise in the neighbour, as three are too narrow to read.
+      const { all, activeTabGroup } = vscode.window.tabGroups;
+      const here = activeTabGroup.viewColumn;
+      return chats.newChat(beside,
+        all.length === 1 ? vscode.ViewColumn.Beside : here < all.length ? here + 1 : here - 1);
     }),
     vscode.commands.registerCommand("kuusi.openSettings", () => editor.openSettings()),
     vscode.commands.registerCommand("kuusi.openToSide", (uri) => {

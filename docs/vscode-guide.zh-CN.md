@@ -85,7 +85,8 @@
 OpenCode。Kuusi 没有自己的账号，也不保存密钥，用的是你在助手里的登录。
 
 1. 在文档里点一下想插入内容的位置。
-2. 按 **Ctrl+Shift+P**（Mac 是 **Cmd+Shift+P**），运行 **Kuusi: New AI Chat**。
+2. 点 Kuusi 面板右上角的聊天气泡。没有打开 Kuusi 面板时，按 **Ctrl+Shift+P**（Mac 是
+   **Cmd+Shift+P**），运行 **Kuusi: New AI Chat**。
 3. 如果提示找不到助手，点聊天里的 **Guide**。里面有每个助手的安装命令，点 **Run**
    会在终端里执行。
 4. 输入问题，例如：*把 @forest.md 里的云杉和松树做成一张小表格对比*。`@` 用来附上文件。

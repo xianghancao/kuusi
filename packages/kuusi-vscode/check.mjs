@@ -571,6 +571,24 @@ const groups = {
     } finally { await v.close(); rmSync(bin, { recursive: true, force: true }); }
   },
 
+  async aiButton() {
+    const bin = fakeAgent();
+    const v = await launch({}, { "a.md": "# A\n\n## Bee\n" }, { env: { PATH: bin + delimiter + process.env.PATH } });
+    try {
+      const view = await openView(v, "a.md");
+      await view.locator(NODE).first().click();
+      await v.page.waitForTimeout(500);
+      const button = v.page.locator('.editor-group-container.active .editor-actions [aria-label*="New AI Chat"]').first();
+      check("a Kuusi panel has a button for a chat", await until(() => button.isVisible()));
+      if (shots) await v.page.screenshot({ path: `${shots}/ai-button.png` });
+      await button.click();
+      check("it opens one", await connected(await chatIn(v)));
+      const tabs = await v.page.locator(".editor-group-container .tab.active").evaluateAll((all) => all.map((tab) => tab.dataset.resourceName));
+      check("beside the view, not over it", tabs.join() === "chat.agent,a.md" && await view.locator(NODE).first().isVisible(), tabs.join());
+      if (shots) await v.page.screenshot({ path: `${shots}/ai-button-chat.png` });
+    } finally { await v.close(); rmSync(bin, { recursive: true, force: true }); }
+  },
+
   async aiRestricted() {
     const bin = fakeAgent();
     const log = join(bin, "log");

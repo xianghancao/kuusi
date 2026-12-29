@@ -31,7 +31,8 @@ chooses which views to show and their order.
 
 ![A chat beside a Markdown file: the answer is a table, with a button to insert it](https://raw.githubusercontent.com/xianghancao/kuusi/main/docs/assets/vscode/ai-chat.png)
 
-Run **Kuusi: New AI Chat** from the Command Palette. Kuusi starts a coding agent
+Click the speech bubble at the top right of a Kuusi panel, or run **Kuusi: New
+AI Chat** from the Command Palette. Kuusi starts a coding agent
 you have installed (Claude, Codex, GitHub Copilot, Cursor, Antigravity or
 OpenCode) and signed in to; **Guide** in the chat shows how to add one.
 
