@@ -26,6 +26,9 @@ jobs:
       - name: Kernel unit tests
         run: npm run test:kernel
 
+      - name: Kuusi AI server tests
+        run: npm run test:ai-server
+
       - name: Extension build check
         run: npm run test:build
 

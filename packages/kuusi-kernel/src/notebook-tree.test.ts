@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildNotebookOutline } from "./notebook-outline.js";
 import {
+  clearMarkdownHeadingSource,
   collectOutlineSelectionRoots,
   findOutlineNode,
   getDropZoneFromPointer,
@@ -9,8 +10,10 @@ import {
   moveOutlineNode,
   moveOutlineNodes,
   normalizeOutlineHeadingLevels,
+  replaceMarkdownHeadingTitle,
   resolveDropTarget,
   resolveSiblingGapDrop,
+  updateMarkdownHeadingSource,
 } from "./notebook-tree.js";
 import { getInsertIndexAfterSubtree, getInsertIndexForChild } from "./outline-navigation.js";
 import { code, md } from "./test-helpers.js";
@@ -316,5 +319,16 @@ describe("normalizeOutlineHeadingLevels", () => {
 
     assert.equal(findOutlineNode(root, "cell-1")?.node.headingLevel, 2);
     assert.equal(findOutlineNode(root, "cell-2")?.node.headingLevel, null);
+  });
+});
+
+describe("underlined headings", () => {
+  const source = "Part\n---\n\ntext\n";
+
+  it("stay as they are until their level changes", () => {
+    assert.equal(updateMarkdownHeadingSource(source, 2), source);
+    assert.equal(updateMarkdownHeadingSource(source, 3), "### Part\n\ntext\n");
+    assert.equal(clearMarkdownHeadingSource(source), "Part\n\ntext\n");
+    assert.equal(replaceMarkdownHeadingTitle(source, "New"), "New\n---\n\ntext\n");
   });
 });

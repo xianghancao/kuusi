@@ -53,7 +53,9 @@ def _dump(obj: Any) -> str:
 
 
 def _fold_jsonl(text: str) -> list[dict]:
-    return [json.loads(ln) for ln in text.splitlines() if ln.strip()]
+    # Not splitlines(): it also breaks at U+2028, U+2029 and U+0085, which JSON
+    # leaves inside a string.
+    return [json.loads(ln) for ln in text.split("\n") if ln.strip()]
 
 
 def _safe_member_dest(base: Path, name: str) -> Path:

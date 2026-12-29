@@ -72,3 +72,20 @@
   content: "[" counter(kuusi-cell) "]";
   font-size: var(--jp-code-font-size, 13px);
 }
+
+/* Below 760px JupyterLab puts the prompt above the cell. That left the cell
+ * touching the selection bar, under an empty line where a number would be. */
+@media only screen and (max-width: 760px) {
+  .jp-KuusiCellsPanel .jp-Cell .jp-InputArea {
+    margin-left: 8px;
+  }
+
+  /* The same place while editing, so that the cell does not shift. */
+  .jp-KuusiCellsPanel .jp-Cell .jp-InputArea-editor {
+    margin-left: 0;
+  }
+
+  .jp-KuusiCellsPanel:not(.is-numbered) .jp-MarkdownCell .jp-InputPrompt {
+    display: none;
+  }
+}

@@ -625,6 +625,48 @@ def test_save_action_packs_to_agent() -> None:
         assert "user" in roles and "assistant" in roles
 
 
+def test_closing_leaves_an_unreadable_agent_file_alone() -> None:
+    """Damaged, or not fully synced yet: opening and closing it wrote an empty
+    chat over it."""
+    with tempfile.TemporaryDirectory() as d:
+        agent = Path(d) / "c.agent"
+        agent.write_bytes(b"PK\x03\x04 only half of a chat")
+        before = agent.read_bytes()
+        spawn, _ = _spawn_of(_StreamConn)
+
+        async def run():
+            s = ChatSession(lambda e: None, cwd=d, working_dir=str(Path(d) / "wd"),
+                            agent_path=str(agent), spawn=spawn)
+            message = ""
+            try:
+                await s.start()
+            except Exception as e:  # noqa: BLE001
+                message = str(e)
+            await s.close()
+            return message
+
+        message = asyncio.run(run())
+        assert "could not be read" in message
+        assert agent.read_bytes() == before
+
+
+def test_closing_before_the_chat_is_open_keeps_its_file() -> None:
+    """A tab closed at once: what is unpacked by then is not the whole chat."""
+    import agent_bundle as ab  # type: ignore[import-not-found]
+    with tempfile.TemporaryDirectory() as d:
+        agent = Path(_agent_with_session(ab, d, None))
+        before = agent.read_bytes()
+        spawn, _ = _spawn_of(_StreamConn)
+
+        async def run():
+            s = ChatSession(lambda e: None, cwd=d, working_dir=str(Path(d) / "wd"),
+                            agent_path=str(agent), spawn=spawn)
+            await s.close()
+
+        asyncio.run(run())
+        assert agent.read_bytes() == before
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

@@ -341,6 +341,11 @@ a:hover { text-decoration: underline; }
   font-size: 0.95rem;
 }
 
+.cta-box a {
+  color: #fff;
+  text-decoration: underline;
+}
+
 .cta-arrow {
   opacity: 0.7;
 }

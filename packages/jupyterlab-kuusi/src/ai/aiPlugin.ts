@@ -23,7 +23,6 @@ import {
   Toolbar,
   ToolbarButton,
   addIcon,
-  infoIcon,
   saveIcon,
   searchIcon,
   settingsIcon,
@@ -39,8 +38,9 @@ import {
   openAgentGuide,
 } from "./view/aiAgentGuide";
 import { getAiChatEnabled, onAiChatEnabledChanged } from "./aiEnabled";
-import { aiChatIcon, aiSplitIcon } from "./aiIcon";
+import { aiChatIcon, aiGuideIcon, aiSplitIcon } from "./aiIcon";
 import { OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND } from "../defaultOpeners/constants";
+import { hostActions } from "../hostActions";
 
 const OPEN_COMMAND = "kuusi-ai:open";
 const FILE_TYPE = "kuusi-agent";
@@ -128,10 +128,11 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
       (document.activeElement as HTMLElement | null)?.blur();
     };
 
+    // Icons only, so that all of them fit beside the connection in a narrow
+    // panel. The name comes first in each tooltip.
     const newBtn: ToolbarButton = new ToolbarButton({
       icon: addIcon,
-      label: "New",
-      tooltip: "Start a new chat",
+      tooltip: "New: start another chat",
       onClick: () => {
         void commands.execute(OPEN_COMMAND);
         resetButtonChrome(newBtn);
@@ -141,8 +142,7 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
 
     const splitBtn: ToolbarButton = new ToolbarButton({
       icon: aiSplitIcon,
-      label: "Split",
-      tooltip: "Start a new chat to the right of this one",
+      tooltip: "Split: start another chat to the right of this one",
       onClick: () => {
         void commands.execute(OPEN_COMMAND, { splitRightOf: widget.id });
         resetButtonChrome(splitBtn);
@@ -152,8 +152,7 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
 
     const saveBtn: ToolbarButton = new ToolbarButton({
       icon: saveIcon,
-      label: "Save",
-      tooltip: "Save this conversation to its .agent file",
+      tooltip: "Save: write this chat to its .agent file now",
       onClick: () => {
         content.save();
         resetButtonChrome(saveBtn);
@@ -162,9 +161,8 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
     widget.toolbar.addItem("kuusiSave", saveBtn);
 
     const guideBtn: ToolbarButton = new ToolbarButton({
-      icon: infoIcon,
-      label: "Guide",
-      tooltip: "How to install Claude, Cursor, Antigravity, Codex, GitHub Copilot, or OpenCode for Kuusi AI",
+      icon: aiGuideIcon,
+      tooltip: "Guide: how to install Claude, Cursor, Antigravity, Codex, GitHub Copilot, or OpenCode for Kuusi AI",
       onClick: () => {
         void commands.execute(AGENT_GUIDE_COMMAND);
         resetButtonChrome(guideBtn);
@@ -174,8 +172,7 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
 
     const searchBtn: ToolbarButton = new ToolbarButton({
       icon: searchIcon,
-      label: "Search",
-      tooltip: "Search conversation history",
+      tooltip: "Search: find text in this chat",
       onClick: () => {
         content.toggleSearch();
         resetButtonChrome(searchBtn);
@@ -185,8 +182,7 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
 
     const outlineBtn: ToolbarButton = new ToolbarButton({
       icon: tocIcon,
-      label: "Outline",
-      tooltip: "Jump to a prompt sent earlier in this chat",
+      tooltip: "Outline: jump to an earlier prompt of this chat",
       onClick: () => {
         content.toggleOutline();
         resetButtonChrome(outlineBtn);
@@ -196,10 +192,13 @@ class KuusiChatFactory extends ABCWidgetFactory<IDocumentWidget<KuusiChatWidget>
 
     const settingsBtn: ToolbarButton = new ToolbarButton({
       icon: settingsIcon,
-      label: "Settings",
-      tooltip: "Open Kuusi settings",
+      tooltip: "Settings: open Kuusi Settings",
       onClick: () => {
-        void commands.execute(OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND);
+        void commands.execute(
+          OPEN_DEFAULT_OPENERS_SETTINGS_COMMAND,
+          // There, this panel is a chat and nothing else.
+          hostActions().ai ? { section: "ai" } : {},
+        );
         resetButtonChrome(settingsBtn);
       },
     });
@@ -266,14 +265,22 @@ const aiPlugin: JupyterFrontEndPlugin<void> = {
     );
     app.docRegistry.addWidgetFactory(factory);
 
+    // A host with agents of its own offers them without the setting.
+    const available = (): boolean => getAiChatEnabled() || Boolean(hostActions().ai);
+
     // Launcher / palette: short "AI Agent" label; factory id stays "Kuusi AI Agent".
     app.commands.addCommand(OPEN_COMMAND, {
       label: "AI Agent",
       caption: "Start a new Kuusi AI Agent session (experimental)",
       icon: aiChatIcon,
-      isEnabled: () => getAiChatEnabled(),
+      isEnabled: () => available(),
       execute: async (args) => {
         const ref = args["splitRightOf"];
+        const { ai } = hostActions();
+        if (ai) {
+          ai.newChat(typeof ref === "string");
+          return;
+        }
         const cwd = fileBrowser?.model.path ?? "";
         const model = await app.serviceManager.contents.newUntitled({
           path: cwd,
@@ -293,7 +300,7 @@ const aiPlugin: JupyterFrontEndPlugin<void> = {
       label: "Add an agent (Kuusi AI)",
       caption: "How to install Claude, Cursor, Antigravity, Codex, GitHub Copilot, or OpenCode for Kuusi AI",
       icon: aiChatIcon,
-      isEnabled: () => getAiChatEnabled(),
+      isEnabled: () => available(),
       execute: (args) => {
         const agent =
           typeof args["agent"] === "string" ? (args["agent"] as string) : undefined;

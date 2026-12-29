@@ -8,7 +8,9 @@ import { Widget } from "@lumino/widgets";
 
 import { AI_BACKENDS, backendIcon, isKnownBackend } from "../aiBackends";
 import { aiChatIcon } from "../aiIcon";
+import { hostActions } from "../../hostActions";
 import { runCommandInTerminal } from "../../kuusiTerminalRun";
+import { nameHost } from "../core/nameHost";
 
 export const AGENT_GUIDE_COMMAND = "kuusi-ai:agent-guide";
 
@@ -827,6 +829,17 @@ export const fillAgentGuide = (
   main.appendChild(after);
   panes.set("after", after);
   addNavItem("after", "After installing");
+
+  const { ai: aiHost } = hostActions();
+  if (aiHost) {
+    const texts = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const text = texts.currentNode as Text;
+      if (!text.parentElement?.closest("pre")) {
+        text.data = nameHost(text.data, aiHost.hostName);
+      }
+    }
+  }
 
   select(focus ?? "setup");
   return select;

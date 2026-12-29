@@ -959,6 +959,8 @@ export const createKuusiTranslator = (trans?: TranslationBundle) => {
     ),
   nodeLayoutSpacing: () => t.__("Node layout spacing"),
   normalLayout: () => t.__("Balanced default spacing like XMind auto layout"),
+  website: () => t.__("Website:"),
+  openWebsite: () => t.__("Open the Kuusi website"),
   openRepository: () => t.__("Open GitHub repository"),
   repository: () => t.__("Repository"),
   style: () => t.__("Style"),

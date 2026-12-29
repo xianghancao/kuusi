@@ -1,0 +1,27 @@
+{
+  "name": "kuusi-ai-server",
+  "version": "0.3.4",
+  "description": "The backend of Kuusi AI: runs coding agents over the Agent Client Protocol and keeps chats in .agent files",
+  "license": "BSD-3-Clause",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && tsx --test --test-timeout=30000 \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@agentclientprotocol/sdk": "^2.16.1",
+    "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.1",
+    "tsx": "^4.19.4",
+    "typescript": "^5.9.3"
+  }
+}

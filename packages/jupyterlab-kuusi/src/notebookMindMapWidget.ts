@@ -2549,6 +2549,7 @@ export class NotebookMindMapWidget extends Widget {
   }
 
   private _bindViewportEvents(): void {
+    this._viewport.addEventListener("scroll", this._onViewportScroll);
     this._viewport.addEventListener("wheel", this._onWheel, {
       capture: true,
       passive: false,
@@ -3625,6 +3626,25 @@ export class NotebookMindMapWidget extends Widget {
       this._ensureCellNumberBadge(cellNode, index);
     });
   }
+
+  /**
+   * The map moves by pan, never by scrolling. The browser still scrolls the
+   * viewport to show a caret, which drags the menus and buttons along: turn
+   * that into a pan.
+   */
+  private _onViewportScroll = (): void => {
+    const { scrollLeft, scrollTop } = this._viewport;
+
+    if (scrollLeft === 0 && scrollTop === 0) {
+      return;
+    }
+
+    this._viewport.scrollLeft = 0;
+    this._viewport.scrollTop = 0;
+    this._panX -= scrollLeft;
+    this._panY -= scrollTop;
+    this._applyTransform();
+  };
 
   private _applyTransform(): void {
     this._scene.style.transform = `translate(${this._panX}px, ${this._panY}px) scale(${this._zoom})`;
@@ -4768,10 +4788,13 @@ export class NotebookMindMapWidget extends Widget {
     }
 
     // Skip layout while editing, unless we still need to place a newly
-    // inserted/focused cell on the canvas.
+    // inserted/focused cell on the canvas. A node stays in edit mode when the
+    // user goes on in the source editor; changes from there need a layout.
     if (
       this._notebook.mode === "edit" &&
-      this._pendingFocusCellIndex === null
+      this._pendingFocusCellIndex === null &&
+      document.hasFocus() &&
+      this._notebook.node.contains(document.activeElement)
     ) {
       return;
     }

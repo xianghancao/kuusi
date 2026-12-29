@@ -12,6 +12,8 @@ trusting a claim that depends on the current state.
 | `packages/jupyterlab-kuusi/src/` | The extension. `style/` is its CSS, `schema/` its settings schemas. |
 | `packages/jupyterlab-kuusi/jupyterlab_kuusi/` | The Python package: server extension, `locale/` catalogs, the built `labextension/` (git-ignored). |
 | `packages/jupyterlab-kuusi/schema-src/fragments/typography.json` | Shared typography fields; `scripts/sync_typography_schema.py` copies them into the view schemas (runs inside `build:lib`). |
+| `packages/kuusi-ai-server/` | The backend of Kuusi AI in TypeScript, for hosts without Python (VS Code today). It follows `jupyterlab_kuusi/ai/` and shares the `.agent` files with it: change the two together (`test/python.test.ts` checks the files and the list of agents). |
+| `packages/kuusi-vscode/` | The VS Code extension (preview): the same views in a VS Code panel. See its `DEVELOPMENT.md`. `src/hostActions.ts` is how a host page replaces download and print, and brings its own agents. |
 | `website/`, `demo/` | The GitHub Pages site and the JupyterLite demo config. `scripts/build-site.sh OUT` assembles both; `deploy-website.yml` publishes them from `main`. The demo sets the page option `kuusiNoKernel` (`src/noKernelPlugin.ts`). |
 | `docs/` | `markdown-guide.md` (what Kuusi reads from a file), `settings-reference.md` (generated). |
 
@@ -20,7 +22,7 @@ trusting a claim that depends on the current state.
 - Install the working tree into the Python that runs JupyterLab, rebuilding the
   extension: `npm run jlab:install` (takes a minute or two; restart or reload JupyterLab).
 - Type check: `cd packages/jupyterlab-kuusi && npx tsc -p tsconfig.json --noEmit`.
-- `npm test` = version check + kernel tests + extension build check + extension unit tests
+- `npm test` = version check + kernel tests + AI server tests + extension build check + extension unit tests
   (`npm run test:extension`, every `src/**/*.test.ts`). Run one file with
   `npx tsx --test src/<file>.test.ts` from `packages/jupyterlab-kuusi`. A test whose imports
   reach browser-only modules must import `testDom` first.
@@ -84,6 +86,11 @@ Single-document mode is a separate code path: open `/doc/tree/<file>` instead of
    taken from it.
 3. Merge to `main`, then tag `vX.Y.Z` and push the tag. `publish-pypi.yml` builds, publishes
    to PyPI (trusted publisher, environment `pypi`) and creates the GitHub Release.
+
+JupyterLab and VS Code share one version number, as they share the views. For a fix
+that only one of them needs, raise the number everywhere and publish only that one; the
+other skips a number. A `.vsix` to try before a release keeps the number and is told apart
+by its file name: `kuusi-vscode-X.Y.Z-test1.vsix`, `-test2`, and so on.
 
 ## Before you say "done"
 

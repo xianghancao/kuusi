@@ -164,7 +164,13 @@ class ChatSession:
                 self._send({"type": "history", "messages": peeked})
                 await asyncio.sleep(0)
 
-            await asyncio.to_thread(unpack, self._agent_path, self._working_dir)
+            try:
+                await asyncio.to_thread(unpack, self._agent_path, self._working_dir)
+            except Exception as exc:
+                raise RuntimeError(
+                    f"{os.path.basename(self._agent_path)} could not be read ({exc}). "
+                    "Kuusi leaves the file as it is."
+                ) from exc
             # If the bundle recorded a real agent session, ask the bridge to resume
             # it so the model keeps its memory, not just the transcript we replay.
             resume_id = read_manifest(self._working_dir).get("agent_session_id")
@@ -299,7 +305,10 @@ class ChatSession:
             self._prompt_task.cancel()
         if self._agent_started and self._bridge is not None:
             await self._bridge.__aexit__(None, None, None)
-        self._persist()
+        # Not opened (unreadable, or closed at once): the working dir does not hold
+        # the chat, and packing it would replace the file with an empty one.
+        if self._started:
+            self._persist()
 
     def set_agent_path(self, path: str | None) -> None:
         """The chat's `.agent` was renamed or moved: from now on, save (and the

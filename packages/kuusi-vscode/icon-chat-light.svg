@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#2f7d4a">
+  <!-- The AI icon of the JupyterLab extension (src/ai/aiIcon.ts). -->
+  <path stroke-width="1.2" stroke-linejoin="round" d="M2.2 3.4h11.6v7.1H6.3L3.3 13v-2.5H2.2z"/>
+  <path stroke-width="1.1" stroke-linecap="round" d="M5 6.3h6M5 8.4h3.6"/>
+</svg>

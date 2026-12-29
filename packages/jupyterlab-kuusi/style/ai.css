@@ -1382,6 +1382,35 @@ mark.jp-KuusiAi-searchHit.is-current {
   padding: 16px 24px 32px;
 }
 
+/* Beside other panels: the list goes on top, or the page has no room left. */
+.jp-MainAreaWidget:has(> .jp-KuusiAi-agentGuide) {
+  container: kuusi-agent-guide / inline-size;
+}
+
+@container kuusi-agent-guide (max-width: 560px) {
+  .jp-KuusiAi-agentGuide {
+    flex-direction: column;
+  }
+
+  .jp-KuusiAi-agentGuide-nav {
+    flex: 0 0 auto;
+    flex-flow: row wrap;
+    padding: 6px;
+    border-right: 0;
+    border-bottom: 1px solid var(--jp-border-color2);
+  }
+
+  .jp-KuusiAi-agentGuide-navItem {
+    width: auto;
+    padding: 4px 8px;
+    border-left: 0;
+  }
+
+  .jp-KuusiAi-agentGuide-main {
+    padding: 12px 14px 24px;
+  }
+}
+
 .jp-KuusiAi-agentGuide-pane[hidden] {
   display: none;
 }
@@ -2044,9 +2073,8 @@ button.jp-KuusiAi-send.jp-mod-queue {
 .jp-KuusiAi-document > .jp-Toolbar button.jp-ToolbarButtonComponent {
   display: inline-flex;
   align-items: center;
-  column-gap: var(--kuusi-ai-toolbar-icon-gap);
   height: 24px;
-  padding: 0 8px;
+  padding: 0 6px;
   margin: 0 1px;
   border-radius: 6px;
   font-size: var(--jp-ui-font-size0);
@@ -2064,13 +2092,6 @@ button.jp-KuusiAi-send.jp-mod-queue {
 .jp-KuusiAi-document > .jp-Toolbar .jp-ToolbarButtonComponent:focus-visible {
   outline: 1px solid var(--jp-brand-color1);
   outline-offset: 1px;
-}
-
-.jp-KuusiAi-document > .jp-Toolbar .jp-ToolbarButtonComponent-label {
-  /* Lab defaults to padding-left: 2px — spacing comes from column-gap instead. */
-  padding-left: 0;
-  font-size: var(--jp-ui-font-size0);
-  line-height: 1;
 }
 
 /* Connect status: outline chip + green dot when connected (not a solid pill).
@@ -2132,7 +2153,6 @@ button.jp-KuusiAi-send.jp-mod-queue {
   content: "";
   width: 7px;
   height: 7px;
-  /* Match toolbar icon↔label gap (New / Save / …). */
   margin-inline-end: var(--kuusi-ai-toolbar-icon-gap, 6px);
   border-radius: 50%;
   background: var(--jp-success-color1, #2e7d32);

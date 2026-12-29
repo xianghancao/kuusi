@@ -4,6 +4,7 @@
 // copy/switch-window/paste steps. Used by the AI agent-install guide
 // (aiAgentGuide.ts) and the pip-upgrade panel (kuusiInfoPanels.ts).
 
+import { hostActions } from "./hostActions";
 import type { JupyterFrontEnd } from "@jupyterlab/application";
 import type { Terminal } from "@jupyterlab/services";
 import type { Widget } from "@lumino/widgets";
@@ -26,6 +27,10 @@ export const runCommandInTerminal = async (
   app: JupyterFrontEnd,
   command: string,
 ): Promise<void> => {
+  const { ai } = hostActions();
+  if (ai) {
+    return ai.run(command);
+  }
   if (!sharedRunTerminal || sharedRunTerminal.isDisposed) {
     sharedRunTerminal = (await app.commands.execute(
       "terminal:create-new",

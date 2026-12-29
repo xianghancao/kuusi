@@ -33,6 +33,12 @@ it("keeps its buttons on a sync that changes nothing", () => {
   first.click();
   assert.deepEqual(executed, [{ path: "b.md", viewId: "article" }]);
 
+  // A mouse switches on the press, once, whether or not a click follows.
+  first.dispatchEvent(new MouseEvent("pointerdown", { button: 0 }));
+  assert.equal(executed.length, 2);
+  first.click();
+  assert.equal(executed.length, 2);
+
   sync("b.md", renderViews.slice(0, 2));
   assert.equal(switcher.node.querySelectorAll("[data-view-id]").length, 2);
   switcher.dispose();

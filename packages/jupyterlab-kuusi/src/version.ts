@@ -1,6 +1,7 @@
 /** Keep in sync with packages/jupyterlab-kuusi/package.json */
-export const KUUSI_VERSION = "0.3.3";
+export const KUUSI_VERSION = "0.3.4";
 
+export const KUUSI_WEBSITE_URL = "https://xianghancao.github.io/kuusi/";
 export const KUUSI_GITHUB_URL = "https://github.com/xianghancao/kuusi";
 
 export const KUUSI_PYPI_URL = "https://pypi.org/project/jupyterlab-kuusi/";

@@ -515,3 +515,41 @@ button.jp-KuusiSettings-linkBtn {
 button.jp-KuusiSettings-linkBtn:hover {
   text-decoration: underline;
 }
+
+/* --- A narrow window (an editor column in VS Code): pages on top as a row --- */
+@media (max-width: 560px) {
+  .jp-Dialog-content:has(.jp-KuusiSettings-dialogBody) {
+    padding: 12px;
+  }
+
+  .jp-KuusiSettings-secondary.jp-KuusiSecondaryMenu {
+    flex-direction: column;
+  }
+
+  .jp-KuusiSettings-secondary .jp-KuusiSecondaryMenu-nav {
+    border-right: 0;
+    flex: 0 0 auto;
+    flex-direction: row;
+    max-width: none;
+    overflow-x: auto;
+    padding: 6px;
+    width: 100%;
+  }
+
+  .jp-KuusiSettings-secondary .jp-KuusiSecondaryMenu-tab {
+    flex: 0 0 auto;
+    font-size: 12px;
+    padding: 6px 10px;
+    width: auto;
+  }
+
+  .jp-KuusiSettings-panel.jp-KuusiSecondaryMenu-panel {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .jp-KuusiSettings-sectionPanel {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}

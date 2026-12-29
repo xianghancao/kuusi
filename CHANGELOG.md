@@ -6,6 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-29
+
+### Added
+
+- **Kuusi Settings**: the About page links to the website.
+- **Kuusi for VS Code** (preview): Mind Map, Article, Slides and Cards beside the editor for `.md` files, and Kuusi AI chats, without Python. Not in the Marketplace yet. From this version on it has the same version number as the JupyterLab extension. Tutorial: [English](https://github.com/xianghancao/kuusi/blob/main/docs/vscode-guide.md), [中文](https://github.com/xianghancao/kuusi/blob/main/docs/vscode-guide.zh-CN.md).
+
+### Fixed
+
+- **Kuusi AI**: a `.agent` file that cannot be read, because it is damaged or not fully synced yet, is left as it is. Opening and closing it replaced it with an empty chat. The chat now says that the file could not be read.
+- **Kuusi AI**: a chat with an unusual line break in it (U+2028, U+2029 or U+0085, as pasted from some web pages and documents) can be saved again.
+- **Article**: **Export → PDF** no longer prints white text on black pages under a dark JupyterLab theme. Pages whose background follows the theme print light; a background you chose, such as Ink, prints as it is.
+- **Slides**: in a narrow pane the page buttons move above the zoom bar, which covered them.
+- **View switcher**: views switch when the button is pressed, like tabs. A click made while the toolbar was still arranging itself, such as right after opening a view, could be lost.
+- **Kuusi Settings**: readable in a narrow window; its pages are then a row on top instead of a column that squeezed the text.
+- **View toolbar**: the "…" menu of a narrow view no longer lists **Export** and **Sync** twice.
+- **Format toolbar**: the caret stays in place after Quote, List, a heading or an insert. It jumped to the start of the text, and what was typed next landed there.
+- **Cells**: in a narrow pane a cell no longer touches the selection bar on its left, and the empty line above it is gone.
+- **Mind Map, Cells**: every heading starts a node, as in Markdown itself. Headings without a blank line between them ended up in one node. Headings underlined with `===` or `---` count too; `#` lines in code, HTML, formulas and front matter do not. Headings typed into a Mind Map node become nodes when you leave it.
+- **Mind Map**: editing a node near the edge no longer pushes the map and its buttons sideways, and a node changed in the source editor right after being edited in the map no longer disappears.
+- **Kuusi Settings**: no longer opens on another page than the last one when the mouse happens to be where its tabs appear.
+- **Kuusi AI**: the agent guide is readable in a narrow pane; the list of agents is then on top instead of beside the text.
+- **Article, Book, Slides**: pages shrink to fit a narrow pane instead of being cut off at the sides. Fitting stopped at 40% zoom; it now goes down to 20%.
+
+### Changed
+
+- **Kuusi AI**: the buttons above a chat are icons, so that they fit in a narrow pane together with the connection. Point at one to see its name.
+- **Format toolbar**: four buttons instead of eight. **Math**, **Table**, **Image** and **Link** are now pages of **+ Insert**, which repeated them; nothing they offered is gone. **+ Insert** adds something new, **Aa**, the heading button and **List** change text that is there.
+
 ## [0.3.3] - 2026-12-24
 
 ### Fixed

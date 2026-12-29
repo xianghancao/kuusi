@@ -6,7 +6,8 @@ import { showKuusiSettingsDialog } from "../kuusiSettingsDialog";
 export const showDefaultOpenersSettings = async (
   manager: DefaultOpenersManager,
   app: JupyterFrontEnd,
+  section?: string,
 ): Promise<void> => {
   const t = createKuusiTranslator();
-  await showKuusiSettingsDialog(manager, t, app);
+  await showKuusiSettingsDialog(manager, t, app, section);
 };

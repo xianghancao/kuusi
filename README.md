@@ -2,7 +2,7 @@
 
 *Kuusi* (Finnish for spruce) — one notebook or Markdown file, several ways to see it. Jupyter-native **Article**, **Slides**, **Mind Map** and **Cards** views (plus experimental **Book** and **Cells**) for `.ipynb` and `.md`, and an experimental **Kuusi AI** chat that works with a coding agent on the document you have open. The mind map rearranges cells on a spatial canvas by heading hierarchy, using **Jupyter's own cell renderers** (CodeCell / MarkdownCell — not a custom rich-text editor).
 
-**[Try it in your browser](https://xianghancao.github.io/kuusi/demo/lab/index.html?path=example.ipynb)** — no install; code cells do not run and Kuusi AI is not included.
+**[Website](https://xianghancao.github.io/kuusi/)** · **[Try it in your browser](https://xianghancao.github.io/kuusi/demo/lab/index.html?path=example.ipynb)** — no install; code cells do not run and Kuusi AI is not included.
 
   
 <p align="center">
@@ -89,13 +89,24 @@ Talk to a coding agent about the document you have open, without leaving Jupyter
 - **Chats are files.** A conversation is saved as a `.agent` file (an open bundle format, see [docs/agent-specification.md](docs/agent-specification.md)), so you can reopen, review and keep it with the project.
 - **Local models and DeepSeek.** Run a local model (Ollama, LM Studio, vLLM) or DeepSeek through OpenCode; the guide has a page on it.
 
+## Kuusi in VS Code *(preview)*
+
+The same views beside the VS Code editor, for `.md` files, and Kuusi AI chats. No Python needed. Not in the Marketplace yet.
+
+<p align="center">
+  <img src="docs/assets/vscode/tour.gif" alt="VS Code: typing a heading adds a branch to the mind map; then the same file as an article, slides and cards" width="720"/>
+</p>
+
+Tutorial: [English](docs/vscode-guide.md) · [中文](docs/vscode-guide.zh-CN.md). To build it, see [DEVELOPMENT.md](packages/kuusi-vscode/DEVELOPMENT.md).
+
 ## Version
 
 | Component | Version |
 |-----------|---------|
-| **Kuusi** | `0.3.3` |
-| `kuusi-kernel` | `0.3.3` |
-| `jupyterlab-kuusi` | `0.3.3` |
+| **Kuusi** | `0.3.4` |
+| `kuusi-kernel` | `0.3.4` |
+| `jupyterlab-kuusi` | `0.3.4` |
+| `kuusi-vscode` (preview) | `0.3.4` |
 
 See [CHANGELOG.md](./CHANGELOG.md) for release notes.
 
@@ -108,6 +119,7 @@ From **0.3.0**, `pip install jupyterlab-kuusi` turns on the **full** tier for ev
 **Maintainers / QA (force a tier locally):** in the browser console, run `localStorage.setItem('jupyterlab-kuusi:release-tier-override', 'core')` (or `'full'`) and reload JupyterLab. Remove the key to go back to the installed version's own tier.
 
 ## Links
+* Website: [xianghancao.github.io/kuusi](https://xianghancao.github.io/kuusi/)
 * Feedback: [Discourse](https://discourse.jupyter.org/t/kuusi-jupyterlab-notebook-mind-map-feedback-welcome/38802) 
 * Community: [X.com @KussiMindMap](https://x.com/KussiMindMap)
 * PyPI: [pypi.org/project/jupyterlab-kuusi/](https://pypi.org/project/jupyterlab-kuusi/)
@@ -296,13 +308,10 @@ All of the above (except zoom and fullscreen) are **saved automatically** and re
 
 | Control | What it does |
 |---------|----------------|
+| **+ Insert** | Adds something new: table (pick its size), LaTeX math (templates, Greek letters, symbols), image and link (Markdown or HTML), quote, code block |
+| **Aa** | Bold, italic, underline, strikethrough, inline code, highlight, font color, block quote, code block, clear formatting |
 | **Heading** | Outline heading level H1–H6 (changes mind map structure) |
-| **Aa** | Bold, italic, underline, strikethrough, inline code, highlight, block quote, code block, clear formatting |
 | **List** | Bulleted, dashed, numbered, check list |
-| **Table** | Grid picker to insert a Markdown table |
-| **Image** | Insert image via Markdown or HTML syntax |
-| **Link** | Insert link via Markdown or HTML syntax |
-| **Font color** | Preset swatches, custom color, remove color |
 
 > **Heading** changes the outline tree. **Aa** and inline styles affect cell content only, not structure.
 

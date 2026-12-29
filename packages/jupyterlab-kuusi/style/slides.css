@@ -484,6 +484,10 @@
   z-index: 40;
 }
 
+.jp-KuusiMarkdownSlidesViewer.is-kuusi-narrow .jp-KuusiMarkdownSlides-nav {
+  bottom: calc(12px + var(--kuusi-status-chrome-height, 32px) + 8px);
+}
+
 .jp-KuusiMarkdownSlides-nav > * {
   pointer-events: auto;
 }

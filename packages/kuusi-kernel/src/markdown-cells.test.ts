@@ -22,6 +22,82 @@ describe("splitMarkdownIntoCells", () => {
     assert.match(cells[1]!.source as string, /^## Child/);
   });
 
+  it("splits on headings without a blank line between them", () => {
+    const sources = (text: string) =>
+      splitMarkdownIntoCells(text).map((cell) => cell.source);
+
+    assert.deepEqual(sources("# abc\n## Chapter\n### ddd\n"), [
+      "# abc",
+      "## Chapter",
+      "### ddd\n",
+    ]);
+    assert.deepEqual(sources("# A\ntext\n## B\nmore"), ["# A\ntext", "## B\nmore"]);
+  });
+
+  it("reads underlined headings", () => {
+    const text = "Title\n=====\n\ntext\n\nPart\n---\nmore\n";
+    const cells = splitMarkdownIntoCells(text);
+
+    assert.deepEqual(cells.map((cell) => cell.source), [
+      "Title\n=====\n\ntext\n",
+      "Part\n---\nmore\n",
+    ]);
+    const root = buildNotebookOutline(cells);
+    assert.equal(root.children[0]?.title, "Title");
+    assert.equal(root.children[0]?.children[0]?.title, "Part");
+    // A rule below longer text, or after a blank line, is a rule.
+    assert.equal(splitMarkdownIntoCells("one\ntwo\n---\nthree\n").length, 1);
+    assert.equal(splitMarkdownIntoCells("one\n\n---\n\ntwo\n").length, 1);
+  });
+
+  it("leaves formulas and HTML whole", () => {
+    for (const text of [
+      "text\n$$\na\n# b\n$$\n",
+      "$$\na\n\n# b\n\nc\n$$\n",
+      "<div>\n# x\n</div>\n",
+      "- item\n\n  ```py\n  # c\n  ```\n",
+      "> # quoted\n",
+    ]) {
+      assert.equal(splitMarkdownIntoCells(text).length, 1, text);
+    }
+    // A stray $$ does not swallow the rest.
+    assert.equal(splitMarkdownIntoCells("costs $$\n\n# A\n\n# B\n").length, 3);
+  });
+
+  it("loses no line of any document", () => {
+    const parts = ["# A", "text", "", "  - x", "```", "$$", "---", "===", "<div>", "</div>", "::: note", ":::", "> q", "\t# t", "| a | b |", "|---|---|", "[x]: http://y", "🌲 中"];
+    let seed = 7;
+    const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+
+    for (let i = 0; i < 3000; i += 1) {
+      const text = Array.from({ length: random(12) }, () => parts[random(parts.length)]).join("\n");
+      const kept = splitMarkdownIntoCells(text).map((cell) => cell.source).join("\n");
+      const words = (value: string) => value.split("\n").filter((line) => line.trim());
+      assert.deepEqual(words(kept), words(text), JSON.stringify(text));
+    }
+  });
+
+  it("keeps the spaces at the end of a line", () => {
+    const source = "text  \n## B\n";
+    assert.equal(
+      cellsToMarkdownDocument(splitMarkdownIntoCells(source)),
+      "text  \n\n## B\n",
+    );
+  });
+
+  it("does not take every # line for a heading", () => {
+    const whole = (text: string) =>
+      assert.equal(splitMarkdownIntoCells(text).length, 1, text);
+
+    whole("---\ntitle: x\n# a comment\n---\ntext\n");
+    whole("text\n<!--\n# hidden\n-->\nmore\n");
+    whole("- item\n    # not one\n");
+    whole("text\n#hashtag\n");
+    whole("::: columns\n::: column\n### Left\n:::\n::: column\n### Right\n:::\n:::\n");
+    // After the block, headings split again.
+    assert.equal(splitMarkdownIntoCells("::: block A\nx\n:::\n# B\n").length, 2);
+  });
+
   it("does not split headings inside fenced code", () => {
     const cells = splitMarkdownIntoCells(
       "# Root\n\n```python\n# not a heading cell\nx = 1\n```\n\n## After code\n",

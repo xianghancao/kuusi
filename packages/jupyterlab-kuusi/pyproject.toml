@@ -30,6 +30,12 @@ dependencies = [
 ]
 dynamic = ["version"]
 
+[project.urls]
+Homepage = "https://xianghancao.github.io/kuusi/"
+Repository = "https://github.com/xianghancao/kuusi"
+Changelog = "https://github.com/xianghancao/kuusi/blob/main/CHANGELOG.md"
+Issues = "https://github.com/xianghancao/kuusi/issues"
+
 [tool.hatch.version]
 path = "jupyterlab_kuusi/_version.py"
 
